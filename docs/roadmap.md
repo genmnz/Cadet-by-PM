@@ -1,6 +1,6 @@
 # Coming to Cadet: nine new domains
 
-Opened on 2026-12-18. **None of them are served by `https://cadet.by-pm.workers.dev/mcp` yet.** The
+Opened on 2026-12-18. **None of them are served by `https://cadett.vercel.app/mcp` yet.** The
 [tool reference](tools/README.md) lists only what the live server serves, and it gains each domain's tools
 on the first daily refresh after that domain deploys. This page says what is coming, why, and how far
 along each domain is.

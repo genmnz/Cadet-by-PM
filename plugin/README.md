@@ -30,7 +30,7 @@ free.
 
 ## What this plugin contains
 
-- The Cadet MCP server: `https://cadet.by-pm.workers.dev/mcp` (Streamable HTTP, no authentication)
+- The Cadet MCP server: `https://cadett.vercel.app/mcp` (Streamable HTTP, no authentication)
 - A skill that teaches Claude to name the molecule each tool works on, find the right tool, and report
   results with their derivation
 

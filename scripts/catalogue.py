@@ -1,6 +1,6 @@
 """Regenerate every tool listing in this repository from the live server.
 
-Writes, from https://cadet.by-pm.workers.dev/mcp at run time:
+Writes, from https://cadett.vercel.app/mcp at run time:
 
 - README.md: the tool count (COUNT markers) and the catalogue (TOOLS markers), each tool linked
   to its reference entry;
@@ -25,7 +25,7 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-ENDPOINT = "https://cadet.by-pm.workers.dev/mcp"
+ENDPOINT = "https://cadett.vercel.app/mcp"
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 DOCS = ROOT / "docs"

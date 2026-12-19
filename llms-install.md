@@ -2,18 +2,18 @@
 
 Cadet is a **remote** MCP server. There is nothing to download, build or run, and no API key.
 
-1. Add a remote MCP server named `cadet` with the URL `https://cadet.by-pm.workers.dev/mcp`
+1. Add a remote MCP server named `cadet` with the URL `https://cadett.vercel.app/mcp`
    (transport: Streamable HTTP; authentication: none).
 2. For clients configured by JSON, the entry is:
 
    ```json
-   { "mcpServers": { "cadet": { "url": "https://cadet.by-pm.workers.dev/mcp" } } }
+   { "mcpServers": { "cadet": { "url": "https://cadett.vercel.app/mcp" } } }
    ```
 
    A plugin that adds the same server plus a skill on calling it is in [`plugin/`](plugin).
 
-   To hold fewer tools in context, use `https://cadet.by-pm.workers.dev/mcp/discover` (search with
-   `find_tools`, run with `call_tool`) or one section such as `https://cadet.by-pm.workers.dev/mcp/cloning`;
+   To hold fewer tools in context, use `https://cadett.vercel.app/mcp/discover` (search with
+   `find_tools`, run with `call_tool`) or one section such as `https://cadett.vercel.app/mcp/cloning`;
    see [docs/protocol.md](docs/protocol.md#smaller-listings-mcpdiscover-and-sections).
 
 3. Verify: call `find_restriction_sites` with

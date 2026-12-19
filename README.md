@@ -70,37 +70,37 @@ tracking.
 
 | Setting | Value |
 |---|---|
-| **Server URL** | `https://cadet.by-pm.workers.dev/mcp` |
+| **Server URL** | `https://cadett.vercel.app/mcp` |
 | **Transport** | Streamable HTTP |
 | **Authentication** | None |
 | **Cost** | Free |
 
-**Claude** (claude.ai, Desktop): [**➕ Add Cadet as a connector**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Cadet&connectorUrl=https%3A%2F%2Fcadet.by-pm.workers.dev%2Fmcp). The dialog opens prefilled.
+**Claude** (claude.ai, Desktop): [**➕ Add Cadet as a connector**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Cadet&connectorUrl=https%3A%2F%2Fcadett.vercel.app%2Fmcp). The dialog opens prefilled.
 
 **Claude Code**:
 
 ```bash
-claude mcp add --transport http cadet https://cadet.by-pm.workers.dev/mcp
+claude mcp add --transport http cadet https://cadett.vercel.app/mcp
 ```
 
 A **plugin** that adds a skill on how to call Cadet is in [`plugin/`](plugin) and is on its way to
 Claude's directory.
 
-**Context-light endpoints:** `https://cadet.by-pm.workers.dev/mcp/discover` lists 6 tools (`find_tools`
+**Context-light endpoints:** `https://cadett.vercel.app/mcp/discover` lists 6 tools (`find_tools`
 searches the catalogue, `call_tool` runs a match) in place of all of them, and
-`https://cadet.by-pm.workers.dev/mcp/<section>` lists one section, for example `/mcp/cloning`
+`https://cadett.vercel.app/mcp/<section>` lists one section, for example `/mcp/cloning`
 ([all sections](docs/protocol.md#smaller-listings-mcpdiscover-and-sections)).
 
 **Cursor**, in `~/.cursor/mcp.json`:
 
 ```json
-{ "mcpServers": { "cadet": { "url": "https://cadet.by-pm.workers.dev/mcp" } } }
+{ "mcpServers": { "cadet": { "url": "https://cadett.vercel.app/mcp" } } }
 ```
 
 **VS Code**, in `.vscode/mcp.json`:
 
 ```json
-{ "servers": { "cadet": { "type": "http", "url": "https://cadet.by-pm.workers.dev/mcp" } } }
+{ "servers": { "cadet": { "type": "http", "url": "https://cadett.vercel.app/mcp" } } }
 ```
 
 **Any other MCP client:** add a remote server with the URL above. Field-by-field help for every

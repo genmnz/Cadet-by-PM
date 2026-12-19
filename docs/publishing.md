@@ -35,7 +35,7 @@ Each of these is a small edit you can make on github.com (open the file, click t
 
 - [x] **Registry name, title, description and URL** follow the rename in genmnz/cadet#1245:
   `io.github.genmnz/cadet`, "Cadet — Bioinformatics & Biotech", remote
-  `https://cadet.by-pm.workers.dev/mcp`. Merge that first. The sync here publishes the new entry
+  `https://cadett.vercel.app/mcp`. Merge that first. The sync here publishes the new entry
   only once the live server's title says Cadet. The old entry `io.github.genmnz/jean` stays in the
   registry at 2.0.0, because published versions cannot be deleted.
 - [ ] **Give `run_workflow` a `destructiveHint`.** It is the one tool without one: `readOnlyHint: false`
@@ -111,7 +111,7 @@ science, research, health, and data and analytics. Life sciences first.
 
 | Field | Value |
 |---|---|
-| Server URL | `https://cadet.by-pm.workers.dev/mcp` |
+| Server URL | `https://cadett.vercel.app/mcp` |
 | Transport | Streamable HTTP |
 | Authentication | None |
 | Documentation URL | `https://cadet.by-pm.workers.dev/docs/api/mcp` |
@@ -189,13 +189,21 @@ plugin/
   LICENSE                      MIT, for the plugin folder only; the Cadet server stays proprietary
 ```
 
-**Submit to the directory:** portal → Submit new → **Plugin bundle** → point it at
-`genmnz/Cadet-by-PM`, folder `plugin`. The repository must be public (it is). Its name and
-description come from `plugin/.claude-plugin/plugin.json` and `plugin/README.md`, so they already
-carry the Cadet copy.
+**Submit to the directory:** portal → Submit new → **Plugin bundle**. In the **Repository** field paste
+the folder's link, not the repository's:
+
+```
+https://github.com/genmnz/Cadet-by-PM/tree/main/plugin
+```
+
+That fills in the path `plugin` and the branch `main`. Without the path, the portal validates the
+repository root, which is not a plugin: it reports "No plugin.json", a missing license, and findings
+in the docs and the workflow that are not part of the plugin. The repository must be public (it is).
+The plugin's name and description come from `plugin/.claude-plugin/plugin.json` and
+`plugin/README.md`.
 
 **Before the listing is live**, anyone can still use the server itself, as a custom connector (§4) or in
-Claude Code with `claude mcp add --transport http cadet https://cadet.by-pm.workers.dev/mcp`. Once the plugin
+Claude Code with `claude mcp add --transport http cadet https://cadett.vercel.app/mcp`. Once the plugin
 is published, it installs from the directory.
 
 ---
@@ -203,7 +211,7 @@ is published, it installs from the directory.
 ## 4. Try it yourself first (Pro)
 
 1. Open [claude.ai/customize/connectors](https://claude.ai/customize/connectors) → **Add custom connector**.
-2. Name `Cadet`, URL `https://cadet.by-pm.workers.dev/mcp`, authentication **none**. Add, then Connect.
+2. Name `Cadet`, URL `https://cadett.vercel.app/mcp`, authentication **none**. Add, then Connect.
 3. In a new chat: *"Find BamHI sites in GGATCCAAAA."* It should call `find_restriction_sites`.
 
 Or use the prefilled **Add Cadet as a connector** link in the README. Remove the custom connector before you install the listed
@@ -239,8 +247,8 @@ reference* → Run workflow. When a domain from [`roadmap.md`](roadmap.md) ships
 
 ### Example: the MCP router
 
-The router is already live. `https://cadet.by-pm.workers.dev/mcp/discover` lists 6 tools (`find_tools`
-searches the catalogue, `call_tool` runs a match), and `https://cadet.by-pm.workers.dev/mcp/<section>` lists
+The router is already live. `https://cadett.vercel.app/mcp/discover` lists 6 tools (`find_tools`
+searches the catalogue, `call_tool` runs a match), and `https://cadett.vercel.app/mcp/<section>` lists
 one section, for example `/mcp/cloning`. The full endpoint lists all 359 tools, which costs every chat
 a lot of context.
 
