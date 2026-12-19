@@ -36,4 +36,4 @@ free.
 
 Documentation: https://jean.meladlabs.workers.dev/docs/api/mcp ·
 Privacy: https://jean.meladlabs.workers.dev/privacy ·
-Support: https://github.com/genmnz/jean-by-project-melad/issues
+Support: https://github.com/genmnz/Cadet-by-PM/issues

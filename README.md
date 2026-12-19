@@ -86,7 +86,7 @@ claude mcp add --transport http jean https://jeanpm.vercel.app/mcp
 Or install the **plugin**, which adds a skill that teaches Claude how to call Jean:
 
 ```
-/plugin install jean --marketplace genmnz/jean-by-project-melad
+/plugin install jean --marketplace genmnz/Cadet-by-PM
 ```
 
 **Context-light endpoints:** `https://jeanpm.vercel.app/mcp/discover` lists 6 tools (`find_tools`
@@ -690,7 +690,7 @@ Cline, and agent frameworks that speak MCP.
 
 **How do I know a result is right?** Every result names the method, parameters and inputs behind it,
 and each engine is tested against the reference implementation of its field before it ships. If you
-find a wrong answer, [open an issue](https://github.com/genmnz/jean-by-project-melad/issues): wrong answers
+find a wrong answer, [open an issue](https://github.com/genmnz/Cadet-by-PM/issues): wrong answers
 are treated as bugs.
 
 **Is there a visual interface?** Yes. The same engine runs in your browser at
