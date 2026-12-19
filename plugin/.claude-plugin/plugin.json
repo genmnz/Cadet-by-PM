@@ -1,18 +1,18 @@
 {
   "name": "cadet",
   "displayName": "Cadet",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "A computational bench for molecular biology. Claude designs primers, constructs and CRISPR guides, simulates cloning and gels, reads Sanger, qPCR and sequencing data, and verifies clones, with every number calculated by validated engines, never guessed.",
   "author": {
     "name": "Melad Labs",
     "url": "https://github.com/genmnz"
   },
-  "homepage": "https://jean.meladlabs.workers.dev",
+  "homepage": "https://cadet.by-pm.workers.dev",
   "repository": "https://github.com/genmnz/Cadet-by-PM",
   "license": "MIT",
-  "documentationUrl": "https://jean.meladlabs.workers.dev/docs/api/mcp",
+  "documentationUrl": "https://cadet.by-pm.workers.dev/docs/api/mcp",
   "supportUrl": "https://github.com/genmnz/Cadet-by-PM/issues",
-  "privacyPolicyUrl": "https://jean.meladlabs.workers.dev/privacy",
+  "privacyPolicyUrl": "https://cadet.by-pm.workers.dev/privacy",
   "icon": ".claude-plugin/icon.png",
   "keywords": [
     "bioinformatics",

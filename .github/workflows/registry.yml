@@ -12,7 +12,7 @@ on:
 
 env:
   NAME: io.github.genmnz/cadet
-  ENDPOINT: https://jeanpm.vercel.app/mcp
+  ENDPOINT: https://cadet.by-pm.workers.dev/mcp
 
 jobs:
   sync:

@@ -25,22 +25,19 @@ the same URL, so users don't see two copies of the tools.
 - [x] All 359 tools carry a `title` and a `readOnlyHint`. The directory requires this. 40 of the 41
   tools that are not read-only also declare `destructiveHint: false`.
 - [x] No catch-all tool takes an HTTP method. Reads and writes are separate tools.
-- [x] Privacy policy is live: https://jean.meladlabs.workers.dev/privacy
-- [x] Docs are live: https://jean.meladlabs.workers.dev/docs/api/mcp
+- [x] Privacy policy is live: https://cadet.by-pm.workers.dev/privacy
+- [x] Docs are live: https://cadet.by-pm.workers.dev/docs/api/mcp
 - [x] `claude plugin validate ./plugin --profile directory` finds nothing to report.
 
 **Still to do:**
 
 Each of these is a small edit you can make on github.com (open the file, click the pencil, commit).
 
-- [x] **Registry name, title and description** follow the rename to Cadet in genmnz/jean#1245:
-  `io.github.genmnz/cadet`, "Cadet — Bioinformatics & Biotech". Merge that first. The sync here
-  publishes the new entry only once the live server's title says Cadet. The old entry
-  `io.github.genmnz/jean` stays in the registry at 2.0.0, because published versions cannot be deleted.
-- [ ] **The listed URL still redirects.** `server.json` lists `https://jeanslabs.vercel.app/mcp`, which
-  reaches the server through a 308 to `https://jeanpm.vercel.app/mcp`. The engine's tests tie it to
-  `DEFAULT_SITE_ORIGIN` (`apps/web/src/site/seo/site.ts`), so changing it means changing the canonical
-  origin, which is a deployment decision. Use `https://jeanpm.vercel.app/mcp` in the directory forms.
+- [x] **Registry name, title, description and URL** follow the rename in genmnz/cadet#1245:
+  `io.github.genmnz/cadet`, "Cadet — Bioinformatics & Biotech", remote
+  `https://cadet.by-pm.workers.dev/mcp`. Merge that first. The sync here publishes the new entry
+  only once the live server's title says Cadet. The old entry `io.github.genmnz/jean` stays in the
+  registry at 2.0.0, because published versions cannot be deleted.
 - [ ] **Give `run_workflow` a `destructiveHint`.** It is the one tool without one: `readOnlyHint: false`
   and nothing else (set in the engine's `apps/web/src/server/routes/mcp.ts`). It stores nothing, so
   `destructiveHint: false` is accurate. Reviewers check every tool.
@@ -114,14 +111,14 @@ science, research, health, and data and analytics. Life sciences first.
 
 | Field | Value |
 |---|---|
-| Server URL | `https://jeanpm.vercel.app/mcp` |
+| Server URL | `https://cadet.by-pm.workers.dev/mcp` |
 | Transport | Streamable HTTP |
 | Authentication | None |
-| Documentation URL | `https://jean.meladlabs.workers.dev/docs/api/mcp` |
-| Privacy policy URL | `https://jean.meladlabs.workers.dev/privacy` |
+| Documentation URL | `https://cadet.by-pm.workers.dev/docs/api/mcp` |
+| Privacy policy URL | `https://cadet.by-pm.workers.dev/privacy` |
 | Support contact | `https://github.com/genmnz/Cadet-by-PM/issues` (or a support email you check) |
 | Company | Melad Labs |
-| Website | `https://jean.meladlabs.workers.dev` |
+| Website | `https://cadet.by-pm.workers.dev` |
 | Icon | [`plugin/.claude-plugin/icon.png`](../plugin/.claude-plugin/icon.png) (1024 × 1024) |
 | URL slug | `cadet` (**locked after publication**) |
 | Test account | Not needed: there is no sign-in |
@@ -198,7 +195,7 @@ description come from `plugin/.claude-plugin/plugin.json` and `plugin/README.md`
 carry the Cadet copy.
 
 **Before the listing is live**, anyone can still use the server itself, as a custom connector (§4) or in
-Claude Code with `claude mcp add --transport http cadet https://jeanpm.vercel.app/mcp`. Once the plugin
+Claude Code with `claude mcp add --transport http cadet https://cadet.by-pm.workers.dev/mcp`. Once the plugin
 is published, it installs from the directory.
 
 ---
@@ -206,7 +203,7 @@ is published, it installs from the directory.
 ## 4. Try it yourself first (Pro)
 
 1. Open [claude.ai/customize/connectors](https://claude.ai/customize/connectors) → **Add custom connector**.
-2. Name `Cadet`, URL `https://jeanpm.vercel.app/mcp`, authentication **none**. Add, then Connect.
+2. Name `Cadet`, URL `https://cadet.by-pm.workers.dev/mcp`, authentication **none**. Add, then Connect.
 3. In a new chat: *"Find BamHI sites in GGATCCAAAA."* It should call `find_restriction_sites`.
 
 Or use the prefilled **Add Cadet as a connector** link in the README. Remove the custom connector before you install the listed
@@ -242,8 +239,8 @@ reference* → Run workflow. When a domain from [`roadmap.md`](roadmap.md) ships
 
 ### Example: the MCP router
 
-The router is already live. `https://jeanpm.vercel.app/mcp/discover` lists 6 tools (`find_tools`
-searches the catalogue, `call_tool` runs a match), and `https://jeanpm.vercel.app/mcp/<section>` lists
+The router is already live. `https://cadet.by-pm.workers.dev/mcp/discover` lists 6 tools (`find_tools`
+searches the catalogue, `call_tool` runs a match), and `https://cadet.by-pm.workers.dev/mcp/<section>` lists
 one section, for example `/mcp/cloning`. The full endpoint lists all 359 tools, which costs every chat
 a lot of context.
 
