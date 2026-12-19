@@ -30,6 +30,8 @@ the same URL, so users don't see two copies of the tools.
 
 **Still to do:**
 
+Each of these is a small edit you can make on github.com (open the file, click the pencil, commit).
+
 - [ ] **Fix the URLs in the engine's `apps/web/server.json`.** The official MCP Registry lists
   `https://jeanslabs.vercel.app/mcp` (v2.0.0), which reaches the server only through a 308 redirect to
   `https://jeanpm.vercel.app/mcp`. Set `remotes[0].url` to `https://jeanpm.vercel.app/mcp`, and
@@ -151,23 +153,11 @@ plugin/
 `genmnz/jean-by-project-melad`, folder `plugin`. The repository must be public (it is). Reuse the
 copy from §1.
 
-**Available right away, before review**, to anyone using Claude Code:
+**Available right away, before review**, once this folder is on `main`:
 
-```bash
-claude plugin marketplace add genmnz/jean-by-project-melad
-```
-
-```bash
-claude plugin install jean@melad-labs
-```
-
-On Claude Code 2.1.275 or later, this one-line command does the same:
-
-```
-/plugin install jean --marketplace genmnz/jean-by-project-melad
-```
-
-In claude.ai, a user can also add it at **Customize → Plugins → Add → Add marketplace**.
+- **claude.ai or Desktop:** Customize → Plugins → Add → Add marketplace → `genmnz/jean-by-project-melad`,
+  then install **Jean** from it.
+- **Claude Code:** `/plugin install jean --marketplace genmnz/jean-by-project-melad`
 
 ---
 
@@ -177,7 +167,7 @@ In claude.ai, a user can also add it at **Customize → Plugins → Add → Add 
 2. Name `Jean`, URL `https://jeanpm.vercel.app/mcp`, authentication **none**. Add, then Connect.
 3. In a new chat: *"Find BamHI sites in GGATCCAAAA."* It should call `find_restriction_sites`.
 
-Or use the prefilled link in the README. Remove the custom connector before you install the listed
+Or use the prefilled **Add Jean as a connector** link in the README. Remove the custom connector before you install the listed
 one, or the tools appear twice.
 
 ---
@@ -197,18 +187,13 @@ one, or the tools appear twice.
 **This repository follows the server on its own.** The daily workflow
 ([`registry.yml`](../.github/workflows/registry.yml)) regenerates the README catalogue and
 [`docs/tools/`](tools/README.md) from the live server, and republishes the registry entry when the
-server reports a new version. To run it now: Actions → *Sync MCP Registry listing and tool reference*
-→ Run workflow. When a domain from [`roadmap.md`](roadmap.md) ships, move its row from "coming" to
+server reports a new version. To run it now, on github.com: Actions → *Sync MCP Registry listing and tool
+reference* → Run workflow. When a domain from [`roadmap.md`](roadmap.md) ships, move its row from "coming" to
 "live" there.
 
-**Plugin users update with:**
-
-```bash
-claude plugin marketplace update melad-labs
-```
-
-Auto-update is off by default for third-party marketplaces. A user turns it on under `/plugin` →
-Marketplaces.
+**Plugin users get a new version** when they update the marketplace (in Claude Code, `/plugin` →
+Marketplaces → update). Auto-update is off by default for third-party marketplaces, and a user can turn
+it on in the same place.
 
 ### Example: the MCP router
 
@@ -220,8 +205,8 @@ a lot of context.
 - **Tell people about it** (no resubmission): add the URL to the README and the docs page, and to the
   listing description in the portal (reviewed edit).
 - **Make the plugin use it**: change `plugin/.mcp.json`'s `url` to `.../mcp/discover`, add a line to
-  `skills/jean/SKILL.md` saying to call `find_tools` first, bump `version` to `2.2.0`, and push. Test
-  it in Claude Code before pushing.
+  `skills/jean/SKILL.md` saying to call `find_tools` first, and bump `version` in `plugin.json` to
+  `2.2.0`. Try the URL as a custom connector first (§3).
 - **Make the connector use it**: the listed URL is part of the reviewed listing, so change it in the
   portal and expect re-review. A second listing (for example "Jean (lite)") is the alternative.
 
@@ -237,9 +222,9 @@ review).
 |---|---|
 | **Directory connector** | Email `mcp-review@anthropic.com` and ask for the listing to be removed. The portal has no delist button for connectors. |
 | **Directory plugin** | Delist it in the portal. |
-| **Plugin in this marketplace** | Remove its entry from `plugins` in `.claude-plugin/marketplace.json`, add `"renames": { "jean": null }`, optionally `"forceRemoveDeletedPlugins": true`, push. Never rename a published plugin without a `renames` entry. |
-| **MCP Registry** | Published versions can never be deleted. Stop publishing new ones by disabling the workflow (Actions → workflow → Disable). |
-| **For a single user** | `claude plugin uninstall jean@melad-labs`. `claude plugin marketplace remove melad-labs` also uninstalls its plugins. In claude.ai: Customize → Connectors (or Plugins) → remove. |
+| **Plugin in this marketplace** | On github.com, edit `.claude-plugin/marketplace.json`: remove the entry from `plugins`, add `"renames": { "jean": null }`, optionally `"forceRemoveDeletedPlugins": true`, and commit to `main`. Never rename a published plugin without a `renames` entry. |
+| **MCP Registry** | Published versions can never be deleted. Stop publishing new ones by disabling the workflow on github.com (Actions → the workflow → ⋯ → Disable workflow). |
+| **For a single user** | claude.ai: Customize → Connectors (or Plugins) → Jean → remove. Claude Code: `/plugin` → Installed → Jean → uninstall; removing the `melad-labs` marketplace also uninstalls its plugins. |
 
 Taking the server offline breaks every install at once. Do it only after the listings are gone.
 

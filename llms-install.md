@@ -10,6 +10,13 @@ Jean is a **remote** MCP server. There is nothing to download, build or run, and
    { "mcpServers": { "jean": { "url": "https://jeanpm.vercel.app/mcp" } } }
    ```
 
+   In Claude Code, the plugin adds the same server plus a skill on calling it:
+   `/plugin install jean --marketplace genmnz/jean-by-project-melad`.
+
+   To hold fewer tools in context, use `https://jeanpm.vercel.app/mcp/discover` (search with
+   `find_tools`, run with `call_tool`) or one section such as `https://jeanpm.vercel.app/mcp/cloning`;
+   see [docs/protocol.md](docs/protocol.md#smaller-listings-mcpdiscover-and-sections).
+
 3. Verify: call `find_restriction_sites` with
    `{"_subject": {"sequence": "GGATCCAAAA"}, "enzymes": ["BamHI"]}`. It returns BamHI cutting
    the sequence; any error means the server was not added.

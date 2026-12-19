@@ -91,7 +91,8 @@ Or install the **plugin**, which adds a skill that teaches Claude how to call Je
 
 **Context-light endpoints:** `https://jeanpm.vercel.app/mcp/discover` lists 6 tools (`find_tools`
 searches the catalogue, `call_tool` runs a match) in place of all of them, and
-`https://jeanpm.vercel.app/mcp/<section>` lists one section, for example `/mcp/cloning`.
+`https://jeanpm.vercel.app/mcp/<section>` lists one section, for example `/mcp/cloning`
+([all sections](docs/protocol.md#smaller-listings-mcpdiscover-and-sections)).
 
 **Cursor**, in `~/.cursor/mcp.json`:
 
@@ -689,7 +690,7 @@ Cline, and agent frameworks that speak MCP.
 
 **How do I know a result is right?** Every result names the method, parameters and inputs behind it,
 and each engine is tested against the reference implementation of its field before it ships. If you
-find a wrong answer, [open an issue](https://github.com/genmnz/jean-by-melad-labs/issues): wrong answers
+find a wrong answer, [open an issue](https://github.com/genmnz/jean-by-project-melad/issues): wrong answers
 are treated as bugs.
 
 **Is there a visual interface?** Yes. The same engine runs in your browser at
