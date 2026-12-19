@@ -16,7 +16,7 @@
 ![Price](https://img.shields.io/badge/price-free-e8590c)
 [![Docs](https://img.shields.io/badge/docs-jean.meladlabs.workers.dev-1971c2)](https://jean.meladlabs.workers.dev/docs/api/mcp)
 
-[Connect](#-connect-in-thirty-seconds) · [How it works](#-how-it-works) · [What to ask](#-what-you-can-ask) · [Every tool](#-every-tool) · [Reference](#-reference) · [FAQ](#-faq)
+[Connect](#-connect-in-thirty-seconds) · [How it works](#-how-it-works) · [What to ask](#-what-you-can-ask) · [Every tool](#-every-tool) · [Coming next](#-coming-next) · [Reference](#-reference) · [FAQ](#-faq)
 
 </div>
 
@@ -82,6 +82,17 @@ tracking.
 ```bash
 claude mcp add --transport http jean https://jeanpm.vercel.app/mcp
 ```
+
+Or install the **plugin**, which adds a skill that teaches Claude how to call Jean:
+
+```
+/plugin install jean --marketplace genmnz/jean-by-project-melad
+```
+
+**Context-light endpoints:** `https://jeanpm.vercel.app/mcp/discover` lists 6 tools (`find_tools`
+searches the catalogue, `call_tool` runs a match) in place of all of them, and
+`https://jeanpm.vercel.app/mcp/<section>` lists one section, for example `/mcp/cloning`
+([all sections](docs/protocol.md#smaller-listings-mcpdiscover-and-sections)).
 
 **Cursor**, in `~/.cursor/mcp.json`:
 
@@ -647,6 +658,13 @@ _Chain tools into reproducible workflows, export records, keep lab notes._ Full 
 
 <!-- TOOLS:END -->
 
+## 🚧 Coming next
+
+Nine new domains are being built: genetic code inference, base modification from nanopore and PacBio
+reads, protein structure comparison (TM-score), dN/dS selection, repeats and mobile elements, splice
+junctions, ribosome profiling, gene finding and RNA editing. They are not served yet. Their status and
+what each will answer are in [**docs/roadmap.md**](docs/roadmap.md).
+
 ## 📚 Reference
 
 | Read | For |
@@ -654,6 +672,8 @@ _Chain tools into reproducible workflows, export records, keep lab notes._ Full 
 | [**Protocol guide**](docs/protocol.md) | The endpoint and handshake; naming the molecule with `_subject` (sequence, accession, bundled sample or your own file) and passing more records with `_files`; what a result holds (`structuredContent`, the derivation, figures); the three kinds of error; every metadata field; `describe_tools`, long answers and workflows |
 | [**Tool reference**](docs/tools/README.md) | Every tool the server lists, by section and A–Z: full description, every argument with type, default, range and allowed values, output schema with units, contract, and a minimal call |
 | [**For AI agents**](llms-install.md) | The install steps an agent can follow on its own |
+| [**Roadmap**](docs/roadmap.md) | The domains being built and how far along each is |
+| [**Publishing**](docs/publishing.md) | How Jean is listed in Claude's directory and as a plugin, and how it is updated and removed |
 
 Both are generated from the live server by [`scripts/catalogue.py`](scripts/catalogue.py), so they list
 exactly what the server serves.
@@ -670,7 +690,7 @@ Cline, and agent frameworks that speak MCP.
 
 **How do I know a result is right?** Every result names the method, parameters and inputs behind it,
 and each engine is tested against the reference implementation of its field before it ships. If you
-find a wrong answer, [open an issue](https://github.com/genmnz/jean-by-melad-labs/issues): wrong answers
+find a wrong answer, [open an issue](https://github.com/genmnz/jean-by-project-melad/issues): wrong answers
 are treated as bugs.
 
 **Is there a visual interface?** Yes. The same engine runs in your browser at

@@ -10,6 +10,7 @@ The rest is prose, and every example below is a real exchange with the server.
 ## Contents
 
 - [Endpoint and transport](#endpoint-and-transport)
+- [Smaller listings: `/mcp/discover` and sections](#smaller-listings-mcpdiscover-and-sections)
 - [The server](#the-server)
 - [The server's own instructions](#the-servers-own-instructions)
 - [A raw session with curl](#a-raw-session-with-curl)
@@ -36,6 +37,38 @@ The rest is prose, and every example below is a real exchange with the server.
 The old address `https://jeanslabs.vercel.app/mcp` answers with a `308` redirect to the URL above.
 Clients that follow redirects keep working, but some HTTP libraries (Python's `urllib`, for one)
 do not follow a `308` on a `POST`. Configure the URL above.
+
+## Smaller listings: `/mcp/discover` and sections
+
+The full endpoint lists every tool, which costs a model a lot of context before it has done anything.
+Two kinds of endpoint list less and run the same engine, under the same contract.
+
+**`https://jeanpm.vercel.app/mcp/discover`** lists no science tools directly. It lists the workflow
+tools, `read_answer_window`, and two more:
+
+| Tool | Does |
+|---|---|
+| `find_tools` | searches the whole catalogue and returns each match with its full description and input schema |
+| `call_tool` | runs one tool by name, with its arguments |
+
+Use it when a client should reach every tool but hold few of them at once.
+
+**`https://jeanpm.vercel.app/mcp/<section>`** lists one part of the catalogue. `?scope=<section>` on
+the main URL does the same.
+
+| Section | Holds |
+|---|---|
+| `amplify` | PCR, primers and thermocycling |
+| `cloning` | digests, ligation, Gibson, Golden Gate, Gateway and assembly planning |
+| `design` | codon optimisation, RBS and operons, probes, barcodes, circuits |
+| `sequencing` | Sanger traces, reads, construct verification |
+| `analyze` | sequence, protein, variant, expression and the other analyses |
+| `record` | public databases and records |
+| `expression` | everything needed to plan an expression construct, end to end |
+| `knockout` | everything needed to plan a CRISPR knockout, end to end |
+
+An unknown section is refused with the list of valid ones. (`workspace` also exists, but its tools act
+on the open project inside the Jean workbench, so they do nothing over this stateless endpoint.)
 
 ## The server
 
