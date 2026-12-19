@@ -69,7 +69,7 @@ RULES = [
 # Editor-state tools: they read or write the open project inside the workbench. Over this stateless
 # endpoint they have no project to act on, so the README leaves them out; the reference lists them
 # in their own section so a client that sees them in tools/list can look them up.
-WORKSPACE = ("workspace", "🖥️ Workbench state", "Tools that read or write the open project inside the Jean workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant.")
+WORKSPACE = ("workspace", "🖥️ Workbench state", "Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant.")
 SKIP_CAPABILITIES = {"workspace"}
 # The server's index of its own listing (the full text of each brief description), not a tool.
 # docs/protocol.md documents it.

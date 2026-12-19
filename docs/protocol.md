@@ -1,6 +1,6 @@
-# Calling Jean over MCP
+# Calling Cadet over MCP
 
-How a client talks to the Jean server: the endpoint, the handshake, the arguments every tool
+How a client talks to the Cadet server: the endpoint, the handshake, the arguments every tool
 shares, the shape of a result, and how errors look. The per-tool arguments and outputs are in the
 [tool reference](tools/README.md).
 
@@ -68,7 +68,7 @@ the main URL does the same.
 | `knockout` | everything needed to plan a CRISPR knockout, end to end |
 
 An unknown section is refused with the list of valid ones. (`workspace` also exists, but its tools act
-on the open project inside the Jean workbench, so they do nothing over this stateless endpoint.)
+on the open project inside the Cadet workbench, so they do nothing over this stateless endpoint.)
 
 ## The server
 
@@ -206,7 +206,7 @@ given.
 
 ## Tool metadata
 
-Every tool carries standard MCP `annotations` and Jean's own `_meta`. The reference shows both on
+Every tool carries standard MCP `annotations` and Cadet's own `_meta`. The reference shows both on
 each entry.
 
 | Key | Meaning |
