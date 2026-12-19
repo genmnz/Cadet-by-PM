@@ -1,13 +1,13 @@
 ---
-name: jean
-description: Use Jean's MCP tools whenever a life-science answer must be computed rather than recalled, such as a melting temperature, primer, restriction digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, variant, peptide mass or molecule property. Also covers how to name the molecule a tool acts on.
+name: cadet
+description: Use Cadet's MCP tools whenever a life-science answer must be computed rather than recalled, such as a melting temperature, primer, restriction digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, variant, peptide mass or molecule property. Also covers how to name the molecule a tool acts on.
 ---
 
-# Computing biology with Jean
+# Computing biology with Cadet
 
-Jean's tools compute; they do not estimate. When a question needs a number or a sequence that
+Cadet's tools compute; they do not estimate. When a question needs a number or a sequence that
 would otherwise come from memory (Tm, ΔG, overlaps, cut sites, Cq statistics, tree support, masses),
-call the matching Jean tool and report its result, rather than answering from recall.
+call the matching Cadet tool and report its result, rather than answering from recall.
 
 ## Finding the tool
 

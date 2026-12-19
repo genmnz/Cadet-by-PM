@@ -1,4 +1,4 @@
-# Coming to Jean: nine new domains
+# Coming to Cadet: nine new domains
 
 Opened on 2026-12-18. **None of them are served by `https://jeanpm.vercel.app/mcp` yet.** The
 [tool reference](tools/README.md) lists only what the live server serves, and it gains each domain's tools
@@ -8,8 +8,8 @@ along each domain is.
 ## Why these nine
 
 We counted every tool, database and method used by the 270 published
-[Claude Conjectures](https://conjectures.claude.com) experiments, then ranked the capabilities Jean lacked
-by how many of those experiments need them. These nine came out on top and can be built to Jean's
+[Claude Conjectures](https://conjectures.claude.com) experiments, then ranked the capabilities Cadet lacked
+by how many of those experiments need them. These nine came out on top and can be built to Cadet's
 standard: each engine is a faithful port of the field's reference program, graded against that program's
 own output before it ships.
 
@@ -51,7 +51,7 @@ sequence to Pfam profile HMMs with HMMER 3, then scores each codon against all 2
 modified base (5mC, 5hmC, 6mA, 4mC and others), on which strand, and how confident is each call?
 
 This reads the modification tags that nanopore and PacBio basecallers write into BAM files (`MM`, `ML`,
-`MN`), on both strands, and reports per-site frequencies. It complements Jean's existing bisulfite primer
+`MN`), on both strands, and reports per-site frequencies. It complements Cadet's existing bisulfite primer
 design and restriction-enzyme methylation sensitivity, which work before sequencing. This works on the
 reads afterwards.
 
@@ -107,7 +107,7 @@ It also covers the read-end analyses that small-RNA and tRNA-seq data share (cut
 **The question:** where are the protein-coding and tRNA genes on an unannotated prokaryotic or viral
 contig, with what start codon, frame and confidence, and under which genetic code?
 
-This is the step that turns a raw contig into something every other Jean tool can work on (BLAST,
+This is the step that turns a raw contig into something every other Cadet tool can work on (BLAST,
 domains, codon usage, dN/dS). It pairs naturally with genetic code inference.
 
 ## RNA editing

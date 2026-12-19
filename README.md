@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="Jean" width="112" height="112" />
+<img src="assets/logo.png" alt="Cadet" width="112" height="112" />
 
-# Jean by Melad Labs
+# Cadet by Melad Labs
 
 ### The bioinformatics & biotech suite, callable by any AI assistant
 
@@ -27,7 +27,7 @@
 > answers from memory: fluently, confidently, and sometimes wrong. A wrong primer costs a week.
 > A wrong conclusion costs a paper.
 
-**Jean is a bioinformatics and biotech suite (scientific computing for the life sciences), and this is its door for AI.**
+**Cadet is a bioinformatics and biotech suite (scientific computing for the life sciences), and this is its door for AI.**
 One engine, validated against the reference implementations of each field, served over the
 [Model Context Protocol](https://modelcontextprotocol.io). Connect it once, and Claude, ChatGPT, Cursor,
 VS Code or any MCP client can *compute* the answer instead of guessing it, across the whole arc of an
@@ -75,15 +75,15 @@ tracking.
 | **Authentication** | None |
 | **Cost** | Free |
 
-**Claude** (claude.ai, Desktop): [**➕ Add Jean as a connector**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Jean&connectorUrl=https%3A%2F%2Fjeanpm.vercel.app%2Fmcp). The dialog opens prefilled.
+**Claude** (claude.ai, Desktop): [**➕ Add Cadet as a connector**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Cadet&connectorUrl=https%3A%2F%2Fjeanpm.vercel.app%2Fmcp). The dialog opens prefilled.
 
 **Claude Code**:
 
 ```bash
-claude mcp add --transport http jean https://jeanpm.vercel.app/mcp
+claude mcp add --transport http cadet https://jeanpm.vercel.app/mcp
 ```
 
-A **plugin** that adds a skill on how to call Jean is in [`plugin/`](plugin) and is on its way to
+A **plugin** that adds a skill on how to call Cadet is in [`plugin/`](plugin) and is on its way to
 Claude's directory.
 
 **Context-light endpoints:** `https://jeanpm.vercel.app/mcp/discover` lists 6 tools (`find_tools`
@@ -94,13 +94,13 @@ searches the catalogue, `call_tool` runs a match) in place of all of them, and
 **Cursor**, in `~/.cursor/mcp.json`:
 
 ```json
-{ "mcpServers": { "jean": { "url": "https://jeanpm.vercel.app/mcp" } } }
+{ "mcpServers": { "cadet": { "url": "https://jeanpm.vercel.app/mcp" } } }
 ```
 
 **VS Code**, in `.vscode/mcp.json`:
 
 ```json
-{ "servers": { "jean": { "type": "http", "url": "https://jeanpm.vercel.app/mcp" } } }
+{ "servers": { "cadet": { "type": "http", "url": "https://jeanpm.vercel.app/mcp" } } }
 ```
 
 **Any other MCP client:** add a remote server with the URL above. Field-by-field help for every
@@ -112,18 +112,18 @@ connector dialog is at [jean.meladlabs.workers.dev/docs/api/mcp](https://jean.me
 sequenceDiagram
     participant You
     participant Assistant as Your AI assistant
-    participant Jean
+    participant Cadet
     participant DB as Public databases (NCBI, EMBL-EBI, UCSC, UniProt)
     You->>Assistant: Clone GFP into pET-28a with NdeI and XhoI
-    Assistant->>Jean: fetch the vector record
-    Jean->>DB: query by accession
-    DB-->>Jean: GenBank record
-    Assistant->>Jean: design primers, simulate PCR and digest
-    Jean-->>Assistant: primers, Tm values, product map, method and parameters
+    Assistant->>Cadet: fetch the vector record
+    Cadet->>DB: query by accession
+    DB-->>Cadet: GenBank record
+    Assistant->>Cadet: design primers, simulate PCR and digest
+    Cadet-->>Assistant: primers, Tm values, product map, method and parameters
     Assistant-->>You: a plan you can check, number by number
 ```
 
-The assistant decides *what* to do; every number comes from Jean. Results are structured data that
+The assistant decides *what* to do; every number comes from Cadet. Results are structured data that
 match a declared schema, and anything visual (a plasmid map, a gel, a trace, a tree, a plot) comes
 back as a PNG drawn by the engine, and opens as an interactive view in clients that support MCP Apps.
 Workflow tools chain steps into a reproducible pipeline that runs in one call. The wire-level details are
@@ -145,12 +145,12 @@ in [docs/protocol.md](docs/protocol.md).
 
 > **A thirty-second honesty test.** Ask for EcoRI sites on the circular sequence `AATTCTTAGGATCCG`.
 > The only site spans the point where the circle closes, so an answer that treats the sequence as a
-> straight line finds nothing. Jean finds it. Ask for an enzyme that does not exist, and Jean says so
+> straight line finds nothing. Cadet finds it. Ask for an enzyme that does not exist, and Cadet says so
 > by name instead of returning an empty list that reads as "no sites".
 
 ## 👩‍🔬 Built for
 
-| You are | Jean gives your assistant |
+| You are | Cadet gives your assistant |
 |---|---|
 | **A wet-lab biologist** | Primers, digests, assemblies and verification you can order from with confidence |
 | **A synthetic biologist** | Golden Gate and MoClo grammars, overhang fidelity, RBS and operon design, genetic circuits |
@@ -670,7 +670,7 @@ what each will answer are in [**docs/roadmap.md**](docs/roadmap.md).
 | [**Tool reference**](docs/tools/README.md) | Every tool the server lists, by section and A–Z: full description, every argument with type, default, range and allowed values, output schema with units, contract, and a minimal call |
 | [**For AI agents**](llms-install.md) | The install steps an agent can follow on its own |
 | [**Roadmap**](docs/roadmap.md) | The domains being built and how far along each is |
-| [**Publishing**](docs/publishing.md) | How Jean is listed in Claude's directory and as a plugin, and how it is updated and removed |
+| [**Publishing**](docs/publishing.md) | How Cadet is listed in Claude's directory and as a plugin, and how it is updated and removed |
 
 Both are generated from the live server by [`scripts/catalogue.py`](scripts/catalogue.py), so they list
 exactly what the server serves.
@@ -696,7 +696,7 @@ simulation, primer design, gel and Sanger views. Free, no account.
 
 ## About
 
-**Jean** (said like *gene*) is proprietary software by **Melad Labs**, © Melad Labs, all rights
+**Cadet** is proprietary software by **Melad Labs**, © Melad Labs, all rights
 reserved, offered as the hosted service above. This repository is its public listing and holds no
 source code. The registry entry `io.github.genmnz/jean` and the catalogue above are kept current
 automatically.

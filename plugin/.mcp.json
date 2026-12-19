@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "jean": {
+    "cadet": {
       "type": "http",
       "url": "https://jeanpm.vercel.app/mcp"
     }

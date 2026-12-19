@@ -20,7 +20,7 @@ Every tool on `https://jeanpm.vercel.app/mcp`: **358** in all. Generated from th
 | [🗄️ Public databases & records](data.md) | 21 | Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool. |
 | [📊 Sequence analysis](analyze.md) | 67 | Everything else a bench scientist asks of a sequence. |
 | [🔗 Pipelines & lab records](pipelines.md) | 14 | Chain tools into reproducible workflows, export records, keep lab notes. |
-| [🖥️ Workbench state](workspace.md) | 12 | Tools that read or write the open project inside the Jean workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant. |
+| [🖥️ Workbench state](workspace.md) | 12 | Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant. |
 
 ## A–Z
 

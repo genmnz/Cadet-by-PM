@@ -1,13 +1,13 @@
-# Installing Jean (for AI agents)
+# Installing Cadet (for AI agents)
 
-Jean is a **remote** MCP server. There is nothing to download, build or run, and no API key.
+Cadet is a **remote** MCP server. There is nothing to download, build or run, and no API key.
 
-1. Add a remote MCP server named `jean` with the URL `https://jeanpm.vercel.app/mcp`
+1. Add a remote MCP server named `cadet` with the URL `https://jeanpm.vercel.app/mcp`
    (transport: Streamable HTTP; authentication: none).
 2. For clients configured by JSON, the entry is:
 
    ```json
-   { "mcpServers": { "jean": { "url": "https://jeanpm.vercel.app/mcp" } } }
+   { "mcpServers": { "cadet": { "url": "https://jeanpm.vercel.app/mcp" } } }
    ```
 
    A plugin that adds the same server plus a skill on calling it is in [`plugin/`](plugin).

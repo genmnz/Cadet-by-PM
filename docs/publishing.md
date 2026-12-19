@@ -185,8 +185,8 @@ catalogue script, the workflow, and generated docs over 256 KB. Keep everything 
 plugin/
   .claude-plugin/plugin.json   name, version, links, icon
   .claude-plugin/icon.png      listing icon (used only the first time it is saved in the portal)
-  .mcp.json                    the Jean server, type http
-  skills/jean/SKILL.md         how to name the molecule (_subject), find tools, report results
+  .mcp.json                    the Cadet server, type http
+  skills/cadet/SKILL.md         how to name the molecule (_subject), find tools, report results
   README.md                    the listing text the directory reads
   LICENSE                      MIT, for the plugin folder only; the Cadet server stays proprietary
 ```
@@ -197,7 +197,7 @@ description come from `plugin/.claude-plugin/plugin.json` and `plugin/README.md`
 carry the Cadet copy.
 
 **Before the listing is live**, anyone can still use the server itself, as a custom connector (§4) or in
-Claude Code with `claude mcp add --transport http jean https://jeanpm.vercel.app/mcp`. Once the plugin
+Claude Code with `claude mcp add --transport http cadet https://jeanpm.vercel.app/mcp`. Once the plugin
 is published, it installs from the directory.
 
 ---
@@ -205,10 +205,10 @@ is published, it installs from the directory.
 ## 4. Try it yourself first (Pro)
 
 1. Open [claude.ai/customize/connectors](https://claude.ai/customize/connectors) → **Add custom connector**.
-2. Name `Jean`, URL `https://jeanpm.vercel.app/mcp`, authentication **none**. Add, then Connect.
+2. Name `Cadet`, URL `https://jeanpm.vercel.app/mcp`, authentication **none**. Add, then Connect.
 3. In a new chat: *"Find BamHI sites in GGATCCAAAA."* It should call `find_restriction_sites`.
 
-Or use the prefilled **Add Jean as a connector** link in the README. Remove the custom connector before you install the listed
+Or use the prefilled **Add Cadet as a connector** link in the README. Remove the custom connector before you install the listed
 one, or the tools appear twice.
 
 ---
@@ -227,7 +227,7 @@ one, or the tools appear twice.
 | Plugin name, description or skill | Edit the files in `plugin/` on github.com, **bump `version` in `plugin.json`**, commit to `main`, then portal → **Check for new commits**. Each version is re-scanned; the old one keeps serving until the new one passes. | Directory and plugin users |
 | Plugin contact, data answer, tracked branch, auto-publish | Portal → plugin → Settings (self-serve) | — |
 | Plugin repository or folder | Cannot be changed. It needs a new submission. | — |
-| Plugin `name` in `plugin.json` (`jean`) | Do not change it after publication. Change `displayName` instead. | — |
+| Plugin `name` in `plugin.json` (`cadet`) | Do not change it after publication. Change `displayName` instead. | — |
 
 **This repository follows the server on its own.** The daily workflow
 ([`registry.yml`](../.github/workflows/registry.yml)) regenerates the README catalogue and
@@ -249,7 +249,7 @@ a lot of context.
 - **Tell people about it** (no resubmission): add the URL to the README and the docs page, and to the
   listing description in the portal (reviewed edit).
 - **Make the plugin use it**: change `plugin/.mcp.json`'s `url` to `.../mcp/discover`, add a line to
-  `skills/jean/SKILL.md` saying to call `find_tools` first, and bump `version` in `plugin.json` to
+  `skills/cadet/SKILL.md` saying to call `find_tools` first, and bump `version` in `plugin.json` to
   `2.2.0`. Try the URL as a custom connector first (§4).
 - **Make the connector use it**: the listed URL is part of the reviewed listing, so change it in the
   portal and expect re-review. A second listing (for example "Cadet (lite)") is the alternative.
