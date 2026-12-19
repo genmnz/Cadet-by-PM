@@ -1,0 +1,29 @@
+{
+  "name": "jean",
+  "displayName": "Jean",
+  "version": "2.1.0",
+  "description": "Validated bioinformatics and biotech tools over MCP: design constructs and primers, simulate cloning and PCR, analyze Sanger, qPCR, NGS, variants, phylogenies and proteomics, and verify clones. Computed by engines checked against each field's reference tools, never recalled.",
+  "author": {
+    "name": "Melad Labs",
+    "url": "https://github.com/genmnz"
+  },
+  "homepage": "https://jean.meladlabs.workers.dev",
+  "repository": "https://github.com/genmnz/jean-by-project-melad",
+  "documentationUrl": "https://jean.meladlabs.workers.dev/docs/api/mcp",
+  "supportUrl": "https://github.com/genmnz/jean-by-project-melad/issues",
+  "privacyPolicyUrl": "https://jean.meladlabs.workers.dev/privacy",
+  "icon": ".claude-plugin/icon.png",
+  "keywords": [
+    "bioinformatics",
+    "molecular-biology",
+    "cloning",
+    "primers",
+    "crispr",
+    "qpcr",
+    "sanger",
+    "phylogenetics",
+    "proteomics",
+    "genomics",
+    "mcp"
+  ]
+}
