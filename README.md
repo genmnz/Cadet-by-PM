@@ -10,7 +10,7 @@
 
 **Design** the construct · **Simulate** the bench step · **Analyze** what comes back · **Verify** the result
 
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.genmnz%2Fjean-0b7285)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.genmnz/jean)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.genmnz%2Fcadet-0b7285)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.genmnz/cadet)
 ![Transport](https://img.shields.io/badge/transport-Streamable%20HTTP-2b8a3e)
 ![Auth](https://img.shields.io/badge/auth-none-495057)
 ![Price](https://img.shields.io/badge/price-free-e8590c)
@@ -698,7 +698,7 @@ simulation, primer design, gel and Sanger views. Free, no account.
 
 **Cadet** is proprietary software by **Melad Labs**, © Melad Labs, all rights
 reserved, offered as the hosted service above. This repository is its public listing and holds no
-source code. The registry entry `io.github.genmnz/jean` and the catalogue above are kept current
+source code. The registry entry `io.github.genmnz/cadet` (formerly `io.github.genmnz/jean`) and the catalogue above are kept current
 automatically.
 
 <sub>**Keywords:** MCP server · Model Context Protocol · remote MCP · scientific computing · life sciences ·

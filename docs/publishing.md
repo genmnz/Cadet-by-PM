@@ -33,19 +33,20 @@ the same URL, so users don't see two copies of the tools.
 
 Each of these is a small edit you can make on github.com (open the file, click the pencil, commit).
 
-- [ ] **Fix the URLs in the engine's `apps/web/server.json`.** The official MCP Registry lists
-  `https://jeanslabs.vercel.app/mcp` (v2.0.0), which reaches the server only through a 308 redirect to
-  `https://jeanpm.vercel.app/mcp`. Set `remotes[0].url` to `https://jeanpm.vercel.app/mcp`, and
-  `websiteUrl` and the icon URLs to `https://jean.meladlabs.workers.dev/...`. Bump `version` to
-  `2.1.0`, or the registry sync skips the change.
+- [x] **Registry name, title and description** follow the rename to Cadet in genmnz/jean#1245:
+  `io.github.genmnz/cadet`, "Cadet — Bioinformatics & Biotech". Merge that first. The sync here
+  publishes the new entry only once the live server's title says Cadet. The old entry
+  `io.github.genmnz/jean` stays in the registry at 2.0.0, because published versions cannot be deleted.
+- [ ] **The listed URL still redirects.** `server.json` lists `https://jeanslabs.vercel.app/mcp`, which
+  reaches the server through a 308 to `https://jeanpm.vercel.app/mcp`. The engine's tests tie it to
+  `DEFAULT_SITE_ORIGIN` (`apps/web/src/site/seo/site.ts`), so changing it means changing the canonical
+  origin, which is a deployment decision. Use `https://jeanpm.vercel.app/mcp` in the directory forms.
 - [ ] **Give `run_workflow` a `destructiveHint`.** It is the one tool without one: `readOnlyHint: false`
   and nothing else (set in the engine's `apps/web/src/server/routes/mcp.ts`). It stores nothing, so
   `destructiveHint: false` is accurate. Reviewers check every tool.
-- [ ] **Refresh the server description** in the same file. It still reads "cloning, primers, CRISPR,
-  Sanger, alignment, qPCR, phylogenetics". Use the one-liner in §2.
 - [x] The plugin folder carries an MIT license (`plugin/LICENSE`, and `license` in `plugin.json`). It
   covers only the manifest and instructions in that folder; the server stays proprietary.
-- [ ] **Test as a custom connector** (§4) and run every tool family once in Claude.
+- [x] **Tested as a custom connector** (§4).
 
 ---
 
