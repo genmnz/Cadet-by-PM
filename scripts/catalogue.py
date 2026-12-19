@@ -8,8 +8,9 @@ Writes, from https://cadett.vercel.app/mcp at run time:
   every argument (nested options flattened, with type, default, range, unit and allowed values),
   every output field, its contract (assumptions, limits, validation, network, randomness);
 - docs/tools/README.md: the section index and an A–Z table of every tool;
-- docs/protocol.md: the handshake, the server's own instructions and the subject sources, between
-  their markers (the prose around them is written by hand).
+- docs/protocol.md: the handshake, the server's own instructions, the subject sources and one row
+  per domain endpoint (read off the endpoint card's `domains`), between their markers (the prose
+  around them is written by hand).
 
 Nothing in those files is typed by hand, so they can never describe a tool the server does not
 have. Run daily by .github/workflows/registry.yml; by hand with `python3 scripts/catalogue.py`
@@ -84,14 +85,30 @@ class Server:
         self.cache = Path(cache) if cache else None
         self.next_id = 0
 
-    def rpc(self, method, params=None, key=None):
+    def card(self):
+        """The endpoint card a plain GET answers: names every scope, domains included."""
+        path = self.cache / "card.json" if self.cache else None
+        if path and path.exists():
+            return json.loads(path.read_text())
+        req = urllib.request.Request(ENDPOINT, headers={
+            "accept": "application/json",
+            "user-agent": "cadet-catalogue/1 (+https://github.com/genmnz/Cadet-by-PM)",
+        })
+        with urllib.request.urlopen(req, timeout=120) as r:
+            card = json.loads(r.read().decode())
+        if path:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(card))
+        return card
+
+    def rpc(self, method, params=None, key=None, url=ENDPOINT):
         path = self.cache / f"{key or method.replace('/', '_')}.json" if self.cache else None
         if path and path.exists():
             return json.loads(path.read_text())
         self.next_id += 1
         body = json.dumps({"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params or {}}).encode()
         req = urllib.request.Request(
-            ENDPOINT,
+            url,
             data=body,
             headers={
                 "content-type": "application/json",
@@ -384,6 +401,21 @@ def render_sources(tools):
     return "_(none declared)_"
 
 
+def render_domains(server, card, by_name):
+    """One row per domain endpoint the live card names, with the tools its own listing serves."""
+    urls = card.get("domains") or []
+    if not urls:
+        return "\n_The live server names no domain endpoints yet._\n"
+    rows = ["", "| Domain | Endpoint | Tools |", "|---|---|---|"]
+    for url in urls:
+        domain = url.rsplit("/", 1)[-1]
+        listed = server.rpc("tools/list", key=f"domain_{domain}", url=f"{ENDPOINT}/{domain}")["tools"]
+        names = sorted(t["name"] for t in listed if t["name"] in by_name)
+        tools = ", ".join(f"[`{n}`](tools/{link(by_name[n], 'tools')})" for n in names)
+        rows.append(f"| `{domain}` | `{ENDPOINT}/{domain}` | {tools} |")
+    return "\n".join(rows) + "\n"
+
+
 def replace_between(path, text, tag, body):
     pattern = re.compile(rf"(<!-- {tag}:START -->)(.*?)(<!-- {tag}:END -->)", re.S)
     if not pattern.search(text):
@@ -432,6 +464,7 @@ def main():
     rewrite(PROTOCOL, [("SERVER", render_server(init, resources)),
                        ("INSTRUCTIONS", "\n" + "\n".join(f"> {l}" if l else ">" for l in init.get("instructions", "").splitlines()) + "\n"),
                        ("SOURCES", render_sources(tools)),
+                       ("DOMAINS", render_domains(server, server.card(), {t["name"]: t for t in tools})),
                        ("TOTAL", str(len(tools)))])
     print(f"{shown} tools in the README; {len(tools)} in docs/tools/")
 

@@ -89,7 +89,9 @@ Claude's directory.
 **Context-light endpoints:** `https://cadett.vercel.app/mcp/discover` lists 6 tools (`find_tools`
 searches the catalogue, `call_tool` runs a match) in place of all of them, and
 `https://cadett.vercel.app/mcp/<section>` lists one section, for example `/mcp/cloning`
-([all sections](docs/protocol.md#smaller-listings-mcpdiscover-and-sections)).
+([all sections](docs/protocol.md#smaller-listings-mcpdiscover-and-sections)), and
+`https://cadett.vercel.app/mcp/<domain>` lists one field, for example `/mcp/qpcr`, `/mcp/crispr` or
+`/mcp/phylogenetics` ([every domain](docs/protocol.md#one-endpoint-per-domain)).
 
 **Cursor**, in `~/.cursor/mcp.json`:
 
