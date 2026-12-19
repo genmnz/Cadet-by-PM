@@ -83,11 +83,8 @@ tracking.
 claude mcp add --transport http jean https://jeanpm.vercel.app/mcp
 ```
 
-Or install the **plugin**, which adds a skill that teaches Claude how to call Jean:
-
-```
-/plugin install jean --marketplace genmnz/Cadet-by-PM
-```
+A **plugin** that adds a skill on how to call Jean is in [`plugin/`](plugin) and is on its way to
+Claude's directory.
 
 **Context-light endpoints:** `https://jeanpm.vercel.app/mcp/discover` lists 6 tools (`find_tools`
 searches the catalogue, `call_tool` runs a match) in place of all of them, and

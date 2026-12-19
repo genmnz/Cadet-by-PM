@@ -27,7 +27,7 @@ the same URL, so users don't see two copies of the tools.
 - [x] No catch-all tool takes an HTTP method. Reads and writes are separate tools.
 - [x] Privacy policy is live: https://jean.meladlabs.workers.dev/privacy
 - [x] Docs are live: https://jean.meladlabs.workers.dev/docs/api/mcp
-- [x] `claude plugin validate ./plugin` and `claude plugin validate .` pass.
+- [x] `claude plugin validate ./plugin --profile directory` finds nothing to report.
 
 **Still to do:**
 
@@ -43,10 +43,8 @@ Each of these is a small edit you can make on github.com (open the file, click t
   `destructiveHint: false` is accurate. Reviewers check every tool.
 - [ ] **Refresh the server description** in the same file. It still reads "cloning, primers, CRISPR,
   Sanger, alignment, qPCR, phylogenetics". Use the one-liner in §2.
-- [ ] **Choose a license for the plugin folder.** The directory refuses a plugin without one. The
-  folder holds only a manifest and instructions, not Jean's source, so a permissive license there
-  (for example `"license": "MIT"` in `plugin/.claude-plugin/plugin.json`) leaves the server
-  proprietary. This is your call.
+- [x] The plugin folder carries an MIT license (`plugin/LICENSE`, and `license` in `plugin.json`). It
+  covers only the manifest and instructions in that folder; the server stays proprietary.
 - [ ] **Test as a custom connector** (§4) and run every tool family once in Claude.
 
 ---
@@ -178,8 +176,10 @@ automatically. When it is approved (as a Community connector by default), press 
 
 ## 3. Plugin listing
 
-The plugin lives in [`plugin/`](../plugin), and [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json)
-makes this repository its marketplace.
+The plugin lives in [`plugin/`](../plugin). This repository is deliberately **not** a marketplace: with a
+`marketplace.json` at the root, the directory scans the whole repository and refuses it, because of the
+catalogue script, the workflow, and generated docs over 256 KB. Keep everything the plugin needs inside
+`plugin/`, and keep only Markdown, JSON and images there.
 
 ```
 plugin/
@@ -187,6 +187,8 @@ plugin/
   .claude-plugin/icon.png      listing icon (used only the first time it is saved in the portal)
   .mcp.json                    the Jean server, type http
   skills/jean/SKILL.md         how to name the molecule (_subject), find tools, report results
+  README.md                    the listing text the directory reads
+  LICENSE                      MIT, for the plugin folder only; the Cadet server stays proprietary
 ```
 
 **Submit to the directory:** portal → Submit new → **Plugin bundle** → point it at
@@ -194,11 +196,9 @@ plugin/
 description come from `plugin/.claude-plugin/plugin.json` and `plugin/README.md`, so they already
 carry the Cadet copy.
 
-**Available right away, before review**, once this folder is on `main`:
-
-- **claude.ai or Desktop:** Customize → Plugins → Add → Add marketplace → `genmnz/Cadet-by-PM`,
-  then install **Cadet** from it.
-- **Claude Code:** `/plugin install jean --marketplace genmnz/Cadet-by-PM`
+**Before the listing is live**, anyone can still use the server itself, as a custom connector (§4) or in
+Claude Code with `claude mcp add --transport http jean https://jeanpm.vercel.app/mcp`. Once the plugin
+is published, it installs from the directory.
 
 ---
 
@@ -236,9 +236,8 @@ server reports a new version. To run it now, on github.com: Actions → *Sync MC
 reference* → Run workflow. When a domain from [`roadmap.md`](roadmap.md) ships, move its row from "coming" to
 "live" there.
 
-**Plugin users get a new version** when they update the marketplace (in Claude Code, `/plugin` →
-Marketplaces → update). Auto-update is off by default for third-party marketplaces, and a user can turn
-it on in the same place.
+**Plugin users get a new version** once it passes the directory's scan (§5 table: bump `version`, then
+**Check for new commits** in the portal).
 
 ### Example: the MCP router
 
@@ -267,9 +266,8 @@ review).
 |---|---|
 | **Directory connector** | Email `mcp-review@anthropic.com` and ask for the listing to be removed. The portal has no delist button for connectors. The same address handles edits the portal cannot make. |
 | **Directory plugin** | Portal → plugin → **Delist plugin**. It can take a while to disappear from every app, and relisting is a request. Before publication: **Withdraw submission** or **Delete draft**. |
-| **Plugin in this marketplace** | On github.com, edit `.claude-plugin/marketplace.json`: remove the entry from `plugins`, add `"renames": { "jean": null }`, optionally `"forceRemoveDeletedPlugins": true`, and commit to `main`. Never rename a published plugin without a `renames` entry. |
 | **MCP Registry** | Published versions can never be deleted. Stop publishing new ones by disabling the workflow on github.com (Actions → the workflow → ⋯ → Disable workflow). |
-| **For a single user** | claude.ai: Customize → Connectors (or Plugins) → Cadet → remove. Claude Code: `/plugin` → Installed → Cadet → uninstall; removing the `melad-labs` marketplace also uninstalls its plugins. |
+| **For a single user** | claude.ai: Customize → Connectors (or Plugins) → Cadet → remove. Claude Code: `/plugin` → Installed → Cadet → uninstall. |
 
 Taking the server offline breaks every install at once. Do it only after the listings are gone.
 
