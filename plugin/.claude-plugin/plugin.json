@@ -9,6 +9,7 @@
   },
   "homepage": "https://jean.meladlabs.workers.dev",
   "repository": "https://github.com/genmnz/Cadet-by-PM",
+  "license": "MIT",
   "documentationUrl": "https://jean.meladlabs.workers.dev/docs/api/mcp",
   "supportUrl": "https://github.com/genmnz/Cadet-by-PM/issues",
   "privacyPolicyUrl": "https://jean.meladlabs.workers.dev/privacy",
