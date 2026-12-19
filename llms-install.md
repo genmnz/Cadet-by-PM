@@ -11,7 +11,7 @@ Jean is a **remote** MCP server. There is nothing to download, build or run, and
    ```
 
    In Claude Code, the plugin adds the same server plus a skill on calling it:
-   `/plugin install jean --marketplace genmnz/jean-by-project-melad`.
+   `/plugin install jean --marketplace genmnz/Cadet-by-PM`.
 
    To hold fewer tools in context, use `https://jeanpm.vercel.app/mcp/discover` (search with
    `find_tools`, run with `call_tool`) or one section such as `https://jeanpm.vercel.app/mcp/cloning`;

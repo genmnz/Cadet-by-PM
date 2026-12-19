@@ -120,7 +120,7 @@ science, research, health, and data and analytics. Life sciences first.
 | Authentication | None |
 | Documentation URL | `https://jean.meladlabs.workers.dev/docs/api/mcp` |
 | Privacy policy URL | `https://jean.meladlabs.workers.dev/privacy` |
-| Support contact | `https://github.com/genmnz/jean-by-project-melad/issues` (or a support email you check) |
+| Support contact | `https://github.com/genmnz/Cadet-by-PM/issues` (or a support email you check) |
 | Company | Melad Labs |
 | Website | `https://jean.meladlabs.workers.dev` |
 | Icon | [`plugin/.claude-plugin/icon.png`](../plugin/.claude-plugin/icon.png) (1024 × 1024) |
@@ -190,15 +190,15 @@ plugin/
 ```
 
 **Submit to the directory:** portal → Submit new → **Plugin bundle** → point it at
-`genmnz/jean-by-project-melad`, folder `plugin`. The repository must be public (it is). Its name and
+`genmnz/Cadet-by-PM`, folder `plugin`. The repository must be public (it is). Its name and
 description come from `plugin/.claude-plugin/plugin.json` and `plugin/README.md`, so they already
 carry the Cadet copy.
 
 **Available right away, before review**, once this folder is on `main`:
 
-- **claude.ai or Desktop:** Customize → Plugins → Add → Add marketplace → `genmnz/jean-by-project-melad`,
+- **claude.ai or Desktop:** Customize → Plugins → Add → Add marketplace → `genmnz/Cadet-by-PM`,
   then install **Cadet** from it.
-- **Claude Code:** `/plugin install jean --marketplace genmnz/jean-by-project-melad`
+- **Claude Code:** `/plugin install jean --marketplace genmnz/Cadet-by-PM`
 
 ---
 
