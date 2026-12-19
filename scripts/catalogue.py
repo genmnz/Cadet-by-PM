@@ -1,6 +1,6 @@
 """Regenerate every tool listing in this repository from the live server.
 
-Writes, from https://jeanpm.vercel.app/mcp at run time:
+Writes, from https://cadett.vercel.app/mcp at run time:
 
 - README.md: the tool count (COUNT markers) and the catalogue (TOOLS markers), each tool linked
   to its reference entry;
@@ -25,7 +25,7 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-ENDPOINT = "https://jeanpm.vercel.app/mcp"
+ENDPOINT = "https://cadett.vercel.app/mcp"
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 DOCS = ROOT / "docs"
@@ -93,7 +93,12 @@ class Server:
         req = urllib.request.Request(
             ENDPOINT,
             data=body,
-            headers={"content-type": "application/json", "accept": "application/json, text/event-stream"},
+            headers={
+                "content-type": "application/json",
+                "accept": "application/json, text/event-stream",
+                # Cloudflare's browser integrity check refuses urllib's default agent (error 1010).
+                "user-agent": "cadet-catalogue/1 (+https://github.com/genmnz/Cadet-by-PM)",
+            },
         )
         try:
             with urllib.request.urlopen(req, timeout=120) as r:

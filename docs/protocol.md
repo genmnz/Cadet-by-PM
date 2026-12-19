@@ -27,23 +27,23 @@ The rest is prose, and every example below is a real exchange with the server.
 
 | | |
 |---|---|
-| URL | `https://jeanpm.vercel.app/mcp` |
+| URL | `https://cadett.vercel.app/mcp` |
 | Transport | [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http): JSON-RPC 2.0 requests sent by `POST` |
 | Request headers | `content-type: application/json` and `accept: application/json, text/event-stream` |
 | Response | an event stream; the JSON-RPC reply is the `data:` line |
 | Authentication | none |
 | State | none. Nothing is kept between calls, so every call carries its own data |
 
-The old address `https://jeanslabs.vercel.app/mcp` answers with a `308` redirect to the URL above.
-Clients that follow redirects keep working, but some HTTP libraries (Python's `urllib`, for one)
-do not follow a `308` on a `POST`. Configure the URL above.
+The earlier addresses keep working: `https://jeanpm.vercel.app/mcp` serves the same engine directly,
+and `https://jeanslabs.vercel.app/mcp` answers with a `308` redirect to it. Some HTTP libraries
+(Python's `urllib`, for one) do not follow a `308` on a `POST`, so configure the URL above.
 
 ## Smaller listings: `/mcp/discover` and sections
 
 The full endpoint lists every tool, which costs a model a lot of context before it has done anything.
 Two kinds of endpoint list less and run the same engine, under the same contract.
 
-**`https://jeanpm.vercel.app/mcp/discover`** lists no science tools directly. It lists the workflow
+**`https://cadett.vercel.app/mcp/discover`** lists no science tools directly. It lists the workflow
 tools, `read_answer_window`, and two more:
 
 | Tool | Does |
@@ -53,7 +53,7 @@ tools, `read_answer_window`, and two more:
 
 Use it when a client should reach every tool but hold few of them at once.
 
-**`https://jeanpm.vercel.app/mcp/<section>`** lists one part of the catalogue. `?scope=<section>` on
+**`https://cadett.vercel.app/mcp/<section>`** lists one part of the catalogue. `?scope=<section>` on
 the main URL does the same.
 
 | Section | Holds |
@@ -111,7 +111,7 @@ statement of the calling contract, quoted exactly:
 ## A raw session with curl
 
 ```bash
-curl -sS -X POST https://jeanpm.vercel.app/mcp \
+curl -sS -X POST https://cadett.vercel.app/mcp \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_restriction_sites","arguments":{"_subject":{"sequence":"GGATCCAAAA"},"enzymes":["BamHI"]}}}'
