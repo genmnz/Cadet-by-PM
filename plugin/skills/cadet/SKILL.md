@@ -13,6 +13,9 @@ call the matching Cadet tool and report its result, rather than answering from r
 
 - The listing carries each tool's opening description. Call `describe_tools` with the names you are
   considering to read their full text before choosing.
+- If this connection is a domain endpoint (`/mcp/qpcr`, `/mcp/crispr`, …) it holds only that field's
+  tools. When the task needs a tool from another field, say which one, rather than approximating it
+  with a tool that is present.
 - Several tools chain naturally (design, then simulate, then verify). `list_workflow_templates` shows
   the shipped chains, and `run_workflow` runs one.
 

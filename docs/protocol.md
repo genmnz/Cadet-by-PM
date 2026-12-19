@@ -11,6 +11,7 @@ The rest is prose, and every example below is a real exchange with the server.
 
 - [Endpoint and transport](#endpoint-and-transport)
 - [Smaller listings: `/mcp/discover` and sections](#smaller-listings-mcpdiscover-and-sections)
+  - [One endpoint per domain](#one-endpoint-per-domain)
 - [The server](#the-server)
 - [The server's own instructions](#the-servers-own-instructions)
 - [A raw session with curl](#a-raw-session-with-curl)
@@ -69,6 +70,23 @@ the main URL does the same.
 
 An unknown section is refused with the list of valid ones. (`workspace` also exists, but its tools act
 on the open project inside the Cadet workbench, so they do nothing over this stateless endpoint.)
+
+### One endpoint per domain
+
+**`https://cadett.vercel.app/mcp/<domain>`** lists one field's tools: every tab of that field's panel
+in the workbench, and nothing else. A lab that only runs qPCR connects `/mcp/qpcr` and its model sees
+Cq calling, melt curves, relative expression, reference genes and digital PCR, with no cloning or
+phylogenetics competing for its attention. A new domain gets its endpoint the day its tools ship; the
+server derives the list, and a plain `GET https://cadett.vercel.app/mcp` names it under `domains`.
+
+A few general tools belong to no one field (reverse complement, translation, GC content, the workflow
+helpers). They stay on the full endpoint and in their section above.
+
+The table below is generated from the live server's own listing of each domain endpoint.
+
+<!-- DOMAINS:START -->
+_The live server names no domain endpoints yet._
+<!-- DOMAINS:END -->
 
 ## The server
 

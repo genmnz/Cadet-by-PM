@@ -13,7 +13,8 @@ Cadet is a **remote** MCP server. There is nothing to download, build or run, an
    A plugin that adds the same server plus a skill on calling it is in [`plugin/`](plugin).
 
    To hold fewer tools in context, use `https://cadett.vercel.app/mcp/discover` (search with
-   `find_tools`, run with `call_tool`) or one section such as `https://cadett.vercel.app/mcp/cloning`;
+   `find_tools`, run with `call_tool`), one section such as `https://cadett.vercel.app/mcp/cloning`, or one
+   domain such as `https://cadett.vercel.app/mcp/qpcr`;
    see [docs/protocol.md](docs/protocol.md#smaller-listings-mcpdiscover-and-sections).
 
 3. Verify: call `find_restriction_sites` with

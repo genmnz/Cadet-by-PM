@@ -34,6 +34,13 @@ free.
 - A skill that teaches Claude to name the molecule each tool works on, find the right tool, and report
   results with their derivation
 
+## Only need one field?
+
+The plugin connects the full server. To give Claude one field's tools instead, point the connector at
+that domain's endpoint, for example `https://cadett.vercel.app/mcp/qpcr`,
+`https://cadett.vercel.app/mcp/crispr` or `https://cadett.vercel.app/mcp/phylogenetics`. Every domain
+is listed at https://github.com/genmnz/Cadet-by-PM/blob/main/docs/protocol.md#one-endpoint-per-domain.
+
 Documentation: https://cadet.by-pm.workers.dev/docs/api/mcp ·
 Privacy: https://cadet.by-pm.workers.dev/privacy ·
 Support: https://github.com/genmnz/Cadet-by-PM/issues
