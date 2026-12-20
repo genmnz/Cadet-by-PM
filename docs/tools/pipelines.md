@@ -2,7 +2,7 @@
 
 _Chain tools into reproducible workflows, export records, keep lab notes._
 
-14 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+15 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -13,6 +13,7 @@ _Chain tools into reproducible workflows, export records, keep lab notes._
 | [`enzyme_collection`](#enzyme_collection) | Which enzymes does this saved collection hold, which can the cut catalog resolve, and how often does each cut the record? |
 | [`export_construction_record`](#export_construction_record) | Write this construct's recorded build as the document named. |
 | [`export_map_svg`](#export_map_svg) | What does this molecule's map look like as a publication figure, circular or linear? |
+| [`export_origami_oxdna`](#export_origami_oxdna) | Where does each nucleotide of this origami design sit in oxDNA's coarse-grained model, as files oxDNA and oxView read? |
 | [`export_trace`](#export_trace) | Write this read in the format named. |
 | [`get_construction_history`](#get_construction_history) | What was this construct built from, by which recorded operations? |
 | [`list_workflow_templates`](#list_workflow_templates) | The built-in starter workflows |
@@ -302,6 +303,77 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "export_map_svg",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### export_origami_oxdna
+
+**Export origami oxDNA**: _Where does each nucleotide of this origami design sit in oxDNA's coarse-grained model, as files oxDNA and oxView read?_
+
+Write a DNA origami design as oxDNA input (a configuration .dat and a topology .top) or as an oxView file, for coarse-grained simulation in oxDNA or 3D inspection in oxView. Reads a cadnano v2 or scadnano design; when it has one scaffold strand the scaffold you choose fixes every staple, otherwise every base is written as T. Nucleotide positions follow the design's lattice, helix groups and geometry, in oxDNA length units (0.8518 nm).
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- B-form helices placed on the design's lattice (rise 0.332 nm, 10.5 bp per turn, 150° minor groove unless the file says otherwise), as scadnano places them.
+- Loopouts on a straight line between their neighbours, extensions stepping outward from the attached base: a starting configuration to relax, not an equilibrium structure.
+
+**Does not:**
+- A starting configuration only: no simulation is run here.
+- Strand modifications are not written.
+
+**Not read from this result:** A format conversion: the outputs are the oxDNA topology and configuration (or the oxView file) for this design, which a simulation reads; positions are placed, not predicted, so there is no result to read.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `design` | string | **yes** |  |  | the design file's text: a cadnano .json (v2, which carries `vstrands`, or cadnano 2.5's own v3, which carries `parts`) or a scadnano .sc (it carries `helices` and `strands`). |
+| `scaffold` | `"open"` · `"p7249"` · `"p7560"` · `"p8064"` · `"p8634"` · `"p7308"` · `"p7704"` · `"p8100"` · `"M13KO7"` · `"lambda"` |  | `"p7249"` |  | the scaffold the design folds: the open molecule, or a shipped M13mp18 scaffold. Values: open (The open molecule), p7249 (M13mp18 (7,249 nt), NEB's record), p7560 (M13mp18 variant 7560 (7,560 nt), GenBank FJ565687.1), p8064 (M13mp18 variant 8064 (8,064 nt), GenBank FJ565688.1), p8634 (M13mp18 variant 8634 (8,634 nt), GenBank FJ565685.1), p7308 (scaffold p7308 (7,308 nt), GenBank FJ565684.1), p7704 (scaffold p7704 (7,704 nt), GenBank FJ565686.1), p8100 (scaffold p8100 (8,100 nt), GenBank FJ565689.1), M13KO7 (M13KO7 helper phage (8,669 nt), GenBank GN064341.1), lambda (λ cI857ind1 Sam7 (48,502 nt), GenBank NC_001416.1 with NEB's point mutations). |
+| `start_base` | number |  | `5588` | ≥ 1 | the scaffold base, counted from 1, that sits at the scaffold strand's 5′ end. 5588 is the convention for M13mp18 that scadnano defaults to. In nt. |
+| `scaffold_strand` | number |  | `1` | ≥ 1 | which scaffold strand gets the sequence when the design has more than one, counted from 1 in file order. Advanced. |
+| `circular_start` | string |  |  |  | only for a circular scaffold path: the domain 5′ end the sequence starts at, written helix[offset] as cadnano names it. Empty starts where the file's walk closed the loop. Advanced. |
+| `staples` | `"drawn"` · `"auto"` · `"auto_break"` |  | `"drawn"` |  | which staples: the ones the design file draws, or new ones routed over the scaffold by cadnano's Auto-staple, optionally cut to length by cadnano's AutoBreak. Routing needs a cadnano design (v2, or cadnano 2.5's v3 read as its own v2 export), whose lattice it uses. Values: drawn (As drawn in the file), auto (Auto-staple), auto_break (Auto-staple, then AutoBreak). |
+| `lattice` | `"honeycomb"` · `"square"` |  | `"honeycomb"` |  | the lattice Auto-staple crosses over on. A cadnano v2 file does not record it: a base count that is a multiple of 32 only is square and of 21 only is honeycomb, and this is used only where the count decides neither. Values: honeycomb (Honeycomb (21 bases per period)), square (Square (32 bases per period)). Only applies when staples is auto or auto_break. Advanced. |
+| `min_length` | number |  | `15` | ≥ 1 | AutoBreak: the shortest staple a cut may leave. In nt. Only applies when staples is auto_break. |
+| `max_length` | number |  | `60` | ≥ 1 | AutoBreak: the longest staple a cut may leave. In nt. Only applies when staples is auto_break. |
+| `target_length` | number |  | `35` | ≥ 1 | AutoBreak: the staple length the cuts aim for; the cuts chosen deviate least from it in total. cadnano's dialog shows 49 but always applies 35. In nt. Only applies when staples is auto_break. |
+| `min_leg` | number |  | `3` | ≥ 2 | AutoBreak: the fewest bases a cut leaves between itself and a crossover. In nt. Only applies when staples is auto_break. Advanced. |
+| `format` | `"oxdna"` · `"oxview"` |  | `"oxdna"` |  | which files to write: oxDNA's configuration and topology, or one oxView file. Values: oxdna (oxDNA (.dat and .top)), oxview (oxView (.oxview)). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `dat` | string |  | the oxDNA configuration: box, then each nucleotide's position, backbone-base versor and helix direction; empty when the format is oxview |
+| `top` | string |  | the oxDNA topology: each nucleotide's strand, base, 3' and 5' neighbours; empty when the format is oxview |
+| `oxview` | string |  | the oxView file, with base pairs and strand colors; empty unless the format is oxview |
+| `nucleotides` | number |  | nucleotides written |
+| `sequenced` | boolean |  | whether bases come from the scaffold (true) or are all T because the design has no single scaffold strand |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "export_origami_oxdna",
+  "arguments": {
+    "design": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

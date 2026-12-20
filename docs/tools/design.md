@@ -2,7 +2,7 @@
 
 _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and annotation._
 
-42 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+49 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -26,6 +26,7 @@ _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and ann
 | [`codon_table_fetch`](#codon_table_fetch) | What is this organism's codon usage, counted from its annotated CDS or as a published table? |
 | [`codon_usage_analysis`](#codon_usage_analysis) | How does this CDS's codon usage compare with an organism's: CAI, GC, rare codons, and the two reference-free bias measures? |
 | [`codon_usage_distance`](#codon_usage_distance) | How far is this region's codon usage from the record's other genes (CUFS)? |
+| [`compute_strand_equilibrium`](#compute_strand_equilibrium) | At this temperature and these concentrations, how much of each strand is paired with the other, with itself, or free? |
 | [`debarcode_mass_cytometry`](#debarcode_mass_cytometry) | Which barcoded sample does each event of a pooled mass cytometry acquisition belong to? |
 | [`design_barcodes`](#design_barcodes) | Which index set of this size has a guaranteed minimum distance, and what does it actually correct? |
 | [`design_codon_tiling_primers`](#design_codon_tiling_primers) | Which primers tile this CDS, one degenerate codon per position, inside a Tm window? |
@@ -37,19 +38,25 @@ _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and ann
 | [`design_knockout_package`](#design_knockout_package) | What does a complete knockout or knock-in build need: guides, an off-target census, a repair template with arms, screening primers outside the arms, the protocol, and what to buy? |
 | [`design_merfish_probes`](#design_merfish_probes) | Which encoding probes make this transcript readable in a MERFISH experiment under this codeword, and how specific is each? |
 | [`design_oligo_plate_order`](#design_oligo_plate_order) | In which wells, in the supplier's own fill order, does an oligo set go on a plate order? |
+| [`design_origami_rectangle`](#design_origami_rectangle) | What is the scaffold and staple routing of a rectangle of this many helices and 16-base columns? |
+| [`design_origami_staples`](#design_origami_staples) | Which staple sequences does this scaffold give this origami design, and where does each one pair on the scaffold? |
+| [`design_origami_wireframe`](#design_origami_wireframe) | What scaffolded DNA origami folds this 2D mesh, with every edge a DX tile of this many base pairs? |
 | [`design_padlock_probes`](#design_padlock_probes) | Which padlock probes target this transcript for in-situ sequencing, and which junctions could be ligated on another transcript? |
 | [`design_rbs`](#design_rbs) | Which 5'UTR puts a CDS's translation initiation at a target strength? |
 | [`design_xenium_probes`](#design_xenium_probes) | Which 40 nt targets of this transcript meet 10x's Xenium custom-panel rules, and which would another transcript also bind? |
 | [`discover_annotation_contradictions`](#discover_annotation_contradictions) | Which signal peptides or transmembrane segments in reviewed human UniProt does a sequence predictor contradict? |
 | [`discover_codon_outliers`](#discover_codon_outliers) | Which genes of a genome use synonymous codons in a way the genome's own average does not explain? |
+| [`enumerate_strand_displacement`](#enumerate_strand_displacement) | Which complexes and reactions can this strand-displacement system reach, how fast, and what does it condense to between resting states? |
 | [`estimate_effect_size`](#estimate_effect_size) | How large is the effect in pilot data, standardized, with a confidence interval, ready to size the full experiment? |
 | [`export_barcodes`](#export_barcodes) | What does this index set look like as an order sheet, a FASTA, a SampleSheet, or the actual oligos? |
 | [`optimize_sequence`](#optimize_sequence) | What sequence satisfies these constraints and scores best on these objectives? |
 | [`rank_next_tests`](#rank_next_tests) | Which candidate experiment would teach the most about the hypothesis it is registered against, and how much of it is worth running? |
 | [`rank_tradeoffs`](#rank_tradeoffs) | Which candidates in a table does no other candidate beat on every objective at once, how deep does each of the rest sit, and which candidate beats it? |
 | [`score_rbs`](#score_rbs) | How strong is the ribosome-binding site already in front of this start codon, and what sets that strength? |
+| [`simulate_origami_oxdna`](#simulate_origami_oxdna) | Where does this structure go under oxDNA's coarse-grained model, and how does its energy change on the way? |
 | [`simulate_rnaseq_power`](#simulate_rnaseq_power) | For a two-group RNA-seq experiment analyzed with edgeR, what power and false discovery rate does each number of replicates actually achieve, for genes at each expression level, and how would more sequencing depth chan… |
 | [`tree_taxon_annotations`](#tree_taxon_annotations) | What does this NeXML file say about each of its taxa? |
+| [`validate_twist_mgf_pool`](#validate_twist_mgf_pool) | Does this MGF pool and its flanks meet Twist's orderable design constraints, and if not, which fragment or flank breaks which rule? |
 
 ---
 
@@ -142,6 +149,7 @@ Check an index set you ALREADY have, rather than designing a new one: the minimu
 | `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` |  | `"seqlev"` |  | error model to audit against — a set safe under substitutions may be unsafe under indels. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein). |
 | `required_distance` | number |  | `3` | 2–10 | the minimum distance the set is supposed to have — the audit says whether it does. |
 | `prune_to_errors` | number |  | `0` | 0–4 | also report the subset that would survive pruning to a free code correcting this many errors. 0 = do not prune. Advanced. |
+| `prefix_length` | number |  | `2` | 1–24 | group indexes sharing their first N bases — collisions in the first cycles the instrument reads. The prefix-group census in `statistics` is computed over this. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -292,7 +300,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Auto annotate**: _Which known parts (vector elements, origins, markers, tags, lox and att sites) does this sequence carry, and where?_
 
-Find and name known features on the subject — vector parts, origins, resistance markers and tags — by exact match, by local alignment (which finds a diverged copy and reports the identity and coverage that earned it), or by both, on either strand and across the origin, plus Cre/loxP and Gateway att recognition sites. Emits an annotated record, so a downstream map or export carries the annotations.
+Find and name known features on the subject — vector parts, origins, resistance markers and tags — by exact match, by local alignment (which finds a diverged copy and reports the identity and coverage that earned it), or by both, on either strand and across the origin, plus Cre/loxP and Gateway att recognition sites and CRISPR arrays (MinCED). Emits an annotated record, so a downstream map or export carries the annotations.
 
 <sub>returns new records · runs locally on the engine · long-running</sub>
 
@@ -314,6 +322,9 @@ Find and name known features on the subject — vector parts, origins, resistanc
 | `lox_p` | boolean |  | `true` |  | detect Cre/loxP-family recognition sites. |
 | `gateway` | boolean |  | `false` |  | detect Gateway att recombination sites. |
 | `greedy_gateway` | boolean |  | `false` |  | permissive att core matching — finds more sites, including partial ones. Only applies when gateway is true. Advanced. |
+| `kozak` | boolean |  | `false` |  | read the start-codon context of every ORF (ATG, the editor's default minimum length) against a surveyed initiation consensus; a reading for eukaryotic hosts, not a verdict. |
+| `kozak_context` | `"vertebrate"` · `"plant"` · `"dicot"` · `"monocot"` · `"drosophila"` · `"invertebrate"` · `"yeast"` |  | `"vertebrate"` |  | which surveyed initiation context the ORF starts are read against. Only applies when kozak is true. |
+| `crispr` | boolean |  | `true` |  | detect CRISPR arrays (direct repeats between unique spacers) by MinCED at its own defaults; linear scan, so an array across the origin is not reported. |
 | `mode` | `"exact"` · `"alignment"` · `"both"` |  | `"both"` |  | how to match a library entry: "exact" finds only a sequence spelled byte for byte, "alignment" finds a diverged copy and reports its identity and coverage, "both" runs each and keeps what only the other found. |
 | `min_pi_per_match` | number |  | `3` |  | lowest identity-weighted coverage worth reporting; upstream's own floor is 3, below which a hit is a fragment of a composite feature rather than the feature. Only applies when mode is alignment or both. Advanced. |
 | `accepted_only` | boolean |  | `false` |  | keep only hits clearing the corpus authority's own acceptance policy (>=95% identity, with a coverage bar that depends on the feature's length). Also decides overlaps: a hit the authority would reject cannot displace one it would accept. Only applies when mode is alignment or both. Advanced. |
@@ -1221,6 +1232,8 @@ Codon-usage analysis of an in-frame CDS: CAI / expression stats, GC, and every r
 | `feature` | string |  |  |  | score this annotated CDS or gene by NAME instead of the selection (the panel's "A CDS / feature…" mode). Its own strand is used unless `reverse` says otherwise. |
 | `table` | string |  |  |  | score CAI and rare codons against a codon-usage table this project holds, BY NAME, as the Codon Usage panel lists it — any organism, not just the two pydna curates. Takes precedence over `organism`, and switches the rare-codon call from pydna's curated list to `rare_threshold`. Leave unset for the curated pydna report, which is the only arm carrying start/stop weights and the N-end half-life. |
 | `rare_threshold` | number |  | `0.3` | 0.05–0.5 | a codon is rare when its relative adaptiveness w = f/f_max falls below this. 0.30 is GenScript GenRCA's CFD cutoff, a convention rather than a measurement, so retune it per host. Only applies when table is set. |
+| `profile_window` | number |  | `18` | 4–60 | sliding window of the %MinMax profile, in codons. 18 is Clarke & Clark 2008's width. Only applies when table is set. |
+| `cluster_cutoff` | number |  | `-10` | -60–0 | consecutive windows at or below this %MinMax are a rare-codon cluster. −10 is where cluster enrichment becomes significant in E. coli (Chartier, Clarke & Clark 2010). Only applies when table is set. |
 | `enc_bg_correction` | boolean |  | `false` |  | correct ENC for the sequence's own base composition (Novembre 2002). Off is Wright's 1990 ENC, which reads GC-rich genes as more biased than they are. |
 | `enc_pairs` | boolean |  | `false` |  | count codon PAIRS rather than single codons for ENC (k-mer 2) — bias in the junctions rather than in the codons. |
 | `rcbs_directional` | boolean |  | `false` |  | RCBS weights taken as max(observed/expected, expected/observed), so under-use counts as bias too rather than only over-use. |
@@ -1246,6 +1259,19 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `codonMap.values` | ((number or null)[])[] |  |  |
 | `codonMap.label` | string |  |  |
 | `codonMap.title` | string |  |  |
+| `minMaxProfile` | object or null |  | %MinMax along the region, one value per codon (null where no full window is centred). Only with a `table`: the curated arm has no codon frequencies |
+| `minMaxProfile.x` | number[] |  |  |
+| `minMaxProfile.series` | object[] |  |  |
+| `minMaxProfile.series[].name` | string |  |  |
+| `minMaxProfile.series[].y` | (number or null)[] |  |  |
+| `minMaxProfile.xLabel` | string |  |  |
+| `minMaxProfile.yLabel` | string |  |  |
+| `minMaxProfile.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `minMaxProfile.title` | string |  |  |
+| `minMaxProfile.rules` | object[] |  |  |
+| `minMaxProfile.rules[].y` | number |  |  |
+| `minMaxProfile.rules[].label` | string |  |  |
+| `rareCodonClusters` | any |  | runs of windows at or below `cluster_cutoff`, as 1-based codon indices with the run's lowest %MinMax. Empty means none at this cutoff; absent means no `table`, so no profile |
 | `region` | string |  | what was actually measured — the selection when there is one, otherwise the whole record, naming the STRAND and where it came from |
 | `strandSource` | string |  | `explicit` (you passed `reverse`), `feature` (taken from the annotation the selection matches) or `default` (forwards, nothing said otherwise) |
 | `referenceTable` | string |  | the project table CAI was scored against, or empty when the curated pydna organism answered |
@@ -1324,6 +1350,72 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "codon_usage_distance",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### compute_strand_equilibrium
+
+**Compute strand equilibrium**: _At this temperature and these concentrations, how much of each strand is paired with the other, with itself, or free?_
+
+Two DNA strands at equilibrium in ViennaRNA's nearest-neighbour model: each strand's ensemble free energy, the connected dimers AB, AA and BB, and the equilibrium concentrations of A, B, AB, AA and BB from their starting concentrations, as RNAcofold -p -c computes them. For an origami staple, give the staple as A and the scaffold stretch one of its domains pairs with as B, at the folding mix's concentrations.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- ViennaRNA's partition function over every secondary structure of each strand and of each connected dimer, dangles on both sides, with the duplex initiation penalty and the homodimers' rotational symmetry.
+- DNA nearest-neighbour parameters of Mathews et al. 2004 as ViennaRNA ships them, at ViennaRNA's standard 1.021 M monovalent salt.
+
+**Does not:**
+- Two strands: complexes of three or more are not equilibrated here.
+- Mg²⁺ and other salt corrections are not applied, so a 16 mM Mg²⁺ folding buffer is read at the standard salt.
+- A, C, G and T only.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `strand_a` | string | **yes** |  |  | the first strand, 5′→3′ (for an origami domain: the staple). |
+| `strand_b` | string | **yes** |  |  | the second strand, 5′→3′ (for an origami domain: the scaffold stretch it pairs with). |
+| `conc_a` | number |  | `50` | ≥ 0.001 | starting concentration of A. In nM. |
+| `conc_b` | number |  | `10` | ≥ 0.001 | starting concentration of B. In nM. |
+| `temperature_c` | number |  | `37` | 0–100 | the temperature of the equilibrium. In °C. |
+| `name_a` | string |  | `"A"` |  | what the explanation calls strand A. |
+| `name_b` | string |  | `"B"` |  | what the explanation calls strand B. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `bound_b` | number |  | fraction of B in the dimer AB |
+| `bound_a` | number |  | fraction of A in the dimer AB |
+| `concentrations` | any |  | equilibrium concentrations of A, B, AB, AA and BB, nM |
+| `energies` | any |  | ensemble free energies, kcal/mol: A and B apart (FA, FB), the connected dimers (FcAB, FcAA, FcBB), every A·B state with and without the duplex penalty (FAB, F0AB) |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "compute_strand_equilibrium",
+  "arguments": {
+    "strand_a": "<string>",
+    "strand_b": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -2124,6 +2216,210 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### design_origami_rectangle
+
+**Design origami rectangle**: _What is the scaffold and staple routing of a rectangle of this many helices and 16-base columns?_
+
+Generate a DNA origami rectangle on the square lattice as scadnano builds it: scaffold raster with a seam, staggered-nick staples, optional twist-correction deletions. Returns a scadnano (.sc) design for design_origami_staples.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Square lattice, 16 bases per column, the scaffold's seam between two even columns, staples nicked in the staggered pattern, as scadnano's origami_rectangle builds them.
+
+**Does not:**
+- Only the staggered nick pattern: scadnano declares staggered_opposite, even and odd but builds none of them.
+- A routing only: the sequences come from the scaffold, in design_origami_staples.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `num_helices` | number |  | `16` | ≥ 2 | how many helices the rectangle has; even. |
+| `num_cols` | number |  | `26` | ≥ 4 | how many 16-base columns wide; even, at least 4. |
+| `seam_left_column` | number |  | `-1` | ≥ -1 | the column left of the scaffold's seam; even. -1 puts it in the middle. |
+| `edge_staples` | boolean |  | `true` |  | whether to place the staples along the left and right edges. |
+| `twist_correction_deletion_spacing` | number |  | `0` | ≥ 0 | put a deletion in every helix every this many columns, to relieve the twist of 10.67 bases per turn; 0 for none. In columns. |
+| `twist_correction_start_col` | number |  | `1` | ≥ 0 | the column the first twist-correction deletions go in. Advanced. |
+| `twist_correction_deletion_offset` | number |  | `-1` | ≥ -1 | how many bases into its column each deletion goes; -1 lets scadnano choose (the valid base nearest an end of the column). In nt. Advanced. |
+| `num_flanking_columns` | number |  | `1` | ≥ 0 | empty columns on each side of the rectangle. Advanced. |
+| `num_flanking_helices` | number |  | `0` | ≥ 0 | empty helices above and below the rectangle. Advanced. |
+| `scaffold_nick_offset` | number |  | `-1` | ≥ -1 | the offset of the scaffold's own nick on the last helix; -1 puts it at the seam. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `design` | string |  | the rectangle as a scadnano .sc file; wire it into design_origami_staples' design |
+| `staples` | number |  | how many staples the routing has |
+| `scaffoldLength` | number |  | bases the scaffold is routed through, after deletions; more than the scaffold you fold it on leaves staple bases unspecified |
+| `summary` | string |  | the routing in one sentence, from this run's counts |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "design_origami_rectangle",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### design_origami_staples
+
+**Design origami staples**: _Which staple sequences does this scaffold give this origami design, and where does each one pair on the scaffold?_
+
+Derive every staple of a scaffolded DNA origami design from its scaffold. Reads a cadnano v2 (.json) or scadnano (.sc) design, places the scaffold (the open molecule or a shipped M13mp18 scaffold) with a chosen base at the scaffold strand's 5′ end, and returns each staple's sequence 5′→3′, its ends on the helices, the bases the scaffold leaves unspecified, and where on the scaffold it pairs. Skips remove a base and loops add bases, as cadnano draws them.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Watson–Crick pairing of each staple domain with the scaffold domain it overlaps on the same helix, as cadnano and scadnano assign it.
+- The scaffold is circular: bases past the design's routed length loop out; a scaffold shorter than the route leaves ? bases.
+
+**Does not:**
+- Staples are as drawn, or as cadnano's Auto-staple and AutoBreak route and cut them (cadnano designs only).
+- Each domain's Tm is that of an isolated duplex with its perfect complement (Allawi & SantaLucia 1997, Owczarzy 2008 Mg²⁺ correction); neighboring domains and the folded structure's cooperativity are not in it, and EDTA is not modeled.
+- Modification codes are written as the design gives them; a plate upload's own rule for them is not checked, so a modified staple goes to the IDT bulk file, not the plate.
+
+**Validated:** against the reference implementation by 5 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `design` | string | **yes** |  |  | the design file's text: a cadnano .json (v2, which carries `vstrands`, or cadnano 2.5's own v3, which carries `parts`) or a scadnano .sc (it carries `helices` and `strands`). |
+| `scaffold` | `"open"` · `"p7249"` · `"p7560"` · `"p8064"` · `"p8634"` · `"p7308"` · `"p7704"` · `"p8100"` · `"M13KO7"` · `"lambda"` |  | `"p7249"` |  | the scaffold the design folds: the open molecule, or a shipped M13mp18 scaffold. Values: open (The open molecule), p7249 (M13mp18 (7,249 nt), NEB's record), p7560 (M13mp18 variant 7560 (7,560 nt), GenBank FJ565687.1), p8064 (M13mp18 variant 8064 (8,064 nt), GenBank FJ565688.1), p8634 (M13mp18 variant 8634 (8,634 nt), GenBank FJ565685.1), p7308 (scaffold p7308 (7,308 nt), GenBank FJ565684.1), p7704 (scaffold p7704 (7,704 nt), GenBank FJ565686.1), p8100 (scaffold p8100 (8,100 nt), GenBank FJ565689.1), M13KO7 (M13KO7 helper phage (8,669 nt), GenBank GN064341.1), lambda (λ cI857ind1 Sam7 (48,502 nt), GenBank NC_001416.1 with NEB's point mutations). |
+| `start_base` | number |  | `5588` | ≥ 1 | the scaffold base, counted from 1, that sits at the scaffold strand's 5′ end. 5588 is the convention for M13mp18 that scadnano defaults to. In nt. |
+| `scaffold_strand` | number |  | `1` | ≥ 1 | which scaffold strand gets the sequence when the design has more than one, counted from 1 in file order. Advanced. |
+| `circular_start` | string |  |  |  | only for a circular scaffold path: the domain 5′ end the sequence starts at, written helix[offset] as cadnano names it. Empty starts where the file's walk closed the loop. Advanced. |
+| `staples` | `"drawn"` · `"auto"` · `"auto_break"` |  | `"drawn"` |  | which staples: the ones the design file draws, or new ones routed over the scaffold by cadnano's Auto-staple, optionally cut to length by cadnano's AutoBreak. Routing needs a cadnano design (v2, or cadnano 2.5's v3 read as its own v2 export), whose lattice it uses. Values: drawn (As drawn in the file), auto (Auto-staple), auto_break (Auto-staple, then AutoBreak). |
+| `lattice` | `"honeycomb"` · `"square"` |  | `"honeycomb"` |  | the lattice Auto-staple crosses over on. A cadnano v2 file does not record it: a base count that is a multiple of 32 only is square and of 21 only is honeycomb, and this is used only where the count decides neither. Values: honeycomb (Honeycomb (21 bases per period)), square (Square (32 bases per period)). Only applies when staples is auto or auto_break. Advanced. |
+| `min_length` | number |  | `15` | ≥ 1 | AutoBreak: the shortest staple a cut may leave. In nt. Only applies when staples is auto_break. |
+| `max_length` | number |  | `60` | ≥ 1 | AutoBreak: the longest staple a cut may leave. In nt. Only applies when staples is auto_break. |
+| `target_length` | number |  | `35` | ≥ 1 | AutoBreak: the staple length the cuts aim for; the cuts chosen deviate least from it in total. cadnano's dialog shows 49 but always applies 35. In nt. Only applies when staples is auto_break. |
+| `min_leg` | number |  | `3` | ≥ 2 | AutoBreak: the fewest bases a cut leaves between itself and a crossover. In nt. Only applies when staples is auto_break. Advanced. |
+| `mg_mm` | number |  | `16` | ≥ 0 | Mg²⁺ in the folding buffer. Default: Douglas et al., Nature 2009 (16 mM MgCl₂; its 1 mM EDTA is not modeled). In mM. |
+| `na_mm` | number |  | `0` | ≥ 0 | Na⁺ in the folding buffer. In mM. |
+| `tris_mm` | number |  | `5` | ≥ 0 | Tris in the folding buffer (half counts as monovalent cation). In mM. |
+| `staple_nm` | number |  | `50` | ≥ 0.1 | each staple's concentration in the folding mix. In nM. Advanced. |
+| `scaffold_nm` | number |  | `10` | ≥ 0.1 | the scaffold's concentration in the folding mix. In nM. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `staples` | any |  | every staple: its name (the file's, else cadnano's default), sequence 5′→3′ (null where it pairs with the scaffold nowhere), length, 5′ and 3′ ends as helix and offset, unspecified (?) base count, whether it is circular, its pairing sites on the scaffold (0-based, end-inclusive), its modifications, and its vendor sequence with their codes in place |
+| `stapleCount` | number |  | how many staples the design carries |
+| `names` | any |  | the plate-orderable staples' names, in the order of `sequences`; wire both into design_oligo_plate_order |
+| `sequences` | any |  | the plate-orderable staples' sequences: fully specified by the scaffold, linear, and unmodified (a modified staple is in `idt_bulk` instead) |
+| `idt_bulk` | string |  | every staple as scadnano writes IDT's bulk input: name, sequence with each modification's vendor code in place, scale, purification, one comma-separated line each; empty when a staple has no sequence to write (the reason is in idtBulkRefused) |
+| `scaffold` | any |  | the scaffold placed: its name, length, the base at the 5′ end, bases looping out, bases missing, and which scaffold strand of how many |
+| `stability` | any |  | each staple's domains with their melting temperature against the scaffold (°C; null with a reason where the scaffold does not specify the bases), and its strongest domain, at the folding conditions given |
+| `routing` | any |  | how Auto-staple and AutoBreak made the staples: the lattice, how many staples were routed, the AutoBreak settings, each routed staple's break outcome, and the routed design as a cadnano v2 file; null when the staples are taken as drawn |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "design_origami_staples",
+  "arguments": {
+    "design": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### design_origami_wireframe
+
+**Design origami wireframe**: _What scaffolded DNA origami folds this 2D mesh, with every edge a DX tile of this many base pairs?_
+
+Design a 2D wireframe DNA origami from a mesh (PLY) as PERDIX does: every edge a DX tile of two helices, mitered at the vertices, the scaffold routed as one loop through a minimum spanning tree, staples broken at 60 nt, and M13mp18 (or λ, above 7,249 nt) as the scaffold. Returns the caDNAno v2 design for design_origami_staples and PERDIX's staple list.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- PERDIX's command-line settings: DX cross-section (two helices per edge), mitered vertices, the scaffold's crossovers chosen by Prim's minimum spanning tree, staples broken toward 60 nt, poly-T loops across each vertex sized to the gap.
+- The scaffold is M13mp18 (NEB's record) up to 7,249 bases and λ (NC_001416.1 with NEB's point mutations) up to 48,502, read from position 1, as PERDIX reads them.
+
+**Does not:**
+- An open 2D mesh only: a closed mesh, an edge of 10-37 bp, or a scaffold over 48,502 bases is refused, as PERDIX refuses it (it would use a random sequence).
+- PERDIX writes no caDNAno design for a scaffold over 10,000 bases; the staple list is still returned.
+- PERDIX's built-in shapes are the same meshes as its input/*.ply files; give the mesh, not a shape number.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `mesh` | string | **yes** |  |  | the 2D mesh as PLY text: its vertices, then its faces as vertex lists. |
+| `name` | string |  | `"mesh"` |  | the design's name, which PERDIX writes into the caDNAno file and every staple's name. |
+| `edge_bp` | number |  | `42` | ≥ 38 | base pairs along the reference edge; 38 or more. In bp. |
+| `reference_edge` | number |  | `0` | ≥ 0 | which edge (counted from 1, in the mesh's own order) takes that length, the rest scaling with it; 0 for the shortest. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `design` | string |  | the wireframe as a caDNAno v2 .json; wire it into design_origami_staples' design. Empty above 10,000 scaffold bases |
+| `staple_list` | string |  | PERDIX's staple list (_17_sequence.csv): scaffold, then every staple with its type, plate well, name, length and sequence |
+| `staples` | number |  | how many staples the design has |
+| `scaffoldLength` | number |  | scaffold bases the design routes |
+| `summary` | string |  | the design in one sentence, from this run: scaffold, staples, reference edge, and why no caDNAno file when there is none |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "design_origami_wireframe",
+  "arguments": {
+    "mesh": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### design_padlock_probes
 
 **Design padlock probes**: _Which padlock probes target this transcript for in-situ sequencing, and which junctions could be ligated on another transcript?_
@@ -2451,6 +2747,85 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### enumerate_strand_displacement
+
+**Enumerate strand displacement**: _Which complexes and reactions can this strand-displacement system reach, how fast, and what does it condense to between resting states?_
+
+Enumerate every domain-level reaction of a DNA strand-displacement system written in PIL (domains, strands, complexes in kernel or dot-bracket notation): binding, unbinding, 3-way and 4-way branch migration including remote toeholds, each with Peppercorn's rate constant, and the condensed network between resting macrostates that a kinetic simulation of gates, switches and walkers uses.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Domain-level, non-pseudoknotted secondary structures; complementary domains pair fully (max-helix semantics unless turned off).
+- Peppercorn's rate model at 25 °C: hybridization 3e5 /M/s per nucleotide, opening from a nearest-neighbour-free ΔG per base pair, branch-migration steps from Srinivas 2013 and Dabby 2013.
+- Separation of timescales: unimolecular reactions are fast (or slow between k_slow and k_fast), bimolecular reactions slow.
+
+**Does not:**
+- No sequence-level thermodynamics: a domain is a length, not a sequence.
+- Leak reactions between fully double-stranded domains (no toehold) are not enumerated.
+- The PIL format only; Peppercorn's seesaw-circuit language is not read.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `pil` | string | **yes** |  |  | the system in PIL: `length a = 6` per domain, then complexes in kernel notation (`S = a( b( + c* ) ) @initial 100 nM`) or as strands plus dot-bracket; a complex with concentration 0 is named but not present. |
+| `condensed` | boolean |  | `true` |  | also compute the condensed network between resting macrostates. |
+| `concentration_unit` | `"M"` · `"mM"` · `"uM"` · `"nM"` · `"pM"` |  | `"nM"` |  | the concentration unit bimolecular rate constants are reported in. |
+| `k_slow` | number |  | `0` | ≥ 0 | unimolecular reactions slower than this are discarded, and the release cutoff is raised to the longest helix that opens faster; 0 turns it off. In /s. |
+| `k_fast` | number |  | `0` | ≥ 0 | unimolecular reactions slower than this are slow (they leave a resting macrostate) rather than fast; 0 makes every unimolecular reaction fast. In /s. |
+| `dG_bp` | number |  | `-1.7` | ≤ 0 | the mean free energy of one base pair of a toehold; it sets only opening rates. In kcal/mol. |
+| `release_cutoff` | number |  |  | ≥ 0 | the longest helix that opens spontaneously, whatever the opening produces; when set it overrides the two cutoffs below. In nt. Advanced. |
+| `release_cutoff_1_1` | number |  | `9` | ≥ 0 | the longest helix that opens spontaneously when the complex stays in one piece. In nt. |
+| `release_cutoff_1_2` | number |  | `9` | ≥ 0 | the longest helix that opens spontaneously when opening splits the complex. In nt. |
+| `max_helix` | boolean |  | `true` |  | max-helix semantics: binding, opening and branch migration act on whole helices; off, one domain at a time (much larger networks). |
+| `reject_remote` | boolean |  | `false` |  | discard remote-toehold branch migration, where the invading domain is not adjacent to the helix it displaces. |
+| `ignore_branch_3way` | boolean |  | `false` |  | leave out 3-way branch migration. Advanced. |
+| `ignore_branch_4way` | boolean |  | `false` |  | leave out 4-way branch migration. Advanced. |
+| `max_complex_size` | number |  | `10` | ≥ 1 | the most strands one complex may hold; reactions making larger complexes are dropped. In strands. |
+| `max_complex_count` | number |  | `10000` | ≥ 1 | stop after this many complexes (a polymerizing system never ends). Advanced. |
+| `max_reaction_count` | number |  | `50000` | ≥ 1 | stop after this many reactions. Advanced. |
+| `interruptible` | boolean |  | `false` |  | at a limit, keep and condense the network reached so far instead of refusing. Advanced. |
+| `bfs` | boolean |  | `false` |  | pair each new resting complex with the oldest ones first; changes what a limited run reaches. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `complexes` | any |  | every complex reached: name, kernel notation, strand count, resting or transient, whether it was initial, and its input concentration (null when none was given) |
+| `detailed` | any |  | every detailed reaction: type (bind11, bind21, open, branch-3way, branch-4way), reactants, products, rate constant and its units |
+| `condensed` | any |  | the condensed reactions between resting macrostates with their rate constants; empty when condensation was turned off or nothing reacts on the slow timescale |
+| `macrostates` | any |  | the resting macrostates: each name and the complexes it pools |
+| `reactionCount` | number |  | how many detailed reactions were enumerated |
+| `halted` | string |  | the limit an interruptible run stopped at; empty when the enumeration ran to completion |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "enumerate_strand_displacement",
+  "arguments": {
+    "pil": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### estimate_effect_size
 
 **Estimate effect size**: _How large is the effect in pilot data, standardized, with a confidence interval, ready to size the full experiment?_
@@ -2622,7 +2997,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `gcAfter` | number |  | GC fraction after optimization |
 | `caiAfter` | number or null |  | CAI after optimization, or null when not computable (no codon table to score against): a 0 would read as the worst possible adaptation |
 | `candidates` | any |  | every alternative solution: its seed, sequence, edit count, GC and CAI — compare them before choosing. Empty unless `candidates` asks for more than one |
-| `distinct` | number |  | how many of the candidates are DIFFERENT sequences — 1 means the problem has a single answer, not that the run failed. The engine omits it for a single-candidate run, where it is 1 by definition |
+| `distinct` | number |  | how many of the candidates are DIFFERENT sequences — 1 means the problem has a single answer, not that the run failed. Absent for a single-candidate run, where it is 1 by definition |
 | `gcProfile` | object or null |  | windowed GC before and after, at each window's centre: the stretches the solver moved, which the two whole-sequence GC numbers average away |
 | `gcProfile.x` | number[] |  |  |
 | `gcProfile.series` | object[] |  |  |
@@ -2862,6 +3237,83 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### simulate_origami_oxdna
+
+**Simulate origami oxDNA**: _Where does this structure go under oxDNA's coarse-grained model, and how does its energy change on the way?_
+
+Relax or simulate a structure in oxDNA's coarse-grained DNA model (oxDNA1 or oxDNA2): seeded molecular dynamics on an oxDNA topology and configuration, such as export_origami_oxdna writes for an origami design. Reports each interaction term per nucleotide before and after, the course of the energy, how many backbone bonds are stretched, the final configuration as oxDNA writes it, and the oxDNA input that reproduces the run.
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
+
+**Assumes:**
+- oxDNA's DNA (oxDNA1) or DNA2 (oxDNA2) interaction with average-sequence stacking and hydrogen bonding; DNA2 adds major and minor grooves and Debye–Hückel screening at the salt given.
+- Velocity Verlet with rigid-body rotation and oxDNA's Brownian thermostat, seeded: the same seed gives the same trajectory, the one oxDNA itself computes.
+- With the backbone cap (oxDNA's relaxation setting) a stretched bond pulls back with a bounded force instead of stopping the run.
+
+**Does not:**
+- Runs in this browser or on this server, on the CPU: its time grows with nucleotides times steps, so long production runs belong in oxDNA itself (the input it writes reproduces this run there).
+- A cubic box only, and no external forces, traps or sequence-dependent parameters.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `top` | string | **yes** |  |  | the oxDNA topology (.top); wire it from export_origami_oxdna's top. |
+| `dat` | string | **yes** |  |  | the oxDNA configuration (.dat); wire it from export_origami_oxdna's dat. |
+| `model` | `"DNA2"` · `"DNA"` |  | `"DNA2"` |  | oxDNA's interaction: DNA2 (oxDNA2, grooves and salt) or DNA (oxDNA1). Values: DNA2 (oxDNA2), DNA (oxDNA1). |
+| `temperature_c` | number |  | `25` | 0.01–100 | the temperature; oxDNA's model is parametrised between 0 and 100 °C. In °C. |
+| `salt` | number |  | `0.5` | ≥ 0.01 | monovalent salt for oxDNA2's Debye–Hückel screening. In M. Only applies when model is DNA2. |
+| `steps` | number |  | `1000` | ≥ 0 | molecular dynamics steps to run; 0 reports the starting energy only. |
+| `dt` | number |  | `0.003` | ≥ 0.0001 | the integration step in oxDNA's time units. |
+| `seed` | number |  | `1` | ≥ 0 | the random seed: the same seed gives the same run. |
+| `thermostat` | `"brownian"` · `"none"` |  | `"brownian"` |  | Brownian: velocities redrawn every few steps at the temperature; none: constant energy. Values: brownian (Brownian), none (None). |
+| `newtonian_steps` | number |  | `103` | ≥ 1 | steps between the thermostat's redraws. In steps. Only applies when thermostat is brownian. |
+| `diff_coeff` | number |  | `2.5` | ≥ 0.01 | the translational diffusion coefficient the thermostat aims for; it sets how often a velocity is redrawn. Only applies when thermostat is brownian. |
+| `relax` | boolean |  | `true` |  | oxDNA's relaxation setting: a stretched backbone bond pulls back with a bounded force instead of stopping the run. |
+| `max_backbone_force` | number |  | `5` | ≥ 0.1 | the largest force a stretched backbone bond pulls with. Only applies when relax is true. |
+| `max_backbone_force_far` | number |  | `10` | ≥ 0 | the pull of a bond stretched far past its range. Only applies when relax is true. |
+| `list` | `"cells"` · `"no"` |  | `"cells"` |  | how non-bonded pairs are found: oxDNA's cell list (fast) or every pair (small systems). Values: cells (Cell list), no (Every pair). |
+| `samples` | number |  | `41` | ≥ 2 | points at which the energy course is sampled, start and end included. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `configuration` | string |  | the final configuration as oxDNA writes it (.dat): positions, orientations, velocities and angular momenta; the topology is unchanged |
+| `input` | string |  | the oxDNA input file that runs the same simulation in oxDNA |
+| `energies` | any |  | each interaction term per nucleotide before the first step and after the last, in oxDNA's energy units |
+| `trace` | any |  | the potential and kinetic energy per nucleotide at each sampled step |
+| `stretched` | any |  | backbone bonds stretched past oxDNA's range before and after the run |
+| `nucleotides` | number |  | nucleotides simulated |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "simulate_origami_oxdna",
+  "arguments": {
+    "top": "<string>",
+    "dat": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### simulate_rnaseq_power
 
 **Simulate rnaseq power**: _For a two-group RNA-seq experiment analyzed with edgeR, what power and false discovery rate does each number of replicates actually achieve, for genes at each expression level, and how would more sequencing depth change it?_
@@ -2999,6 +3451,67 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "tree_taxon_annotations",
   "arguments": {
     "nexml": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### validate_twist_mgf_pool
+
+**Validate twist MGF pool**: _Does this MGF pool and its flanks meet Twist's orderable design constraints, and if not, which fragment or flank breaks which rule?_
+
+Preflight a Twist Multiplexed Gene Fragment (MGF) pool against Twist's orderable constraints before it reaches Twist's eCommerce flank screener: total length 301-500 bp, variable region up to 460 bp, length variation no more than 15% of the longest, and the 5' and 3' constant flanks (at least 20 bp, 35-70% GC, Tm at least 60 C, hairpin/homodimer/heterodimer dG within Twist's limits), with ACGT only. Reports every fragment and flank that breaks a rule, by rule and value, and whether the pool is orderable. The numbers are Twist's Design Guidelines DOC-4057 REV 1.0; Tm and dG are Primer3's at the conditions the guide pins.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The constraints are Twist's own, from DOC-4057 REV 1.0; a later revision could change them.
+- Tm and dG are Primer3's, at Twist's pinned reaction conditions; a different thermodynamic model would give different numbers.
+
+**Does not:**
+- This checks the design; it does not submit the order (Twist's bulk submission form is behind a sign-in).
+- Chimera risk from long shared internal regions is a design caution in the guide, not a hard reject, and is not screened here.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `fragments` | string | **yes** |  |  | the fragment sequences, one per line (an optional name and a tab or comma before the sequence); each 5' to 3'. |
+| `five_flank` | string |  | `""` |  | the 5' constant flank for the whole pool; empty uses Twist's universal 5' flank. |
+| `three_flank` | string |  | `""` |  | the 3' constant flank for the whole pool; empty uses Twist's universal 3' flank. |
+| `flanks_included` | boolean |  | `false` |  | the fragment sequences already carry the flanks (so their length is the total and the flanks are not added). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `orderable` | boolean |  | true when nothing breaks a Twist hard rule |
+| `pool` | any |  | the pool: count, longest, shortest, length variation and any pool-level errors |
+| `flanks` | any |  | each flank with its length, GC, Tm, hairpin and homodimer dG, errors and suggested-criterion warnings |
+| `fragments` | any |  | each fragment with its total length, any non-ACGT positions and its errors |
+| `reading` | string |  | one line: whether the pool is orderable and the first reason it is not |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "validate_twist_mgf_pool",
+  "arguments": {
+    "fragments": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

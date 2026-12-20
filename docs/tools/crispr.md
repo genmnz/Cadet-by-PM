@@ -2,7 +2,7 @@
 
 _Guide design and scoring, off-targets, screens, and editing outcomes measured from traces._
 
-20 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+21 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -23,6 +23,7 @@ _Guide design and scoring, off-targets, screens, and editing outcomes measured f
 | [`quantify_base_editing`](#quantify_base_editing) | What fraction of each base in the guide window was edited, from one trace (EditR)? |
 | [`screen_contamination`](#screen_contamination) | Does this sequence carry vector, adapter, linker or primer contamination from UniVec, and how strong is each match? |
 | [`screen_guides`](#screen_guides) | Which guide spacers fail the pre-acceptance screens: GC, self-complementary hairpins, and hairpins against the sgRNA backbone? |
+| [`screen_literature`](#screen_literature) | What did this search find, how many were duplicates, which records do the stated rules remove and why, and what is left for a reviewer to screen? |
 | [`screen_molecule_library`](#screen_molecule_library) | How does each structure of this library fare against these rules and alerts? |
 | [`screen_oligo_structure`](#screen_oligo_structure) | Which oligos in a set form hairpins, self-dimers or cross-dimers, at any position and at the 3' end? |
 | [`search_off_targets`](#search_off_targets) | Which sites in this sequence could a guide also cut, and how specific is the guide within it? |
@@ -128,6 +129,7 @@ Design and score CRISPR guides on the subject — on/off-target scores, QC flags
 | `region_end` | number |  |  | ≥ 0 | restrict results to guides ending at/before this position. In bp. Advanced. |
 | `restriction_enzymes` | string[] |  |  |  | cloning enzymes whose recognition site must NOT appear in the spacer. Advanced. |
 | `min_stem` | number |  | `4` | 2–12 | minimum self-complementary stem to report. In nt. Advanced. |
+| `base_editor` | `"CBE"` · `"ABE"` |  |  |  | design a base-editing window instead of a cut: `CBE` (C->T) or `ABE` (A->G) adds the editor's activity-window analysis to every guide. Leave unset for a nuclease (cut) design. Values: CBE (Cytosine (CBE, C->T)), ABE (Adenine (ABE, A->G)). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -191,6 +193,7 @@ Turn the open record's annotated targets into an ORDERABLE sgRNA oligo pool: the
 | `rank` | `"ruleSet1"` · `"crisprScan"` · `"crisprRater"` |  | `"ruleSet1"` |  | which on-target score orders the candidates. A guide the chosen model cannot score is left unranked, never dropped. Rule Set 3 is deliberately not offered here: its weights are a 9.8 MB download the editor fetches on demand, and this engine is headless and cannot fetch — offering it would return an unranked pool that looked ranked. |
 | `exclude_poly_t` | boolean |  | `false` |  | drop guides whose spacer carries a Pol-III (TTTT) terminator. |
 | `exclude_graf` | boolean |  | `false` |  | drop guides matching a Graf 2019 inactive motif (the TT/GCC classes). |
+| `min_on_target` | number |  |  |  | drop a guide whose on-target score (by `rank`) is below this. Unset means no minimum, which is not the same as 0 for a score that can go negative. A guide the chosen model cannot score is never dropped by this. Advanced. |
 | `restriction_enzymes` | string[] |  |  |  | cloning enzymes whose recognition site must NOT appear in the spacer — a hit drops the guide from the pool. Advanced. |
 | `barcode_id` | number |  | `0` | 0–10 | CRISPOR subpool barcode id, 0 for none — lets several sub-libraries share one synthesis array and amplify apart. Advanced. |
 | `custom_prefix` | string |  |  |  | your vector's 5' cloning overhang. BOTH sides must be given, or the pool stays on pLentiGuide — that is upstream's rule, reproduced. Advanced. |
@@ -958,6 +961,72 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "screen_guides",
   "arguments": {
     "spacers": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### screen_literature
+
+**Screen literature**: _What did this search find, how many were duplicates, which records do the stated rules remove and why, and what is left for a reviewer to screen?_
+
+Run a works search and report it as a review records it, in PRISMA 2020 stage names: records identified per database, duplicates removed by shared identifier, and records marked ineligible by stated rules (retracted, outside a year range, an excluded publication type), each with its reason. Screening, eligibility and inclusion are left to the reviewer.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Assumes:**
+- Duplicates are works sharing a DOI, PMID or PMCID, exactly as search_literature_works merges them.
+- A year rule removes a work only when every provider that dates it dates it outside the range.
+- A type rule compares each provider’s own publication types without case.
+
+**Does not:**
+- Needs the network.
+- Fills only the stages a tool can: records excluded at screening, reports assessed and studies included are the reviewer’s, and are named but never counted.
+- No trial or study register is searched.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `query` | string | **yes** |  |  | search terms, sent unchanged to every provider. |
+| `sources` | string |  |  |  | comma-separated subset of pubmed, europepmc, openalex, crossref; all four when unset. |
+| `limit` | number |  |  |  | records asked of EACH provider (1–20). |
+| `year_from` | number |  |  |  | earliest publication year kept, inclusive. |
+| `year_to` | number |  |  |  | latest publication year kept, inclusive. |
+| `exclude_retracted` | boolean |  | `true` |  | mark ineligible the works a provider records as retracted, and retraction notices. |
+| `exclude_types` | string |  |  |  | comma-separated publication types to mark ineligible, as the providers name them (for example Comment, Letter, Editorial). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `summary` | string or null |  | one sentence generated from this run: each stage’s count and the rules that removed records |
+| `flow` | any |  | the PRISMA 2020 counts this tool can fill: identified per database, duplicates removed, marked ineligible by automation (per rule) and records left to screen |
+| `records` | any |  | every work with its decision (to screen, or marked ineligible), the reason for each removal, and notes for the reviewer |
+| `reviewer_stages` | any |  | the stages of the same diagram that the reviewer fills, named so none is mistaken for done |
+| `criteria` | any |  | the rules this run applied, defaults included, so the screen can be repeated |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "screen_literature",
+  "arguments": {
+    "query": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

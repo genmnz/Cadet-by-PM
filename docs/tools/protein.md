@@ -32,7 +32,7 @@ _Domains and motifs, residue sites, protein properties and peptide evidence._
 | [`rps_blast_cdd`](#rps_blast_cdd) | Which conserved domains does NCBI's CD-Search find in this protein? |
 | [`rps_blast_smart`](#rps_blast_smart) | Which SMART domain models does this protein hit? |
 | [`rpstblastn_smart`](#rpstblastn_smart) | Which SMART domains does this DNA encode in any of its six frames? |
-| [`scan_motif_sites`](#scan_motif_sites) | Where does a transcription-factor matrix match this sequence, on either strand, at a threshold set as a fraction of that matrix's own score range? |
+| [`scan_motif_sites`](#scan_motif_sites) | Where does a transcription-factor matrix match this sequence, on either strand, and how likely is each match by chance? |
 | [`scan_protein_domains`](#scan_protein_domains) | Which domains and families does InterProScan find in this protein? |
 
 ---
@@ -184,6 +184,8 @@ Name the CONSTANT region of an antibody chain: which immunoglobulin gene and all
 | `protein` | string | **yes** |  |  | the chain (one-letter amino acids); the constant region in it is found, so a whole heavy chain is fine. |
 | `species` | string |  |  |  | only consider genes of this species, spelled as IMGT spells it (Homo sapiens, Mus musculus). Left out, every species in the catalogue competes and the answer says which won. |
 | `minIdentity` | number |  | `0.6` |  | a domain matching less of its reference than this is not reported. |
+| `minCoverage` | number |  | `0.5` | 0–1 | a placement covering less than this fraction of the catalogue's own domain is a scrap, not a domain, and is not reported. Advanced. |
+| `candidates` | number |  | `24` | ≥ 1 | how many catalogue alleles, ranked by the k-mer prefilter, are aligned in full. The prefilter only orders them; the call is decided by the alignments. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1597,22 +1599,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ### scan_motif_sites
 
-**Scan motif sites**: _Where does a transcription-factor matrix match this sequence, on either strand, at a threshold set as a fraction of that matrix's own score range?_
+**Scan motif sites**: _Where does a transcription-factor matrix match this sequence, on either strand, and how likely is each match by chance?_
 
-Find every place a transcription-factor binding motif (a position-frequency matrix, such as a JASPAR matrix's counts) matches a DNA sequence, on both strands, at a threshold set per motif as a fraction of that matrix's own score range. It is the scan the optimizer's avoid-motif specification counts, so the sites it lists are the ones an optimisation with that motif would remove. Each site carries its log-odds score and where that score falls in the matrix's range. A match is a sequence resemblance to the matrix, not evidence of binding.
+Find every place a transcription-factor binding motif (a position-frequency matrix, such as a JASPAR matrix's counts) matches a DNA sequence, on both strands. A site is called either by a threshold set per motif as a fraction of that matrix's own score range (the default, and the scan the optimizer's avoid-motif specification counts, so these are the sites an optimisation with that motif would remove) or by FIMO's p-value (p <= 1e-4 by default, FIMO's own). Every site carries its log-odds score, where it falls in the matrix's range, and its FIMO p-value: the chance that a window drawn from the background scores at least as well. A match is a sequence resemblance to the matrix, not evidence of binding.
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
 - The matrix is a position-frequency matrix with the pseudocount and background the scan states.
+- The p-value is FIMO's: exact for the matrix rounded to integer scores, under an order-0 background, per window (not corrected for the number of windows scanned).
 
 **Does not:**
 - A matrix match is a sequence-level prediction, not evidence of binding in a cell.
-- The threshold is relative to this matrix's range, so it is not comparable between matrices.
+- A range threshold is relative to this matrix's range, so it is not comparable between matrices; a p-value is.
+- A p-value is per window: a 5 kb plasmid has about 10,000 windows over both strands, so p <= 1e-4 expects about one site by chance per matrix.
 
 **Not read from this result:** The matrix hits on both strands with their scores; the Optimize panel lists them per motif and writes no sentence over them.
 
-**Validated:** against the reference implementation by 2 golden suites.
+**Validated:** against the reference implementation by 3 golden suites.
 
 **Arguments**
 
@@ -1620,6 +1624,9 @@ Find every place a transcription-factor binding motif (a position-frequency matr
 |---|---|---|---|---|---|
 | `sequence` | string |  |  |  | the DNA to scan - leave unset to use the open record. |
 | `motifs` | object[] | **yes** |  |  | the matrices, each {name, counts: {A, C, G, T} per position, relativeThreshold (0-1 of the matrix's score range) or threshold (absolute log-odds)}. Pseudocounts are JASPAR's sqrt(N) by default. |
+| `call_by` | `"score_range"` · `"p_value"` |  | `"score_range"` |  | what makes a window a site: `score_range` uses each motif's relativeThreshold (what the optimizer removes); `p_value` uses FIMO's p-value at `max_p_value`. Values: score_range (Fraction of the score range), p_value (FIMO p-value). |
+| `max_p_value` | number |  | `0.0001` | 1e-12–1 | FIMO's threshold when calling by p-value: a window is a site when its p-value is at or below this. 1e-4 is FIMO's default. |
+| `background` | `"uniform"` · `"sequence"` |  | `"uniform"` |  | the order-0 background the p-value is computed under: `uniform` (25% each base) or `sequence` (the scanned sequence's own base composition, averaged with its complement as FIMO does). Values: uniform (Uniform), sequence (This sequence's composition). Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1627,7 +1634,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `sites` | any |  | every match, by position: motif name, start and end (0-based, end exclusive), strand, log-odds score and its fraction of the matrix's range |
+| `sites` | any |  | every match, by position: motif name, start and end (0-based, end exclusive), strand, log-odds score, its fraction of the matrix's range, and its FIMO p-value |
 | `count` | number |  | how many matches in total |
 | `perMotif` | any |  | the number of matches for each motif, by name |
 

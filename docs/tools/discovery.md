@@ -2,7 +2,7 @@
 
 _Differential expression, gene-set enrichment and falsification-tested discovery programmes._
 
-14 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+15 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -21,6 +21,7 @@ _Differential expression, gene-set enrichment and falsification-tested discovery
 | [`gene_set_overrepresentation`](#gene_set_overrepresentation) | Over-representation analysis (ORA): which gene sets hold more of a gene list than chance, by the one-sided hypergeometric test against a background, as clusterProfiler's enricher() runs it (enrichit 0.2.6). |
 | [`resolve_gene_sets`](#resolve_gene_sets) | Which gene sets do GO or Reactome define for this organism right now? |
 | [`run_discovery_programme`](#run_discovery_programme) | Which pre-registered hypotheses does a program of falsification tests support, with the false discovery rate controlled across all of them? |
+| [`test_differential_splicing`](#test_differential_splicing) | Which intron clusters are spliced differently between these two groups of samples, how strongly, and which introns gain or lose usage? |
 | [`validate_gene_trait`](#validate_gene_trait) | Does public expression and GWAS evidence support a hypothesis that a gene is involved in a trait, by sequential falsification? |
 
 ---
@@ -126,7 +127,7 @@ diffcyt differential abundance over project FCS files and a sample sheet: every 
 | `sam` | `"none"` · `"SAM"` · `"SAMseq"` |  | `"none"` |  | also test every cluster by samr (Tusher 2001, as CITRUS feeds it): SAM on each cluster's share of its sample's events, or SAMseq on the raw counts; permutation FDR over the reference and compared samples only. |
 | `sam_pair` | string |  | `""` |  | a sample-sheet column pairing each reference sample with one compared sample (samr "Two class paired", permutations within pairs); empty for unpaired. Only applies when sam is SAM or SAMseq. |
 | `sam_test` | `"standard"` · `"wilcoxon"` |  | `"standard"` |  | SAM's testStatistic for unpaired shares: standard (t with s0) or wilcoxon (rank sum). Only applies when sam is SAM. |
-| `sam_nperms` | number |  | `100` | ≥ 1 | permutations (samr nperms); every distinct labelling instead when there are fewer. Only applies when sam is SAM or SAMseq. |
+| `sam_nperms` | number |  | `100` | ≥ 1 | permutations (samr nperms); every distinct labeling instead when there are fewer. Only applies when sam is SAM or SAMseq. |
 | `sam_seed` | number |  | `123` |  | samr random.seed: R's set.seed before the permutations are drawn. Only applies when sam is SAM or SAMseq. |
 | `sam_fdr` | number |  | `0.2` | 0–1 | samr fdr.output: SAM() reports from the largest Δ whose median FDR is still at or above it (samr's own rule), so the reported FDR can exceed it. Only applies when sam is SAM or SAMseq. |
 | `sam_nresamp` | number |  | `20` | ≥ 1 | SAMseq's nresamp: Poisson resamplings of the counts the ranks are averaged over. Only applies when sam is SAMseq. |
@@ -951,6 +952,75 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "run_discovery_programme",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### test_differential_splicing
+
+**Test differential splicing**: _Which intron clusters are spliced differently between these two groups of samples, how strongly, and which introns gain or lose usage?_
+
+Test which intron clusters change their intron usage between two groups of samples (leafcutter's differential splicing): per cluster, a Dirichlet-multinomial GLM of the intron counts with and without the group term, compared by a likelihood-ratio test, with Benjamini–Hochberg q-values and each intron's ψ in both groups and its ΔPSI. Reads leafcutter's intron counts table (_perind_numers.counts) and a groups file (sample, group, and optional confounder columns such as batch).
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The counts are leafcutter's per-sample intron counts from one clustering run over all the samples (leafcutter_cluster_regtools.py), so every cluster's introns are the same in every column.
+- Samples within a group are biological replicates; a numeric confounder column is continuous and is scaled, any other is a factor.
+
+**Does not:**
+- Two groups only, as leafcutter_ds.R; a continuous group variable is not offered.
+- leafcutter's per-cluster wall-clock timeout is not applied (the optimiser's iteration cap bounds each fit), and the random-start option is not offered: every fit starts from leafcutter's method-of-moments start.
+- leafcutter's authors checked p-value calibration down to 4 samples per group.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `counts_table` | string | **yes** |  |  | leafcutter's _perind_numers.counts: a header of sample names, then one line per intron, chr:start:end:clu_N_strand and its read count in each sample. |
+| `groups` | string | **yes** |  |  | one line per sample: its name as in the counts table, its group (exactly two groups; the first listed is the baseline), then optional confounder columns. |
+| `min_samples_per_intron` | number |  | `5` | ≥ 1 | an intron is tested only when at least this many samples have a read for it (leafcutter_ds -i). |
+| `min_samples_per_group` | number |  | `3` | ≥ 1 | each group needs at least this many samples with min_coverage reads in the cluster (leafcutter_ds -g). |
+| `min_coverage` | number |  | `20` | ≥ 0 | reads a sample needs in a cluster to count toward min_samples_per_group (leafcutter_ds -c). |
+| `max_cluster_size` | number |  | `0` | ≥ 0 | clusters with more introns than this are not tested (leafcutter_ds -s); 0 = no limit. Advanced. |
+| `fdr` | number |  | `0.05` | 0–1 | q-value below which a cluster is called differentially spliced in the summary and offered to the map. |
+| `conc_shape` | number |  | `1.0001` | ≥ 0 | shape of the Gamma prior on each intron's Dirichlet concentration (leafcutter's concShape). Advanced. |
+| `conc_rate` | number |  | `0.0001` | ≥ 0 | rate of the Gamma prior on each intron's Dirichlet concentration (leafcutter's concRate). Advanced. |
+| `smart_init_regularizer` | number |  | `0.001` | ≥ 0 | ridge added to XᵀX in the method-of-moments start, against collinear confounders (leafcutter's smart_init_regularizer). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `clusters` | any |  | one row per cluster: chr:clu_N_strand, leafcutter's status (Success, or why it was not tested), loglr, df, p, Benjamini–Hochberg q, samples used, the introns tested, whether the null was refitted, and Stan's termination codes |
+| `effects` | any |  | one row per tested intron: its id, cluster, log effect size, ψ in the baseline and the other group, and ΔPSI |
+| `significantCount` | number |  | tested clusters with q below fdr |
+| `design` | any |  | samples, their groups, the two levels (the first is the baseline, coded 0), confounder columns and samples in the table the groups file left out |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "test_differential_splicing",
+  "arguments": {
+    "counts_table": "<string>",
+    "groups": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

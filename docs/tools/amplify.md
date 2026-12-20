@@ -2,7 +2,7 @@
 
 _Primer design for every kind of PCR, melting temperatures and reaction simulation._
 
-15 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+16 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -19,6 +19,7 @@ _Primer design for every kind of PCR, melting temperatures and reaction simulati
 | [`fusion_pcr`](#fusion_pcr) | What single product does overlap-extension PCR give from fragments that share terminal homology? |
 | [`multiplex_pcr`](#multiplex_pcr) | What does a primer pool do on these templates: products, off-target binding, template-distinguishing pairs, and the dimer matrix? |
 | [`pcr_amplify`](#pcr_amplify) | What product does this primer pair amplify from the template? |
+| [`plan_buffer`](#plan_buffer) | How do I make this buffer, and what pH will it read at the temperature I use it at? |
 | [`plan_master_mix`](#plan_master_mix) | How much of each reagent goes into a master mix for this many reactions? |
 | [`plan_serial_dilution`](#plan_serial_dilution) | How do I make a dilution series from this stock? |
 | [`primer_check`](#primer_check) | Where does a primer anneal on this molecule, and how well does each site match? |
@@ -882,6 +883,81 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "forward": "<string>",
     "reverse": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### plan_buffer
+
+**Plan buffer**: _How do I make this buffer, and what pH will it read at the temperature I use it at?_
+
+Make a buffer at the pH, temperature and ionic strength it will be used at: what to weigh and how much strong acid or base to add, or the two conjugate forms to mix instead, and the pH the made buffer reads at other temperatures. Every species of the buffer is in the charge balance, pK moves with temperature by the evaluated ΔrH° and ΔrCp°, and activity coefficients follow the ionic strength the recipe itself creates. Any of the 64 buffers in Goldberg RN, Kishore N, Lennen RM. Thermodynamic Quantities for the Ionization Reactions of Buffers. J. Phys. Chem. Ref. Data 31(2):231-370 (2002).
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Concentrations are read as mol per kg of water and water's activity as 1 (dilute solution), the conventions of Goldberg et al.'s equations.
+- Strong electrolytes (NaOH, KOH, HCl, NaCl, KCl) dissociate fully and form no complexes with the buffer.
+- The composition is fixed once made: the pH at another temperature is the same solution re-equilibrated, nothing gained or lost.
+
+**Does not:**
+- Metal-ion binding (citrate, phosphate and others bind Mg²⁺ and Ca²⁺) is not modelled.
+- Above about 0.1 mol/kg ionic strength the activity model alone can put pK off by 0.05–0.10 (Goldberg et al.).
+- Hydrated salts and other counter-ions: give the weight of the form you actually weigh.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `buffer` | `"ACES"` · `"Acetate"` · `"ADA"` · `"2-Amino-2-methyl-1,3-propanediol"` · `"2-Amino-2-methyl-1-propanol"` · `"3-Amino-1-propanesulfonic acid"` · `"Ammonia"` · `"AMPSO"` · `"Arsenate"` · `"Barbital"` · `"BES"` · `"Bicine"` · `"Bis-tris"` · `"Bis-tris propane"` · `"Borate"` · `"Cacodylate"` · `"CAPS"` · `"CAPSO"` · `"Carbonate"` · `"CHES"` · `"Citrate"` · `"L-Cysteine"` · `"Diethanolamine"` · `"Diglycolate"` · `"3,3-Dimethylglutarate"` · `"DIPSO"` · `"Ethanolamine"` · `"N-Ethylmorpholine"` · `"Glycerol 2-phosphate"` · `"Glycine"` · `"Glycine amide"` · `"Glycylglycine"` · `"Glycylglycylglycine"` · `"HEPES"` · `"HEPPS"` · `"HEPPSO"` · `"L-Histidine"` · `"Hydrazine"` · `"Imidazole"` · `"Maleate"` · `"2-Mercaptoethanol"` · `"MES"` · `"Methylamine"` · `"2-Methylimidazole"` · `"MOPS"` · `"MOPSO"` · `"Oxalate"` · `"Phosphate"` · `"Phthalate"` · `"Piperazine"` · `"PIPES"` · `"POPSO"` · `"Pyrophosphate"` · `"Succinate"` · `"Sulfate"` · `"Sulfite"` · `"TAPS"` · `"TAPSO"` · `"L(+)Tartaric acid"` · `"TES"` · `"Tricine"` · `"Triethanolamine"` · `"Triethylamine"` · `"Tris"` |  | `"HEPES"` |  | the buffer, by Goldberg et al.'s name. |
+| `concentration` | number |  | `50` | ≥ 0 | total buffer concentration in the final volume. In mM. |
+| `pH` | number |  | `7.4` | 0–14 | the pH the buffer should read at the temperature below. |
+| `temperature` | number |  | `25` | 0–99 | the temperature the pH is for: where the buffer will be used. In °C. |
+| `volume` | number |  | `1000` | ≥ 0 | volume to make. In mL. |
+| `salt` | number |  | `0` | ≥ 0 | added NaCl or KCl, which raises the ionic strength and so moves pK′. In mM. |
+| `salt_cation` | `"Na"` · `"K"` |  | `"Na"` |  | which salt. Values: Na (NaCl), K (KCl). Only applies when salt is set. |
+| `cation` | `"Na"` · `"K"` |  | `"Na"` |  | the cation of the strong base and of any anionic salt form (NaOH and sodium salts, or KOH and potassium salts); acid salts are always hydrochlorides. Values: Na (Sodium), K (Potassium). |
+| `start_form` | `"auto"` · `"acid"` · `"base"` |  | `"auto"` |  | the form you weigh: 'auto' takes the pair's neutral member (free acid or free base) when it has one, else its acid; 'acid' and 'base' name a member of the working pair. Values: auto (Neutral form), acid (Acid of the pair), base (Base of the pair). |
+| `start_form_weight` | number |  |  | ≥ 0 | the weight of the form you weigh, when it is a hydrate or another salt; unset uses the formula's own weight. In g/mol. Advanced. |
+| `titrant_stock` | number |  | `1` | ≥ 0 | the concentration of the strong acid or base stock you titrate with. In M. |
+| `activity` | `"extended-debye-huckel"` · `"davies"` |  | `"extended-debye-huckel"` |  | the activity model: the paper's extended Debye–Hückel (B = 1.6), or Davies. Values: extended-debye-huckel (Extended Debye–Hückel), davies (Davies). Advanced. |
+| `other_temperatures` | number[] |  | `[4, 25, 37]` |  | temperatures to report the made buffer's pH at. In °C. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `start` | string |  | the form to weigh |
+| `startGrams` | number or null | g | grams of it for the volume |
+| `titrant` | string |  | NaOH, KOH or HCl |
+| `titrantMl` | number or null | mL | volume of the titrant stock to add |
+| `mix` | any |  | the same buffer from the pair's two forms: names, moles and grams of each; null outside what the pair can make |
+| `pKApparent` | number or null |  | the working pair's pK′ at this temperature and ionic strength |
+| `ionicStrength` | number or null | mol/kg | ionic strength of the made buffer |
+| `capacity` | number or null | mol/kg per pH | buffer capacity, the strong base that moves it one pH unit |
+| `drift` | any |  | the made buffer's pH at each other temperature |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "plan_buffer",
+  "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

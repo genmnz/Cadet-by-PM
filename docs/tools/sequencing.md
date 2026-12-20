@@ -2,13 +2,15 @@
 
 _Trace reading, base calling, construct verification, read QC and alignment to a reference._
 
-18 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+21 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
 | Tool | What it answers |
 |---|---|
 | [`adopt_trace_calls`](#adopt_trace_calls) | Replace the open read's calls with TraceTuner's. |
+| [`analyze_splice_junctions`](#analyze_splice_junctions) | Which introns do these RNA reads splice out, how often, on which strand, are they annotated, which ones compete for a splice site, which alternative-splicing events does the annotation hold, for full-length reads, whi… |
+| [`call_base_modifications`](#call_base_modifications) | How modified is each CpG (or other context) in this region, on each strand and haplotype, according to these reads' MM/ML calls? |
 | [`call_bases_from_trace`](#call_bases_from_trace) | What bases does the signal call, independent of the instrument's calls? |
 | [`call_mixed_bases_from_trace`](#call_mixed_bases_from_trace) | Where does a second allele sit under the primary call? |
 | [`compare_reads_to_reference`](#compare_reads_to_reference) | Where do this set of reads, aligned in one frame, differ from the reference, and what does each change do to the protein? |
@@ -17,6 +19,7 @@ _Trace reading, base calling, construct verification, read QC and alignment to a
 | [`draw_trace`](#draw_trace) | Draw this window of the read as a figure. |
 | [`fastq_qc`](#fastq_qc) | Is this FASTQ run fit to use, module by module, the way a FastQC report would grade it? |
 | [`map_reads`](#map_reads) | Where on the reference does each read or contig align, with what MAPQ, as SAM? |
+| [`profile_ribosome_footprints`](#profile_ribosome_footprints) | Where in these footprints is the ribosome's P site, are they 3-nt periodic, and which ORFs on this transcript are translated? |
 | [`read_sequencing_qc`](#read_sequencing_qc) | Is a disappointing read the clone's fault or the run's, from the provider's coverage table or summary? |
 | [`read_structure_consensus`](#read_structure_consensus) | Which base pairs does a Stockholm alignment's consensus structure state, and how many aligned rows actually form each one? |
 | [`recompute_trace_quality`](#recompute_trace_quality) | What Phred quality does each of this trace's calls earn, measured from its peaks? |
@@ -72,6 +75,164 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "adopt_trace_calls",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### analyze_splice_junctions
+
+**Analyze splice junctions**: _Which introns do these RNA reads splice out, how often, on which strand, are they annotated, which ones compete for a splice site, which alternative-splicing events does the annotation hold, for full-length reads, which whole isoforms do the reads carry, given a donor sequence, which acceptors is it trans-spliced to, and, given genomic DNA reads, which gaps are deletions rather than splicing?_
+
+Find every exon-exon junction in spliced RNA-seq alignments (the N operations of each read's CIGAR), count the reads that support it, give its strand and splice motif, and, with a GTF, mark it known or novel and list the exons it skips; group junctions that share a splice site into leafcutter clusters with each junction's share of the cluster's reads; and, with a GTF, list SUPPA2's alternative-splicing events (skipped exon, alternative 5′ and 3′ sites, mutually exclusive exons, retained intron, alternative first and last exon), with each event's PSI when transcript TPMs are given. For long reads (long_reads), classify each read's whole intron chain against the GTF with gffcompare's class codes (full match, contained, novel junction, retained intron, opposite strand, intronic, intergenic) and collapse reads into their distinct chains. For trans-splicing (donor), find reads that start with a donor's 3′ end (a spliced leader such as SL1, or a donor exon), place the first base after it on the genome as the acceptor, check for the genomic AG before it, name the transcript it feeds, and repeat the search with the junction shifted into the donor as a control. With genomic DNA reads (dna_sam), count for each junction the DNA reads carrying the same gap and those reading straight through its edges.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reads were aligned by a splice-aware aligner (STAR, HISAT2, TopHat, minimap2 -x splice), so introns appear as N operations, and RNAME names the same contig as the reference.
+- The strand rule matches the library: XS needs an aligner that writes it; RF is a dUTP first-strand library; FR a second-strand one; intron-motif reads the strand from the reference's splice motif.
+- The GTF and the TPM table describe the same transcripts (same ids), on the same assembly as the reads.
+
+**Does not:**
+- One sample: clusters are leafcutter's; the differential test between groups of samples is test_differential_splicing.
+- Long-read chains are collapsed by identical intron chain only; reads without a strand (no XS or ts tag) are not classified, where gffcompare would orient them from overlaps.
+- Event PSI comes from transcript abundances (SUPPA2), not from the junction reads; reads give the junction and cluster usage.
+- Trans-splicing is found from the acceptor side only: the donor is a sequence you give, matched at the start of reads aligned to this window; reads split across two loci as a supplementary alignment are not paired up.
+- Strict event boundaries only; SUPPA2's variable-boundary events and gene pooling are not available.
+
+**Validated:** against the reference implementation by 8 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `alignment_sam` | string | **yes** |  |  | the spliced RNA-seq alignments as SAM (samtools view -h of the region). Reads without an N operation count as unspliced. |
+| `reference_fasta` | string |  |  |  | FASTA of the reference the reads were aligned to, or of a window of it whose header names the window (>1:22370001-22505000). Without it the open record is the reference. |
+| `annotation_gtf` | string |  |  |  | a GTF of the transcripts on that reference (Ensembl or GENCODE exon lines with gene_id and transcript_id). Marks each junction known or novel and yields the splicing events. |
+| `dna_sam` | string |  |  |  | genomic DNA reads from the same organism over the same window, as SAM: for each junction, the DNA reads carrying the same gap (a deletion, not splicing) and reading straight through each edge. Advanced. |
+| `expression_tsv` | string |  |  |  | transcript TPMs for event PSI: a header of sample names, then one line per transcript id and its TPMs, as SUPPA2's psiPerEvent reads. Advanced. |
+| `contig` | string |  |  |  | the reference's contig name as the SAM's RNAME spells it. Read from the reference's header when it names a window. Advanced. |
+| `origin` | number |  |  | ≥ 1 | coordinate of the reference's first base on its contig. Read from a chr:start-end header when the reference carries one. Advanced. |
+| `strand_mode` | `"intron-motif"` · `"XS"` · `"RF"` · `"FR"` |  | `"intron-motif"` |  | how each junction's strand is decided: intron-motif reads the reference's splice motif (then the read flags as RF); XS the aligner's XS tag; RF a first-strand (dUTP) library's flags; FR a second-strand library's. Values: intron-motif (Splice motif on the reference), XS (Aligner's XS tag), RF (First-strand library (RF, dUTP)), FR (Second-strand library (FR)). |
+| `min_anchor` | number |  | `8` | ≥ 0 | bases a read must cover on each side of the intron; any read may supply each side (regtools -a). |
+| `min_intron` | number |  | `70` | ≥ 0 | shortest intron counted, bp (regtools -m). |
+| `max_intron` | number |  | `500000` | ≥ 1 | longest intron counted, bp (regtools -M). |
+| `min_cluster_reads` | number |  | `30` | ≥ 0 | reads a leafcutter cluster, and each intron in it, needs (leafcutter -m). Advanced. |
+| `min_cluster_ratio` | number |  | `0.001` | 0–1 | smallest share of its cluster's reads an intron may have and stay in it (leafcutter -p). Advanced. |
+| `cluster_max_intron` | number |  | `100000` | ≥ 1 | longest intron leafcutter clusters, bp (leafcutter -l). Advanced. |
+| `total_filter` | number |  | `0` | ≥ 0 | an event's total TPM below this gives PSI nan (SUPPA2 psiPerEvent -f). Advanced. |
+| `donor` | string |  | `""` |  | trans-splicing: the donor's bases up to the junction, 5′→3′ (a spliced leader such as C. elegans SL1 GGTTTAATTACCCAAGTTTGAG, or a donor exon's 3′ end); empty = off. |
+| `donor_min_overlap` | number |  | `8` | ≥ 1 | fewest donor bases a read must start with (cutadapt -O). |
+| `donor_error_rate` | number |  | `0` | 0–0.5 | errors allowed per donor base (cutadapt -e); 0 is exact matching. Advanced. |
+| `donor_controls` | number |  | `6` | 0–20 | shifted-donor controls: the search repeated with the junction moved 1…n bases into the donor. Advanced. |
+| `donor_partner_reach` | number |  | `2000` | ≥ 0 | an acceptor outside every transcript is named by the nearest same-strand transcript whose 5′ end lies at most this far downstream, bp. In bp. Advanced. |
+| `long_reads` | boolean |  | `false` |  | the reads are full-length transcripts (PacBio Iso-Seq, ONT cDNA or direct RNA): classify each read's whole intron chain against the GTF with gffcompare's class codes, and collapse reads that share a chain. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `junctions` | any |  | one row per junction: 0-based start and end of the intron, 1-based intronStart/intronEnd, reads, strand, motif, canonical, annotation (class DA/NDA/D/A/N, skipped exons, genes, transcripts), leafcutter cluster and usage, and placement (the repeat it can slide in and STAR's motif code and shift there) |
+| `junctionCount` | number |  | junctions reported |
+| `clusters` | any |  | leafcutter clusters: strand, introns and reads |
+| `events` | any |  | SUPPA2 events from the GTF: type, id, alternative and total transcripts |
+| `psi` | any |  | per event and sample, PSI and the event's total TPM (null when a transcript is missing from the table) |
+| `bed` | string or null |  | the junctions as regtools' BED12 (thick span = read span, blocks = anchors) |
+| `tally` | any |  | reads seen, split reads, and junction pieces dropped as too short, too long or unanchored |
+| `isoforms` | any |  | with long_reads: per-read gffcompare class counts, the collapsed intron chains (exons, reads, class code, reference transcript and gene) and the reads matching each annotated transcript's whole chain; null otherwise |
+| `transSplice` | any |  | with a donor: reads scanned, the donor run (reads that carry it, placed, gaps, AG reads, and each acceptor's position, strand, reads, motif and partner transcript with its offset from the annotated 5′ end) and each shifted-donor control run, and the AG background of the span; null otherwise |
+| `dnaReads` | any |  | primary DNA reads on the contig when dna_sam was given; each junction then carries dna: {gap, donorEdge, acceptorEdge} |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "analyze_splice_junctions",
+  "arguments": {
+    "alignment_sam": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### call_base_modifications
+
+**Call base modifications**: _How modified is each CpG (or other context) in this region, on each strand and haplotype, according to these reads' MM/ML calls?_
+
+Count base modifications (5mC, 5hmC, 6mA or any code a basecaller wrote) per reference position from aligned long reads that carry MM/ML tags: each read's per-base probabilities are thresholded into modified and unmodified calls, kept where the reference has the requested context (CpG by default), and tallied per site and strand, optionally split by haplotype (HP tag). Returns minimod-style rows and bedMethyl, with a summary per code, strand and haplotype.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reads were aligned to this reference, and RNAME names the same contig the reference is.
+- The basecaller's ML probabilities are calibrated well enough that the threshold separates modified from unmodified calls.
+- For a haplotype split, the HP tag was written by a haplotagger such as WhatsHap.
+
+**Does not:**
+- Calls between the two thresholds are counted neither way; the result says how many.
+- No differential test between samples or haplotypes, and no segmentation into regions.
+- Bisulfite and enzymatic-conversion reads carry no MM/ML tags and are not read here.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `alignment_sam` | string | **yes** |  |  | the aligned reads as SAM, with their MM and ML tags (samtools view -h of the region). Reads without MM contribute nothing and are counted as such. |
+| `reference_fasta` | string |  |  |  | FASTA of the reference the reads were aligned to, or of a window of it whose header names the window (>chr11:1973331-2025614). Without it the open record is the reference. |
+| `contig` | string |  |  |  | the reference's contig name as the SAM's RNAME spells it. Read from the reference's header when it names a window. Advanced. |
+| `origin` | number |  |  | ≥ 1 | coordinate of the reference's first base on its contig. Read from a chr:start-end header when the reference carries one. Advanced. |
+| `codes` | string |  | `"m[CG]"` |  | modification codes, each with an optional reference context: m[CG] is 5mC at CpG, h[CG] 5hmC, a[A] 6mA, *[*] every code in every read. Comma-separated, as minimod -c. |
+| `thresholds` | string |  | `"0.8"` |  | probability at or above which a call counts as modified (and at or below 1 − it, unmodified): one value for every code, or one per code, comma-separated, as minimod -m. |
+| `haplotypes` | boolean |  | `false` |  | split every site by the reads' HP tag, adding a row per haplotype beside the all-reads row. |
+| `allow_secondary` | boolean |  | `false` |  | count secondary alignments too. Advanced. |
+| `skip_supplementary` | boolean |  | `false` |  | leave out supplementary alignments. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `sites` | any |  | one row per position, strand, code (and haplotype): calls, modified calls and frequency; 0-based position on the contig |
+| `summary` | any |  | per code, strand and haplotype: sites, calls, modified calls, mean per-site and pooled frequency |
+| `siteCount` | number |  | rows returned |
+| `tsv` | string or null |  | the rows as minimod's freq TSV |
+| `bedMethyl` | string or null |  | the rows as bedMethyl (0-based half-open, frequency in percent) |
+| `tally` | any |  | where every read and call went: used, unmapped, secondary, supplementary, without MM, on another contig, and calls between the thresholds |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "call_base_modifications",
+  "arguments": {
+    "alignment_sam": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -646,6 +807,116 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "map_reads",
   "arguments": {
     "reads": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### profile_ribosome_footprints
+
+**Profile ribosome footprints**: _Where in these footprints is the ribosome's P site, are they 3-nt periodic, and which ORFs on this transcript are translated?_
+
+Read ribosome-profiling (Ribo-seq) footprints aligned to transcripts: the P-site offset of every read length learned from reads spanning annotated start (or stop) codons, the 3-nt periodicity (share of P sites in each frame) per region, P sites per 5' UTR, CDS and 3' UTR against the regions' lengths, the metaprofile around start and stop codons, and for one transcript its P sites per nucleotide and per codon and the ORFs whose frame-0 excess says they are translated (RiboCode's test).
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reads are ribosome footprints aligned to transcript sequences (a transcriptome alignment), so RNAME is a transcript and the plus strand is the sense strand.
+- The annotation's 5' UTR, CDS and 3' UTR lengths describe the same transcripts the reads were aligned to; CDS lengths include the stop codon.
+- Enough reads span annotated start codons to show the P-site offset; one offset per read length holds across the sample.
+
+**Does not:**
+- Per-sample offsets only: no per-transcript offsets, no replicate pooling, no differential translation between conditions.
+- ORF calling runs on one transcript, the one given; its gene-level collapse needs genomic coordinates and is not done.
+- Codon-level dwell times, frameshift and read-through scores and small-RNA features are not computed.
+
+**Validated:** against the reference implementation by 5 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `alignment_sam` | string | **yes** |  |  | the footprints as SAM, aligned to transcript sequences (samtools view -h of a transcriptome BAM). |
+| `annotation_tsv` | string |  |  |  | riboWaltz's annotation table, tab-separated with the header transcript, l_tr, l_utr5, l_cds, l_utr3: the 5' UTR, CDS (stop included) and 3' UTR length of every transcript. Without it the open record is the only annotated transcript, its CDS feature giving the regions. |
+| `transcript` | string |  |  |  | the transcript to detail (P sites per nucleotide and codon, ORF calls), as RNAME spells it. Defaults to the open record's name. |
+| `transcript_fasta` | string |  |  |  | that transcript's sequence as FASTA, for the ORF calls. Defaults to the open record when its name is the transcript. Advanced. |
+| `flanking` | number |  | `6` | ≥ 1 | nucleotides a read must extend past the reference codon on both sides to train the offsets. |
+| `reference_codon` | `"start"` · `"stop"` |  | `"start"` |  | train the offsets on reads around the start codon or around the second-to-last codon. |
+| `extremity` | `"auto"` · `"5end"` · `"3end"` |  | `"auto"` |  | the read end the offset correction anchors on; auto picks the end whose offset is more consistent across lengths. |
+| `cl` | number |  | `100` | 1–100 | percentage of read lengths around the median that the frame and metaprofile tables keep (100 keeps every length). Advanced. |
+| `indel_threshold` | number |  | `5` | ≥ 0 | drop reads whose query and reference widths differ by more than this (insertions, deletions, soft clips). Advanced. |
+| `utr5l` | number |  | `25` | ≥ 1 | metaprofile: nucleotides of 5' UTR shown before the start codon. Advanced. |
+| `cdsl` | number |  | `50` | ≥ 1 | metaprofile: nucleotides of CDS shown after the start and before the stop codon. Advanced. |
+| `utr3l` | number |  | `25` | ≥ 1 | metaprofile: nucleotides of 3' UTR shown after the stop codon. Advanced. |
+| `longest_orf` | boolean |  | `true` |  | ORFs run from the most upstream in-frame start; off, the start is chosen where the P sites downstream turn periodic. |
+| `alt_start_codons` | string |  | `""` |  | near-cognate starts to use where no ATG precedes a stop, comma-separated (e.g. CTG,GTG,TTG). |
+| `min_aa_length` | number |  | `5` | ≥ 1 | shortest ORF called, in amino acids. |
+| `pval_cutoff` | number |  | `0.05` | 0–1 | combined p-value at or below which an ORF is called translated. |
+| `stouffer_adjust` | `"none"` · `"galwey"` · `"nyholt"` · `"liji"` · `"gao"` |  | `"none"` |  | shrink the Stouffer combination for the dependence between the frame-1 and frame-2 tests. Advanced. |
+| `pval_adjust` | `"fdr_bh"` · `"bonferroni"` · `"holm"` |  | `"fdr_bh"` |  | multiple-testing correction across the transcript's ORFs. Advanced. |
+| `genetic_code` | number |  | `1` | ≥ 1 | NCBI translation table for the ORF proteins. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `offsets` | any |  | per read length: share of reads, share around the reference codon, temporary and corrected P-site offsets from the 5' and 3' ends |
+| `bestOffset` | number or null |  | the most frequent offset, in nucleotides from the anchoring end |
+| `frames` | any |  | P sites per frame in each region (5' UTR, CDS, 3' UTR), count and percentage |
+| `regions` | any |  | P sites per region against the regions' share of transcript length |
+| `metaprofile` | any |  | P sites at each distance from the start and the stop codon |
+| `lengths` | any |  | reads per footprint length |
+| `occupancy` | any |  | the detailed transcript's P sites per nucleotide, 0-based |
+| `codons` | any |  | the detailed transcript's P sites per codon in the CDS frame (5' UTR and CDS codons first, then 3' UTR): 0-based first-codon position, codons per region and the per-codon counts |
+| `orfs` | any |  | the detailed transcript's translated ORFs: 0-based start, stop-codon start, type, frame sums, coverage, the two Wilcoxon p-values, combined and adjusted p, RPKM, protein |
+| `orfCount` | number |  | ORFs called translated on the detailed transcript |
+| `record` | object or null |  | the open transcript with every translated ORF written on as a CDS feature (start codon through stop codon), what the panel's add-to-map writes. Empty when the detailed transcript is not the open record or no ORF was called |
+| `psitePlot` | object or null |  | the detailed transcript's P sites per nucleotide (1-based position), the lane the panel draws over the map |
+| `psitePlot.x` | number[] |  |  |
+| `psitePlot.series` | object[] |  |  |
+| `psitePlot.series[].name` | string |  |  |
+| `psitePlot.series[].y` | (number or null)[] |  |  |
+| `psitePlot.xLabel` | string |  |  |
+| `psitePlot.yLabel` | string |  |  |
+| `psitePlot.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `psitePlot.title` | string |  |  |
+| `psitePlot.rules` | object[] |  |  |
+| `psitePlot.rules[].y` | number |  |  |
+| `psitePlot.rules[].label` | string |  |  |
+| `metaprofilePlot` | object or null |  | P sites at each distance (nt) from the start codon and from the stop codon's last nucleotide, one series per anchor, summed over every annotated transcript |
+| `metaprofilePlot.x` | number[] |  |  |
+| `metaprofilePlot.series` | object[] |  |  |
+| `metaprofilePlot.series[].name` | string |  |  |
+| `metaprofilePlot.series[].y` | (number or null)[] |  |  |
+| `metaprofilePlot.xLabel` | string |  |  |
+| `metaprofilePlot.yLabel` | string |  |  |
+| `metaprofilePlot.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `metaprofilePlot.title` | string |  |  |
+| `metaprofilePlot.rules` | object[] |  |  |
+| `metaprofilePlot.rules[].y` | number |  |  |
+| `metaprofilePlot.rules[].label` | string |  |  |
+| `tally` | any |  | where every alignment went: kept, unmapped, past the indel threshold, on an unannotated transcript, on the minus strand |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "profile_ribosome_footprints",
+  "arguments": {
+    "alignment_sam": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

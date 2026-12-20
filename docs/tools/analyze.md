@@ -2,7 +2,7 @@
 
 _Everything else a bench scientist asks of a sequence._
 
-67 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+72 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -15,7 +15,9 @@ _Everything else a bench scientist asks of a sequence._
 | [`batch_flow_cytometry`](#batch_flow_cytometry) | How does each population change across samples, and between groups of samples? |
 | [`blast_project_sequences`](#blast_project_sequences) | Which of this project's own records carry this span, with what E-values? |
 | [`blast_search`](#blast_search) | Which public sequences resemble this one, with what E-values? |
+| [`build_blast_hit_network`](#build_blast_hit_network) | At this identity cut-off, how many groups do these hits fall into? |
 | [`calibrate_flow_cytometry_beads`](#calibrate_flow_cytometry_beads) | Which bead population is each event, and how does each channel map to MEF? |
+| [`call_cgmlst_alleles`](#call_cgmlst_alleles) | What is this strain's cgMLST allelic profile by exact DNA match against the given scheme? |
 | [`check_assay_decay`](#check_assay_decay) | How often do a published assay's oligos mismatch the genomes circulating now, and where in each oligo do the mismatches sit? |
 | [`check_flow_cytometry_quality`](#check_flow_cytometry_quality) | Which stretches of this acquisition were unstable, and which events should be removed? |
 | [`check_primer_specificity`](#check_primer_specificity) | Do these primer pairs make products off their template, and which pair ranks best by it? |
@@ -24,6 +26,7 @@ _Everything else a bench scientist asks of a sequence._
 | [`cluster_flow_cytometry_events`](#cluster_flow_cytometry_events) | Which clusters do the events of this population form, and how large is each? |
 | [`cluster_flow_cytometry_flowsom`](#cluster_flow_cytometry_flowsom) | Which cell populations does FlowSOM find in this file, and how large is each? |
 | [`compare_antibodies`](#compare_antibodies) | How do these antibodies' heavy (or light) variable domains differ position by position, and how do their lengths, pI, charge, hydropathy, extinction and CDR charge compare? |
+| [`compile_target_dossier`](#compile_target_dossier) | Is this gene worth pursuing as a drug target, and on whose evidence? |
 | [`correct_flow_cytometry_batches_cycombine`](#correct_flow_cytometry_batches_cycombine) | Where must each cell move so that the batches agree within every group of similar cells, without a control sample? |
 | [`enzyme_cut_counts`](#enzyme_cut_counts) | How many times does each enzyme cut this molecule? |
 | [`estimate_cytof_spillover`](#estimate_cytof_spillover) | How much does each metal channel of this mass cytometry panel spill into the others? |
@@ -42,11 +45,13 @@ _Everything else a bench scientist asks of a sequence._
 | [`fold_rna`](#fold_rna) | What is the minimum-free-energy secondary structure of this sequence, and its free energy? |
 | [`fragment_ions`](#fragment_ions) | Which theoretical fragment ions does this peptide give, at each charge? |
 | [`gc_content`](#gc_content) | What is this sequence's GC fraction, overall or along a sliding window? |
-| [`genotype_pca`](#genotype_pca) | What population structure do these genotypes show in their principal components? |
+| [`genotype_pca`](#genotype_pca) | What population structure do these genotypes show in their principal components, and how many components stand above noise? |
+| [`helm_oligo`](#helm_oligo) | What is this modified oligo, strand by strand, and how do its strands pair? |
 | [`hmm_build`](#hmm_build) | What profile HMM does hmmbuild make of this alignment, and with what E-value statistics? |
 | [`hmm_search`](#hmm_search) | How well does each sequence score against this profile HMM, where does the model match, and does it clear the family’s own gathering cutoff? |
 | [`hmmscan`](#hmmscan) | Which of these profile HMMs does the protein carry, in which domains, with what E-values? |
 | [`impute_flow_cytometry_infinity`](#impute_flow_cytometry_infinity) | What would every Infinity marker of the screen read on each cell, from the backbone alone? |
+| [`infer_genetic_code`](#infer_genetic_code) | What does each of the 64 codons mean in this genome, which of them depart from the standard code, and which published translation table is it nearest? |
 | [`isotope_envelope`](#isotope_envelope) | What coarse isotope pattern does this peptide or formula show: the heights and masses of M, M+1, M+2 and beyond? |
 | [`isotopic_composition`](#isotopic_composition) | Which isotopic composition is this peptide most likely to carry, and how abundant is it? |
 | [`linkage_disequilibrium`](#linkage_disequilibrium) | How much linkage disequilibrium is there between each pair of biallelic sites, and which sites survive pruning? |
@@ -138,22 +143,22 @@ An FCS 2.0/3.0/3.1 file from the project, end to end: read and linearize every e
 | `embedding_population` | string |  |  |  | the population embedded; empty for all events. Only applies when embedding_method is tsne or fitsne or umap or optsne or embedsom. |
 | `embedding_channels` | string |  |  |  | channels the embedding reads, separated by `;` (fluorescence on the display scale, scatter linear); empty for the file's fluorescence channels. Only applies when embedding_method is tsne or fitsne or umap or optsne or embedsom. |
 | `embedding_events` | number |  | `2000` | ≥ 0 | at most this many of the population's events, drawn without replacement by the seed (numpy choice); 0 for every event. Only applies when embedding_method is tsne or fitsne or umap or optsne or embedsom. |
-| `embedding_seed` | number |  | `42` |  | the numpy seed of the sample, the initialisation's jitter and the layout. Only applies when embedding_method is tsne or fitsne or umap or optsne or embedsom. |
-| `perplexity` | number |  | `30` | ≥ 1 | t-SNE perplexity: the effective neighbours each event's affinities spread over (⌊3 × perplexity⌋ exact neighbours). Only applies when embedding_method is tsne or fitsne or optsne. |
+| `embedding_seed` | number |  | `42` |  | the numpy seed of the sample, the initialization's jitter and the layout. Only applies when embedding_method is tsne or fitsne or umap or optsne or embedsom. |
+| `perplexity` | number |  | `30` | ≥ 1 | t-SNE perplexity: the effective neighbors each event's affinities spread over (⌊3 × perplexity⌋ exact neighbors). Only applies when embedding_method is tsne or fitsne or optsne. |
 | `early_exaggeration_iter` | number |  | `250` | ≥ 0 | t-SNE iterations with the affinities multiplied by 12. Only applies when embedding_method is tsne or fitsne. |
 | `n_iter` | number |  | `500` | ≥ 1 | t-SNE iterations after early exaggeration. Only applies when embedding_method is tsne or fitsne. |
 | `theta` | number |  | `0.5` | 0–1 | Barnes–Hut angle: larger is faster and coarser. Only applies when embedding_method is tsne or optsne. |
 | `n_neighbors` | number |  | `15` | ≥ 2 | UMAP n_neighbors: larger keeps more global structure. Only applies when embedding_method is umap. |
-| `min_dist` | number |  | `0.1` | ≥ 0 | UMAP min_dist: how tightly neighbours may pack (a and b are fitted to it and the spread). Only applies when embedding_method is umap. |
+| `min_dist` | number |  | `0.1` | ≥ 0 | UMAP min_dist: how tightly neighbors may pack (a and b are fitted to it and the spread). Only applies when embedding_method is umap. |
 | `spread` | number |  | `1` | ≥ 0.01 | UMAP spread. Only applies when embedding_method is umap. |
 | `n_epochs` | number |  | `0` | ≥ 0 | UMAP epochs; 0 for umap-learn's rule (500 up to 10,000 events, 200 above). Only applies when embedding_method is umap. |
 | `optsne_max_iter` | number |  | `1000` | ≥ 1 | opt-SNE: the most iterations it may run (it usually stops well before). Only applies when embedding_method is optsne. |
 | `optsne_end` | number |  | `5000` | ≥ 1 | opt-SNE stop: end once the KL divergence changes by less than KL / this per iteration (auto_iter_end). Only applies when embedding_method is optsne. |
-| `som_xdim` | number |  | `10` | ≥ 1 | EmbedSOM: width of the self-organising map's grid (FlowSOM SOM() xdim). Only applies when embedding_method is embedsom. |
+| `som_xdim` | number |  | `10` | ≥ 1 | EmbedSOM: width of the self-organizing map's grid (FlowSOM SOM() xdim). Only applies when embedding_method is embedsom. |
 | `som_ydim` | number |  | `10` | ≥ 1 | EmbedSOM: height of the map's grid (ydim); the grid needs at least xdim × ydim events. Only applies when embedding_method is embedsom. |
 | `som_rlen` | number |  | `10` | ≥ 1 | EmbedSOM: the map's training passes over the events (rlen). Only applies when embedding_method is embedsom. |
 | `embedsom_smooth` | number |  | `0` | ≥ -3 | EmbedSOM smooth: positive smoother, negative rougher (at least -3). Only applies when embedding_method is embedsom. |
-| `embedsom_k` | number |  | `0` | ≥ 0 | EmbedSOM: neighbouring codes per event; 0 for EmbedSOM's rule 1 + ⌊√codes⌋. Only applies when embedding_method is embedsom. |
+| `embedsom_k` | number |  | `0` | ≥ 0 | EmbedSOM: neighboring codes per event; 0 for EmbedSOM's rule 1 + ⌊√codes⌋. Only applies when embedding_method is embedsom. |
 | `embedsom_adjust` | number |  | `1` | ≥ 0 | EmbedSOM adjust: how much non-local pull between codes far apart on the grid is removed. Only applies when embedding_method is embedsom. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -399,11 +404,11 @@ openCyto 2.24 automated gates on two channels: a cut per axis (gate_mindensity, 
 | `fc_prior` | boolean |  | `false` |  | fit the flowclust cut and the flowClust ellipse with flowClust's Bayesian prior, elicited by openCyto's prior_flowclust from every FCS file in the project. |
 | `fc_nu` | number |  | `4` | ≥ 1 | degrees of freedom of every flowClust t component. |
 | `fc_gaussian` | boolean |  | `false` |  | fit the flowclust cut and the flowClust ellipse with Gaussian components (flowClust nu = Inf). |
-| `fc_nu_est` | `0` · `1` · `2` · `-1` |  | `0` |  | flowClust nu.est for the cut and the ellipse: 0 keeps fc_nu, 1 one ν solved from its score, 2 one ν per component, -1 one ν maximising the likelihood (fc_nu is the start). |
+| `fc_nu_est` | `0` · `1` · `2` · `-1` |  | `0` |  | flowClust nu.est for the cut and the ellipse: 0 keeps fc_nu, 1 one ν solved from its score, 2 one ν per component, -1 one ν maximizing the likelihood (fc_nu is the start). |
 | `fc_trans` | `0` · `1` |  | `0` |  | flowclust cut: flowClust trans, 0 no Box-Cox or 1 one λ estimated with the mixture. |
 | `fc_select_k` | `"fixed"` · `"BIC"` · `"ICL"` |  | `"fixed"` |  | flowclust cut: fit fc_k components, or fit K = 1 to fc_k and keep the best by BIC or ICL. |
 | `fc_random_start` | number |  | `0` | ≥ 0 | flowClust randomStart for the cut and the ellipse: 0 starts from kmeans; n random partitions, the long EM run from the best short EM when n >= 2. |
-| `otsu_bins` | number |  | `256` | ≥ 2 | otsu: histogram bins over the axis's range; the cut is the centre of one. |
+| `otsu_bins` | number |  | `256` | ≥ 2 | otsu: histogram bins over the axis's range; the cut is the center of one. |
 | `probs` | number |  | `0.999` | 0–1 | quantile: the quantile the cut sits at. |
 | `quad` | boolean |  | `true` |  | also fit a quadrant gate. |
 | `quad_method` | `"sequential"` · `"tmix"` |  | `"sequential"` |  | quadrants: sequential 1-D cuts or the t-mixture gate_quad_tmix. |
@@ -513,7 +518,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `comparisons` | any |  | per population: the groups, their means and the tests |
 | `two_way` | any |  | per population: the two-way ANOVA table (df, sum of squares, mean square, F, p per term and the residuals), or why none |
 | `concordance` | any |  | per sample the manual and automated % of parent and the cut, and Lin's concordance correlation with its 95% interval, scale and location shifts and bias-correction factor |
-| `cluster_match` | any |  | per sample its clusters (size, asinh centre), each first-sample cluster's track through the samples, the covers between consecutive samples with their cost, and the samples × samples earth mover's distance (or why none) |
+| `cluster_match` | any |  | per sample its clusters (size, asinh center), each first-sample cluster's track through the samples, the covers between consecutive samples with their cost, and the samples × samples earth mover's distance (or why none) |
 | `cluster_frequencies` | any |  | the shared clusters (count and % per sample, asinh medians) and the samples × samples Pearson correlation, cosine similarity and earth mover's distance (or why none) |
 
 </details>
@@ -664,6 +669,74 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### build_blast_hit_network
+
+**Build BLAST hit network**: _At this identity cut-off, how many groups do these hits fall into?_
+
+Build a similarity network of a BLAST search's own hits: every pair of subjects that reach a percent-identity cut-off is joined, the connected components are the groups, and the nodes are laid out either by a force simulation or on the first two principal coordinates of the distance matrix. This is the EFI-EST and CLANS reading of a hit table — it answers how many groups there are and which subjects are joined to nothing, which a tree's branch lengths bury.
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
+
+**Assumes:**
+- The HSPs are the alignment, projected onto the query as for the tree.
+- Identity is 1 − distance under the chosen model; pairs the model cannot define are never joined.
+
+**Does not:**
+- Nucleotide programs only, as for the tree.
+- The layout is a picture of the components; the counts are what to quote.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `hits` | object[] |  |  |  | the subjects to group — wire a BLAST node's `hits` output here. Each hit's own HSPs are the alignment the distances are measured over. |
+| `program` | `"blastn"` · `"megablast"` · `"dc-megablast"` · `"blastp"` · `"blastx"` · `"tblastn"` · `"tblastx"` |  | `"blastn"` |  | the program that produced those hits, as the search reported it (`provenance.program`). Only the nucleotide programs can be grouped: every distance model in the phylogenetics engine is a nucleotide model, so blastp and the translated programs are refused with that reason rather than measured on protein. |
+| `query_length` | number |  | `0` | ≥ 0 | the query's length in bases, as the search reported it (`provenance.queryLength`) — the axis the hits are anchored to. |
+| `min_column_share` | number |  | `0.5` | 0–1 | drop a subject that aligns to less than this share of the anchored axis. A hit covering a tenth of the query is a real hit and a misleading tip: its distance to everything else is mostly gaps. |
+| `include_query` | boolean |  | `true` |  | put the query in the network as a node of its own. |
+| `threshold` | number |  | `0.7` | 0–1 | join two subjects when they are at least this identical, 0 to 1. The cut-off IS the result: raise it and the groups split. |
+| `method` | `"fr"` · `"pcoa"` |  | `"fr"` |  | the layout. `fr` is the Fruchterman-Reingold force simulation; `pcoa` places the nodes on the first two principal coordinates of the distance matrix, which is reproducible and carries a variance share. Values: fr (Force-directed (Fruchterman-Reingold)), pcoa (Principal coordinates). |
+| `model` | `"raw"` · `"N"` · `"TS"` · `"TV"` · `"JC69"` · `"K80"` · `"F81"` · `"K81"` · `"F84"` · `"T92"` · `"TN93"` · `"logdet"` · `"indel"` · `"indelblock"` |  | `"raw"` |  | the nucleotide model the pairwise identities are measured under. |
+| `iterations` | number |  | `50` | 1–1000 | force-layout iteration cap; the run reports whether it settled before it. Only applies when method is fr. |
+| `spacing` | number |  | `1` | 0.1–10 | multiplier on the force layout's optimal distance. Above 1 the nodes spread, which is what makes a clique of near-identical subjects readable instead of one point. Only applies when method is fr. |
+| `seed` | number |  | `1` | ≥ 0 | the layout's starting spiral, so a re-run is reproducible and a different seed is a real re-run. Only applies when method is fr. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `reading` | string |  | one paragraph, written from this run: how many groups at this cut-off, the largest, the unjoined, and how far to trust the layout |
+| `components` | number |  | how many groups the subjects fall into at this cut-off — the reading |
+| `singletons` | number |  | subjects joined to nothing at this cut-off, which is a finding of its own |
+| `edges` | number |  | how many pairs reached the cut-off |
+| `groups` | any |  | each group, by subject name |
+| `report` | any |  | the whole network: nodes with their positions, edges with their identities, the dropped rows, the undefined pairs and the layout provenance |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "build_blast_hit_network",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### calibrate_flow_cytometry_beads
 
 **Calibrate flow cytometry beads**: _Which bead population is each event, and how does each channel map to MEF?_
@@ -706,6 +779,67 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "tube": "<string>",
     "mef": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### call_cgmlst_alleles
+
+**Call cgmlst alleles**: _What is this strain's cgMLST allelic profile by exact DNA match against the given scheme?_
+
+Call a bacterial strain's core-genome MLST allelic profile by exact DNA match against a gene-by-gene scheme, as chewBBACA does in DNA-exact mode (--mode 1). Each of the strain's coding sequences is hashed (SHA-256 of its DNA) and matched to the scheme's known alleles; every locus is classified EXC (one exact match, giving the allele id), NIPHEM (two or more exact matches, a paralog), or not-found (PLNF for CDS input, LNF for a genome). Give the scheme as a FASTA whose record ids are `<locus>_<alleleId>` (chewBBACA's own convention) and the strain as its CDS FASTA. Validated against chewBBACA 3.5.4 on real E. coli K-12 MG1655 scheme and CDSs. New alleles and BLAST-score-ratio classes (INF, ASM, ALM, PLOT, LOTSC, PAMA) are chewBBACA's higher modes and are not called here.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The scheme's record ids follow chewBBACA's `<locus>_<alleleId>` convention, so the locus and allele id are read from the header.
+- The input CDSs are the strain's coding sequences in the same orientation the scheme alleles are stored (DNA-exact matching does not try the reverse complement).
+
+**Does not:**
+- Only exact DNA matches are called. A CDS that is a new allele, truncated, or at a contig tip is reported as not-found, not as INF/ASM/ALM/PLOT, which need chewBBACA's BLAST modes.
+- A locus absent from the scheme is not reported; the profile covers the scheme's loci only.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `scheme` | string | **yes** |  |  | the cgMLST scheme as a FASTA, every record id `<locus>_<alleleId>` (chewBBACA's per-locus files concatenated). |
+| `cds` | string | **yes** |  |  | the strain's coding sequences as a FASTA, 5' to 3'. |
+| `strain` | string |  | `"strain"` |  | a name for the strain, used in the profile. |
+| `input_kind` | `"cds"` · `"genome"` |  | `"cds"` |  | whether the input is predicted CDSs (not-found is PLNF) or a genome assembly (not-found is LNF). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `profile` | any |  | the strain's call per scheme locus: locus, value (allele id for EXC, else the class label), class and the matched allele ids |
+| `counts` | any |  | how many loci fell in each class (EXC, NIPHEM, PLNF, LNF) |
+| `summary` | any |  | loci in the scheme, CDSs given and classified, and the exact-match rate |
+| `reading` | string |  | one line: how many of the scheme's loci were called by exact match, and the paralog count |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "call_cgmlst_alleles",
+  "arguments": {
+    "scheme": "<string>",
+    "cds": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1009,7 +1143,7 @@ Supervised and density gating on a project FCS file: a random forest (R randomFo
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed · long-running</sub>
 
 **Assumes:**
-- The training populations are correct and representative of the events to be labelled; every event is forced into one class.
+- The training populations are correct and representative of the events to be labeled; every event is forced into one class.
 
 **Does not:**
 - flowDensity's ellipse gate, control-file and margin options are not ported; nu-SVMs are not ported.
@@ -1094,7 +1228,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Cluster flow cytometry events**: _Which clusters do the events of this population form, and how large is each?_
 
-Clusters every event of an FCS file's population by k-means (R stats::kmeans: Hartigan-Wong, Lloyd, Forgy, MacQueen), DBSCAN, HDBSCAN or spectral clustering (scikit-learn, nearest-neighbour affinity, cluster_qr), PhenoGraph (Rphenograph's k-nearest-neighbour Jaccard graph, then R igraph cluster_louvain or cluster_leiden), flowPeaks or SamSPECTRAL (Bioconductor, on the plotted pair), a Gaussian mixture (R mclust Mclust: spherical EII/VII, diagonal EEI/VEI/EVI/VVI or ellipsoidal EEE/VEE/EVE/VVE/EEV/VEV/EVV/VVV covariance, or all of them compared, G and model chosen by BIC), or X-shift (VorteX: angular-distance kNN density gradient, roots merged by a density path and a Mahalanobis threshold). On the display scale; returns each cluster's events and channel medians, the per-event labels, and the method's own readouts.
+Clusters every event of an FCS file's population by k-means (R stats::kmeans: Hartigan-Wong, Lloyd, Forgy, MacQueen), DBSCAN, HDBSCAN or spectral clustering (scikit-learn, nearest-neighbor affinity, cluster_qr), PhenoGraph (Rphenograph's k-nearest-neighbor Jaccard graph, then R igraph cluster_louvain or cluster_leiden), flowPeaks or SamSPECTRAL (Bioconductor, on the plotted pair), a Gaussian mixture (R mclust Mclust: spherical EII/VII, diagonal EEI/VEI/EVI/VVI or ellipsoidal EEE/VEE/EVE/VVE/EEV/VEV/EVV/VVV covariance, or all of them compared, G and model chosen by BIC), or X-shift (VorteX: angular-distance kNN density gradient, roots merged by a density path and a Mahalanobis threshold). On the display scale; returns each cluster's events and channel medians, the per-event labels, and the method's own readouts.
 
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed · long-running</sub>
 
@@ -1141,9 +1275,9 @@ Clusters every event of an FCS file's population by k-means (R stats::kmeans: Ha
 | `downsample` | `"none"` · `"spade"` · `"random"` |  | `"none"` |  | downsample before clustering: none, spade (density-dependent) or random; the rest take their nearest clustered event’s label. |
 | `downsample_percent` | number |  | `10` | 0.01–100 | percent of events kept (SPADE: of those left after exclusion). |
 | `downsample_exclude_percent` | number |  | `1` | 0–99 | SPADE exclude_pctile, percent: the sparsest events dropped as noise. |
-| `spade_kernel_mult` | number |  | `5` | ≥ 0 | SPADE kernel_mult: density radius in median nearest-neighbour distances. |
+| `spade_kernel_mult` | number |  | `5` | ≥ 0 | SPADE kernel_mult: density radius in median nearest-neighbor distances. |
 | `spade_apprx_mult` | number |  | `1.5` | ≥ 0 | SPADE apprx_mult: events this close share a density count. |
-| `spade_med_samples` | number |  | `2000` | ≥ 1 | SPADE med_samples: events sampled for the median nearest-neighbour distance. |
+| `spade_med_samples` | number |  | `2000` | ≥ 1 | SPADE med_samples: events sampled for the median nearest-neighbor distance. |
 | `cluster_method` | `"kmeans"` · `"dbscan"` · `"hdbscan"` · `"phenograph"` · `"flowpeaks"` · `"samspectral"` · `"spectral"` · `"mclust"` · `"xshift"` |  | `"phenograph"` |  | the clustering method. |
 | `seed` | number |  | `42` |  | R set.seed (k-means, PhenoGraph, SamSPECTRAL, mclust subset). |
 | `kmeans_centers` | number |  | `8` | ≥ 1 | k-means centers. |
@@ -1151,12 +1285,12 @@ Clusters every event of an FCS file's population by k-means (R stats::kmeans: Ha
 | `kmeans_nstart` | number |  | `1` | ≥ 1 | k-means random starts (nstart). |
 | `kmeans_max_iter` | number |  | `10` | ≥ 1 | k-means iter.max. |
 | `dbscan_eps` | number |  | `0.05` | ≥ 0 | DBSCAN radius on the display scale. |
-| `dbscan_min_samples` | number |  | `5` | ≥ 1 | DBSCAN core neighbours. |
+| `dbscan_min_samples` | number |  | `5` | ≥ 1 | DBSCAN core neighbors. |
 | `hdbscan_min_cluster_size` | number |  | `50` | ≥ 2 | HDBSCAN min_cluster_size. |
 | `hdbscan_min_samples` | number |  |  | ≥ 1 | HDBSCAN min_samples; empty means min_cluster_size. |
 | `hdbscan_method` | `"eom"` · `"leaf"` |  | `"eom"` |  | HDBSCAN cluster_selection_method. |
 | `hdbscan_allow_single` | boolean |  | `false` |  | HDBSCAN allow_single_cluster. |
-| `pheno_k` | number |  | `30` | ≥ 2 | PhenoGraph nearest neighbours. |
+| `pheno_k` | number |  | `30` | ≥ 2 | PhenoGraph nearest neighbors. |
 | `pheno_community` | `"louvain"` · `"leiden"` |  | `"louvain"` |  | PhenoGraph community search. |
 | `pheno_resolution` | number |  | `1` | ≥ 0 | PhenoGraph resolution. |
 | `pheno_iterations` | number |  | `2` |  | Leiden n_iterations; negative iterates until stable. |
@@ -1172,8 +1306,8 @@ Clusters every event of an FCS file's population by k-means (R stats::kmeans: Ha
 | `mclust_max_g` | number |  | `9` | ≥ 1 | mclust most components (G to). |
 | `mclust_model` | `"all"` · `"EII"` · `"VII"` · `"EEI"` · `"VEI"` · `"EVI"` · `"VVI"` · `"EEE"` · `"VEE"` · `"EVE"` · `"VVE"` · `"EEV"` · `"VEV"` · `"EVV"` · `"VVV"` |  | `"VVI"` |  | mclust covariance model (modelNames): EII, VII spherical; EEI, VEI, EVI, VVI diagonal; EEE, VEE, EVE, VVE, EEV, VEV, EVV, VVV ellipsoidal; 'all' compares them by BIC. |
 | `mclust_start` | `"VVV"` · `"EII"` |  | `"VVV"` |  | mclust initial hierarchy: 'VVV' is mclust's default (hcModelName VVV, hcUse SVD), 'EII' the spherical Ward start on the raw channels (hcModelName EII, hcUse VARS). |
-| `xshift_k` | number |  | `30` | ≥ 3 | X-shift K (density neighbours). |
-| `xshift_nsize` | number |  | `0` | ≥ 0 | X-shift neighbours searched for a denser parent; 0 is automatic. |
+| `xshift_k` | number |  | `30` | ≥ 3 | X-shift K (density neighbors). |
+| `xshift_nsize` | number |  | `0` | ≥ 0 | X-shift neighbors searched for a denser parent; 0 is automatic. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1346,6 +1480,68 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "compare_antibodies",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### compile_target_dossier
+
+**Compile target dossier**: _Is this gene worth pursuing as a drug target, and on whose evidence?_
+
+A sourced brief on one human gene as a drug target: disease association (Open Targets, GWAS Catalog), loss-of-function tolerance (gnomAD LOEUF and pLI, ClinGen validity and dosage), expression (GTEx, Human Protein Atlas), structure (RCSB PDB entries and investigated ligands, AlphaFold pLDDT), binders and potency (ChEMBL pChEMBL, BindingDB, and PubChem's vendors for the most potent binder), drugs and FDA labels, interactions and pathways (STRING, Reactome), mouse models (Alliance of Genome Resources), papers deduplicated with retraction status, and every terminated, withdrawn or suspended trial of the target's drugs with ClinicalTrials.gov's stated reason. Each number is the authority's own, with its version; nothing is combined into a score. Says which sections are empty, what was asked and in which identifier, and which source did not answer.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Assumes:**
+- The gene is a human gene HGNC names: its approved symbol, or a previous symbol or alias HGNC resolves to exactly one gene.
+- Each authority's published metric means what that authority says it means; the dossier reports it and does not re-cut it.
+
+**Does not:**
+- Needs the network: every section is a query to a public authority, so the brief is as current as they are and can differ between runs.
+- No composite score: the headline counts the sections that carry evidence.
+- Stopped trials are found through the drugs Open Targets lists for the target (its first 20); a reason is the registry's free text, never classified.
+- PDB entries are matched by exact UniProt accession, and a ligand is counted only where RCSB annotates it as the molecule under investigation; purchasability is PubChem's Chemical Vendors list for the most potent ChEMBL binder, not ZINC; PheWeb and CELLxGENE cell types are not asked.
+- Not a diagnosis: nothing here is about a patient.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `symbol` | string | **yes** |  |  | the gene, as its HGNC symbol (PCSK9), a previous symbol (C1orf112) or an alias. |
+| `detail` | `"brief"` · `"full"` |  | `"brief"` |  | brief: each request is named by authority, query, identifier system and counts, which is enough to re-ask it; full: also the exact URLs each request read. Brief keeps an assistant's answer under the size a client spills to a file. Values: brief (Brief · every request without its URL), full (Full · every request with its URL). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `conclusion` | string |  | how many of the ten sections carry evidence |
+| `nextEvidence` | any |  | what would change the assessment: each empty or one-record section, what was asked for it, and each source that did not answer |
+| `subject` | any |  | the gene as HGNC resolved it: symbol, HGNC id, Ensembl gene id, UniProt accession, and the term asked if it was not the approved symbol |
+| `sections` | any |  | every section: each request with its id system and count, each readout with its authority and version, and each source not asked with why |
+| `retrievedAt` | string |  | the date every authority was asked |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "compile_target_dossier",
+  "arguments": {
+    "symbol": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -2024,7 +2220,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `phases` | any |  | % G1, S and G2/M, their standard errors (Dean–Jett–Fox), each peak (mean, CV, SD, area), the S phase, the G2/G1 ratio |
 | `fit` | any |  | chi-square, reduced chi-square, degrees of freedom, RMSD, fitted bins, parameters, convergence and the warnings |
-| `curves` | any |  | the histogram and every fitted component per bin, with the bin centres |
+| `curves` | any |  | the histogram and every fitted component per bin, with the bin centers |
 
 </details>
 
@@ -2187,12 +2383,12 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Fit flow cytometry trajectory**: _Which developmental paths run through these clusters, and how far along each path is every event?_
 
-Lineages and pseudotime on a project FCS file by Slingshot (slingshot 2.20.0): the clusters are either a clustering run here with the cluster_* knobs (as cluster_flow_cytometry_events runs it) or two or more of the strategy's populations (an event in two is left out); at most max_events events drawn by R's sample(); a minimum spanning tree over the cluster centres (Slingshot's covariance-scaled, Euclidean or Mahalanobis distance, optional outgroup), lineages from the root, and simultaneous principal curves shrunk toward their average. Per lineage: its clusters, events, median and longest pseudotime; per event: pseudotime and weight on every lineage. Values on the display scale, compensated as chosen.
+Lineages and pseudotime on a project FCS file by Slingshot (slingshot 2.20.0): the clusters are either a clustering run here with the cluster_* knobs (as cluster_flow_cytometry_events runs it) or two or more of the strategy's populations (an event in two is left out); at most max_events events drawn by R's sample(); a minimum spanning tree over the cluster centers (Slingshot's covariance-scaled, Euclidean or Mahalanobis distance, optional outgroup), lineages from the root, and simultaneous principal curves shrunk toward their average. Per lineage: its clusters, events, median and longest pseudotime; per event: pseudotime and weight on every lineage. Values on the display scale, compensated as chosen.
 
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed · long-running</sub>
 
 **Assumes:**
-- The clusters are the right states and the continuum runs through them; the tree over their centres is the path the cells take; the root is the true start.
+- The clusters are the right states and the continuum runs through them; the tree over their centers is the path the cells take; the root is the true start.
 
 **Does not:**
 - Slingshot's own clustering-free mode, its `predict` on new cells and a dimensionality reduction before it are not run here; the channels are taken as given.
@@ -2234,9 +2430,9 @@ Lineages and pseudotime on a project FCS file by Slingshot (slingshot 2.20.0): t
 | `downsample` | `"none"` · `"spade"` · `"random"` |  | `"none"` |  | downsample before clustering: none, spade (density-dependent) or random; the rest take their nearest clustered event’s label. |
 | `downsample_percent` | number |  | `10` | 0.01–100 | percent of events kept (SPADE: of those left after exclusion). |
 | `downsample_exclude_percent` | number |  | `1` | 0–99 | SPADE exclude_pctile, percent: the sparsest events dropped as noise. |
-| `spade_kernel_mult` | number |  | `5` | ≥ 0 | SPADE kernel_mult: density radius in median nearest-neighbour distances. |
+| `spade_kernel_mult` | number |  | `5` | ≥ 0 | SPADE kernel_mult: density radius in median nearest-neighbor distances. |
 | `spade_apprx_mult` | number |  | `1.5` | ≥ 0 | SPADE apprx_mult: events this close share a density count. |
-| `spade_med_samples` | number |  | `2000` | ≥ 1 | SPADE med_samples: events sampled for the median nearest-neighbour distance. |
+| `spade_med_samples` | number |  | `2000` | ≥ 1 | SPADE med_samples: events sampled for the median nearest-neighbor distance. |
 | `cluster_method` | `"kmeans"` · `"dbscan"` · `"hdbscan"` · `"phenograph"` · `"flowpeaks"` · `"samspectral"` · `"spectral"` · `"mclust"` · `"xshift"` |  | `"phenograph"` |  | the clustering method. |
 | `seed` | number |  | `42` |  | R set.seed (k-means, PhenoGraph, SamSPECTRAL, mclust subset). |
 | `kmeans_centers` | number |  | `8` | ≥ 1 | k-means centers. |
@@ -2244,12 +2440,12 @@ Lineages and pseudotime on a project FCS file by Slingshot (slingshot 2.20.0): t
 | `kmeans_nstart` | number |  | `1` | ≥ 1 | k-means random starts (nstart). |
 | `kmeans_max_iter` | number |  | `10` | ≥ 1 | k-means iter.max. |
 | `dbscan_eps` | number |  | `0.05` | ≥ 0 | DBSCAN radius on the display scale. |
-| `dbscan_min_samples` | number |  | `5` | ≥ 1 | DBSCAN core neighbours. |
+| `dbscan_min_samples` | number |  | `5` | ≥ 1 | DBSCAN core neighbors. |
 | `hdbscan_min_cluster_size` | number |  | `50` | ≥ 2 | HDBSCAN min_cluster_size. |
 | `hdbscan_min_samples` | number |  |  | ≥ 1 | HDBSCAN min_samples; empty means min_cluster_size. |
 | `hdbscan_method` | `"eom"` · `"leaf"` |  | `"eom"` |  | HDBSCAN cluster_selection_method. |
 | `hdbscan_allow_single` | boolean |  | `false` |  | HDBSCAN allow_single_cluster. |
-| `pheno_k` | number |  | `30` | ≥ 2 | PhenoGraph nearest neighbours. |
+| `pheno_k` | number |  | `30` | ≥ 2 | PhenoGraph nearest neighbors. |
 | `pheno_community` | `"louvain"` · `"leiden"` |  | `"louvain"` |  | PhenoGraph community search. |
 | `pheno_resolution` | number |  | `1` | ≥ 0 | PhenoGraph resolution. |
 | `pheno_iterations` | number |  | `2` |  | Leiden n_iterations; negative iterates until stable. |
@@ -2265,14 +2461,14 @@ Lineages and pseudotime on a project FCS file by Slingshot (slingshot 2.20.0): t
 | `mclust_max_g` | number |  | `9` | ≥ 1 | mclust most components (G to). |
 | `mclust_model` | `"all"` · `"EII"` · `"VII"` · `"EEI"` · `"VEI"` · `"EVI"` · `"VVI"` · `"EEE"` · `"VEE"` · `"EVE"` · `"VVE"` · `"EEV"` · `"VEV"` · `"EVV"` · `"VVV"` |  | `"VVI"` |  | mclust covariance model (modelNames): EII, VII spherical; EEI, VEI, EVI, VVI diagonal; EEE, VEE, EVE, VVE, EEV, VEV, EVV, VVV ellipsoidal; 'all' compares them by BIC. |
 | `mclust_start` | `"VVV"` · `"EII"` |  | `"VVV"` |  | mclust initial hierarchy: 'VVV' is mclust's default (hcModelName VVV, hcUse SVD), 'EII' the spherical Ward start on the raw channels (hcModelName EII, hcUse VARS). |
-| `xshift_k` | number |  | `30` | ≥ 3 | X-shift K (density neighbours). |
-| `xshift_nsize` | number |  | `0` | ≥ 0 | X-shift neighbours searched for a denser parent; 0 is automatic. |
+| `xshift_k` | number |  | `30` | ≥ 3 | X-shift K (density neighbors). |
+| `xshift_nsize` | number |  | `0` | ≥ 0 | X-shift neighbors searched for a denser parent; 0 is automatic. |
 | `trajectory_channels` | string |  | `""` |  | channels Slingshot runs in, comma-separated; empty for the clustered channels (every channel but time for populations). |
 | `max_events` | number |  | `3000` | ≥ 0 | events drawn at most by R's sample() (0 keeps all). |
 | `trajectory_seed` | number |  | `1` |  | R set.seed before the draw. |
 | `start_clus` | string |  | `""` |  | the root cluster ('Cluster 3', or a population's name); empty lets Slingshot choose. |
 | `end_clus` | string |  | `""` |  | comma-separated clusters forced to be lineage ends. |
-| `dist_method` | `"slingshot"` · `"simple"` · `"scaled.full"` · `"scaled.diag"` |  | `"slingshot"` |  | the distance between cluster centres. |
+| `dist_method` | `"slingshot"` · `"simple"` · `"scaled.full"` · `"scaled.diag"` |  | `"slingshot"` |  | the distance between cluster centers. |
 | `omega` | `"off"` · `"auto"` · `"fixed"` |  | `"off"` |  | an outgroup cluster: off, at omega_scale × the median edge, or at omega_value. |
 | `omega_value` | number |  | `1` | ≥ 0 | the fixed outgroup distance. |
 | `omega_scale` | number |  | `1.5` | ≥ 0 | the automatic outgroup multiple of the median edge. |
@@ -2586,20 +2782,22 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ### genotype_pca
 
-**Genotype PCA**: _What population structure do these genotypes show in their principal components?_
+**Genotype PCA**: _What population structure do these genotypes show in their principal components, and how many components stand above noise?_
 
-Principal components of a call set's genotypes, the population-structure picture: biallelic sites above a minor-allele count, LD-pruned by sliding windows, scaled per site (Patterson, standard or centring) and decomposed; every sample's coordinates with its population, and the variance each component explains (scikit-allel pca). Validated on 1000 Genomes phase 3 APOL1, all 2,504 samples.
+Principal components of a call set's genotypes, the population-structure picture: biallelic sites above a minor-allele count, LD-pruned by sliding windows, scaled per site (Patterson, standard or centring) and decomposed; every sample's coordinates with its population, the variance each component explains (scikit-allel pca), and for every component the Tracy–Widom statistic and p-value that it stands above noise, with how many leading components do at the chosen significance level (EIGENSOFT twstats, Patterson, Price & Reich 2006). Validated on 1000 Genomes phase 3 APOL1, all 2,504 samples.
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
 - Biallelic sites above the minor-allele count, LD-pruned, scaled as chosen.
+- Each eigenvalue is tested against the largest eigenvalue of a structureless Wishart matrix with the same remaining spectrum, centred and scaled as Johnstone 2001; the effective number of markers is estimated from the spectrum, as EIGENSOFT does by default, or fixed at samples − 1.
 
 **Does not:**
 - Components are axes of variance, not populations; their sign and order are not meaningful beyond the variance explained.
 - Relatedness and uneven sampling can dominate the leading components.
+- The Tracy–Widom test assumes a random set of unlinked markers (EIGENSOFT README): admixture LD and ancestry-informative markers violate it, so on such data its p-values overstate significance.
 
-**Validated:** against the reference implementation by 1 golden suite.
+**Validated:** against the reference implementation by 2 golden suites.
 
 **Arguments**
 
@@ -2616,6 +2814,9 @@ Principal components of a call set's genotypes, the population-structure picture
 | `nComponents` | number |  | `10` | ≥ 1 | components to report. |
 | `scaler` | `"patterson"` · `"standard"` · `"center"` |  | `"patterson"` |  | per-site scaling before the decomposition: Patterson divides the centred dosage by √(p(1−p)); standard by its standard deviation; center only centres. Values: patterson (Patterson (√(p(1−p)))), standard (Standard deviation), center (Centre only). |
 | `precision` | `"float64"` · `"float16"` |  | `"float64"` |  | float64, or float16: scikit-allel's own path when handed integer genotypes, which rounds the scaled matrix to half precision. Values: float64 (Double precision), float16 (Half precision (as scikit-allel on integer genotypes)). |
+| `twEffectiveN` | `"estimate"` · `"samples"` |  | `"estimate"` |  | the n each Tracy–Widom statistic is centred and scaled with (twstats -n). Estimated from each component's remaining spectrum by default (Patterson, Price & Reich 2006), as both twstats and smartpca do unless told otherwise, so the test is the one smartpca runs by default; EIGENSOFT's README advises samples − 1 when the samples outnumber the markers. Values: estimate (Estimate from the spectrum), samples (Samples − 1). |
+| `twAlpha` | number |  | `0.05` | 0–1 | a component stands above noise when its Tracy–Widom p-value is below this; counting stops at the first leading component that does not. |
+| `twMinEigenvalues` | number |  | `10` | ≥ 1 | a component with fewer than this many eigenvalues from it to the last gets no Tracy–Widom statistic (twstats -m, smartpca's default 10). Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -2627,6 +2828,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `explainedVarianceRatio` | any |  | the share of variance each reported component explains |
 | `explainedVariance` | any |  | the variance each reported component explains, in the data's own units (the eigenvalues) |
 | `sites` | any |  | how many sites qualified, how many pruning kept, and their positions |
+| `tracyWidom` | any |  | the Tracy–Widom test of every eigenvalue (twstats): one row per component (eigenvalue on smartpca's scale, difference, statistic, p-value, effective n; null where twstats prints NA), the n used, whether the samples outnumber the sites, the significance level, how many leading components are significant, the rank, and how many would be under the other choice of n |
 
 </details>
 
@@ -2637,6 +2839,70 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "genotype_pca",
   "arguments": {
     "vcf": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### helm_oligo
+
+**HELM oligo**: _What is this modified oligo, strand by strand, and how do its strands pair?_
+
+Read a DNA/RNA oligo, modified or not, in HELM 2: from a HELM string, from a sequence of nucleotide symbols (A, dT, mU, fC …, 5'-..-3' or 3'-..-5'), or from an siRNA sense and antisense pair under a design (Tuschl 19+2, Dicer 27R/27L). Returns the HELM 2 notation, each strand's natural-analog sequence, nucleotide symbols with modifications in brackets, its complement, reverse complement, antiparallel and inverse strands, every nucleotide's sugar, base and phosphate, the base pairs between strands, FASTA, the 260 nm extinction coefficient, and each strand as an IDT order sequence in IDT's own notation.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Monomers are the HELM2NotationToolkit's offline library; a nucleotide is one of its templates.
+- The extinction coefficient is the toolkit's nearest-neighbour sum over the natural analogs, so a modification counts as its natural base.
+
+**Does not:**
+- A monomer outside the library (an inline SMILES or an id the library lacks, such as N) is not read: the toolkit would check it as SMILES with CDK and mint an ad hoc monomer.
+- Pairing is the toolkit's: the longest complementary run, or monomer-for-monomer for antiparallel strands; no thermodynamics.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `helm` | string |  |  |  | a HELM 2 (or HELM 1) string, e.g. RNA1{R(A)P.R(U)P.R(G)}$$$$V2.0. Give this, or a sequence, or a sense/antisense pair. |
+| `sequence` | string |  |  |  | nucleotide symbols from the templates (A, C, G, T, U, dA … dU, mA … mU, fA … fU), optionally 5'-..-3' or 3'-..-5'. |
+| `sense` | string |  |  |  | siRNA sense strand, in nucleotide symbols. |
+| `antisense` | string |  |  |  | siRNA antisense strand, in nucleotide symbols. |
+| `design` | `"NONE"` · `"TUSCHL_19_PLUS_2"` · `"DICER_27_L"` · `"DICER_27_R"` |  | `"NONE"` |  | siRNA design: the strand lengths it requires and which bases it pairs. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `helm2` | string |  | the oligo in HELM 2 notation |
+| `natural_analog` | string |  | the first strand's natural-analog sequence 5'→3' |
+| `nucleotides` | string |  | the first strand's nucleotide symbols, modifications in brackets |
+| `strands` | any |  | every DNA/RNA strand: sequences, derived strands, nucleotides and what was refused |
+| `pairs` | any |  | every pair of strands: whether the second is exactly the first's reverse complement (antiparallel), the base pairs over the longest complementary run (pairs), and the pairs the notation itself declares (declared), as HELM 2 connections |
+| `idt_order` | any |  | every strand as an IDT order sequence 5'→3' (IDT's base shorthand and catalogue Mod Codes), or the nucleotides IDT's notation cannot name and why |
+| `fasta` | string |  | FASTA of the natural analogs, one record per strand |
+| `extinction` | number or null | mM-1cm-1 | extinction coefficient at 260 nm, summed over every strand |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "helm_oligo",
+  "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -2913,6 +3179,77 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 ```json
 {
   "name": "impute_flow_cytometry_infinity",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### infer_genetic_code
+
+**Infer genetic code**: _What does each of the 64 codons mean in this genome, which of them depart from the standard code, and which published translation table is it nearest?_
+
+Which genetic code does this genome actually use? Reads the code off the sequence itself, the way Codetta reads it: the record is translated in all six frames with stops masked, scanned against a database of profile HMMs on this machine, and every confidently aligned consensus column votes for what the codon underneath it means. Each of the 64 codons gets a posterior over the 20 amino acids and a non-specific model, and is called only when one clears the threshold — otherwise it stays `?`, which is the honest answer for a codon no conserved column ever sat over. Returns the 64-character code, every codon reassigned relative to the standard code, the nearest published NCBI translation table with what is left over, and where each reassigned codon sits on the record. The database is every `.hmm` named (empty takes every `.hmm` in the project or `_files`) plus any Pfam family fetched by accession; what the code can be read off at all is limited by which codons those models cover.
+
+<sub>read-only · runs locally on the engine · long-running</sub>
+
+**Assumes:**
+- Codetta's model: a consensus column of a profile HMM is evidence about the codon aligned under it, and the columns are independent given the code.
+- A codon is called when the best model’s posterior clears `probability_threshold` (0.9999), and left `?` otherwise.
+- No single consensus column may supply more than `max_fraction` (0.01) of one codon’s observations, so one conserved site in one abundant protein cannot decide a codon.
+
+**Does not:**
+- Answers only about codons the given profiles cover: a codon with no confidently aligned column is `?`, which is not evidence that it means what the standard code says.
+- Reads an AMINO ACID per codon, so it cannot tell a sense codon that is also a stop from one that is not — NCBI tables 1 and 11 share a code string and differ only in which codons start a gene.
+- The whole record is scanned in six frames with no gene calling, so a reassignment is a property of the record, not of one gene.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Reads bundled data:** PF00069_Pkinase.hmm
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequence` | string |  |  |  | the DNA to read the code off, plain or as FASTA (several records are scanned together). Empty takes the open record. |
+| `profiles` | string[] |  |  |  | `.hmm` files to scan against, by name, from the project or the `_files` sent with the call; each may hold many models. Empty takes every `.hmm` there. |
+| `pfam` | string |  |  |  | Pfam accessions to fetch from InterPro and add to the database, comma-separated (PF00069,PF00017). |
+| `evalue_threshold` | number |  | `1e-10` | ≥ 0 | a profile hit above this i-Evalue contributes no columns. Codetta’s own default is 1e-10. |
+| `probability_threshold` | number |  | `0.9999` | 0–1 | the posterior a codon must clear to be called rather than left `?`. Lower it and more codons are called, on less evidence. |
+| `max_fraction` | number |  | `0.01` | 0–1 | the largest share of one codon’s observations that may come from a single consensus column. Advanced. |
+| `max_piece` | number |  | `100000` | ≥ 1000 | longest nucleotide piece a record is cut into before translation; the pieces are scanned independently. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `code` | string |  | the inferred code: 64 characters in NCBI `ncbieaa` codon order, `?` where nothing cleared the threshold |
+| `reassignments` | any |  | the codons called somewhere other than the standard code: codon, standard, inferred |
+| `nearestTable` | number |  | the NCBI `transl_table` id the inference is nearest, or 0 when no codon was called |
+| `nearestCaption` | string |  | that table with what is left over, as one sentence: “NCBI table 2 (Vertebrate Mitochondrial), plus AGA → R” |
+| `codons` | any |  | all 64, in codon order: codon, standard, inferred, bestModel, probability, consensusColumns, alignedColumns, reassigned |
+| `sites` | any |  | per reassigned codon, every place it was observed: record index, 0-based start, strand, and the profile whose column stood over it |
+| `recordCode` | any |  | this record's code in the shape every consumer of a genetic code takes (translation, optimisation, mutagenesis, primer design, variant consequence): the 64-character string, the published code uncalled codons are read from, and how much was read off the record |
+| `called` | number |  | how many of the 64 codons were called at all |
+| `observations` | number |  | consensus columns aligned over a codon anywhere in the record |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "infer_genetic_code",
   "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
@@ -3206,6 +3543,9 @@ Mask the parts of a sequence a similarity search should not seed on, using BLAST
 | `window` | number |  | `0` | 0–256 | the scored window's width. 0 takes each masker's own default. |
 | `locut` | number |  | `2.2` | 0–4.322 | SEG's K1, the trigger complexity in bits. Only applies when masker is seg. |
 | `hicut` | number |  | `2.5` | 0–4.322 | SEG's K2, the extension complexity in bits. Only applies when masker is seg. |
+| `hilenmin` | number |  | `0` | 0–256 | the shortest high-complexity stretch SEG will keep between two masked ones; anything shorter merges into its neighbors. seg's own default is 0, which merges nothing. Only applies when masker is seg. Advanced. |
+| `maxtrim` | number |  | `100` | 0–1000 | how much shorter than the triggered window SEG's optimiser may trim a segment while looking for its lowest-entropy core. Only applies when masker is seg. Advanced. |
+| `overlaps` | boolean |  | `false` |  | report every independently triggered segment instead of merging the ones that overlap. Masks the same residues; it changes the interval list, not the sequence. Only applies when masker is seg. Advanced. |
 | `unit_size` | number |  | `0` | 0–16 | WindowMasker's n-mer length. 0 derives it from the length of everything given, the way the tool does. Only applies when masker is windowmasker. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -3638,8 +3978,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `dyes` | any |  | the dyes this run carries, in the archive’s order |
 | `wells` | number |  | wells the archive holds readings for |
 | `points` | number |  | collection points — the cycles, which is what a curve has to be fitted over |
-| `table` | string |  | the amplification curves as a tab-separated cycle × well table, when `curves` was asked for. Wire it into call_cq |
-| `normalization` | string |  | what the table carries: the reporter's raw signal, or Rn against the named passive reference |
+| `table` | string |  | the amplification curves as a tab-separated cycle × well table, when `curves` is on (empty otherwise). Wire it into call_cq |
+| `normalization` | string |  | what the table carries: the reporter's raw signal, or Rn against the named passive reference. Empty when `curves` is off, since there is no table |
 
 </details>
 
@@ -4582,7 +4922,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Test cytometry spatial interactions**: _Which cell types sit next to each other more, or less, often than a random arrangement of the same cells?_
 
-imcRtools' testInteractions on a project single-cell table (imaging mass cytometry, CODEX, MIBI): per image, a k-nearest or radius neighbour graph on the cell centroids, then for every ordered pair of cell types a neighbourhood statistic (classic, histoCAT conditional, patch or interaction share) against permutations of the cell-type labels within the image; p (smaller side), z-score and the interaction or avoidance call.
+imcRtools' testInteractions on a project single-cell table (imaging mass cytometry, CODEX, MIBI): per image, a k-nearest or radius neighbor graph on the cell centroids, then for every ordered pair of cell types a neighborhood statistic (classic, histoCAT conditional, patch or interaction share) against permutations of the cell-type labels within the image; p (smaller side), z-score and the interaction or avoidance call.
 
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed · long-running</sub>
 
@@ -4590,7 +4930,7 @@ imcRtools' testInteractions on a project single-cell table (imaging mass cytomet
 - Cells are exchangeable within an image: the null keeps every position and permutes the labels.
 
 **Does not:**
-- The neighbour graph is exact brute force; BiocNeighbors' tie order in kNN is not reproduced. p-values are not corrected across pairs.
+- The neighbor graph is exact brute force; BiocNeighbors' tie order in kNN is not reproduced. p-values are not corrected across pairs.
 
 **Validated:** against the reference implementation by 1 golden suite.
 
@@ -4604,10 +4944,10 @@ imcRtools' testInteractions on a project single-cell table (imaging mass cytomet
 | `y` | string |  | `""` |  | the centroid Y column; empty to guess it. |
 | `label` | string |  | `""` |  | the cell-type column; empty to guess it. |
 | `graph` | `"knn"` · `"expansion"` |  | `"knn"` |  | k nearest cells, or every cell within a radius. |
-| `neighbours` | number |  | `3` | ≥ 1 | neighbours per cell. |
+| `neighbours` | number |  | `3` | ≥ 1 | neighbors per cell. |
 | `radius` | number |  | `20` | ≥ 0 | the expansion radius, in position units. |
-| `interaction_statistic` | `"classic"` · `"conditional"` · `"patch"` · `"interaction"` |  | `"classic"` |  | the neighbourhood statistic. |
-| `patch_size` | number |  | `3` | ≥ 1 | patch: to-type neighbours a cell needs. |
+| `interaction_statistic` | `"classic"` · `"conditional"` · `"patch"` · `"interaction"` |  | `"classic"` |  | the neighborhood statistic. |
+| `patch_size` | number |  | `3` | ≥ 1 | patch: to-type neighbors a cell needs. |
 | `permutations` | number |  | `1000` | ≥ 1 | label permutations. |
 | `interaction_p` | number |  | `0.01` | ≥ 0 | significance threshold. |
 | `spatial_seed` | number |  | `123` |  | the R seed. |

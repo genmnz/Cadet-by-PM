@@ -6,7 +6,7 @@
 
 ### The bioinformatics & biotech suite, callable by any AI assistant
 
-**<!-- COUNT:START -->346<!-- COUNT:END --> scientific tools · one URL · no key · free**
+**<!-- COUNT:START -->372<!-- COUNT:END --> scientific tools · one URL · no key · free**
 
 **Design** the construct · **Simulate** the bench step · **Analyze** what comes back · **Verify** the result
 
@@ -170,7 +170,7 @@ and allowed values, every output field with its unit, and what the tool assumes 
 
 <!-- TOOLS:START -->
 <details>
-<summary><b>🧬 Cloning & assembly</b> · 37 tools</summary>
+<summary><b>🧬 Cloning & assembly</b> · 39 tools</summary>
 
 _Digests, ligations, Gibson, Golden Gate, Gateway-style recombination, part grammars and assembly planning._ Full reference: [docs/tools/cloning.md](docs/tools/cloning.md).
 
@@ -179,6 +179,8 @@ _Digests, ligations, Gibson, Golden Gate, Gateway-style recombination, part gram
 | **Assemble index oligos** <br><sub>[`assemble_index_oligos`](docs/tools/cloning.md#assemble_index_oligos)</sub> | What oligos does a synthesizer make for these indexes on these adapter arms or primer? |
 | **Assemble multiple inserts** <br><sub>[`assemble_multiple_inserts`](docs/tools/cloning.md#assemble_multiple_inserts)</sub> | Which construct does this backbone, opened at several sites, make with these inserts placed at once? |
 | **Assemble operon** <br><sub>[`assemble_operon`](docs/tools/cloning.md#assemble_operon)</sub> | What does an operon of these CDSs look like with a fresh RBS in front of each, designed against its real upstream context? |
+| **Assemble reads** <br><sub>[`assemble_reads`](docs/tools/cloning.md#assemble_reads)</sub> | What contigs do these reads assemble into, with no reference to map them to? |
+| **Assemble sanger contig** <br><sub>[`assemble_sanger_contig`](docs/tools/cloning.md#assemble_sanger_contig)</sub> | What contig do these forward and reverse Sanger reads of one amplicon make, and where does each read disagree with it? |
 | **Assembly plan simulate** <br><sub>[`assembly_plan_simulate`](docs/tools/cloning.md#assembly_plan_simulate)</sub> | What final construct does a multi-level assembly plan give, each level's products becoming the next level's parts? |
 | **Build assembly report** <br><sub>[`build_assembly_report`](docs/tools/cloning.md#build_assembly_report)</sub> | What does DnaCauldron's assembly report say about this assembly result? |
 | **Check Golden Gate parts** <br><sub>[`check_golden_gate_parts`](docs/tools/cloning.md#check_golden_gate_parts)</sub> | Which of each part's Type-IIS sites are the flanking sites the assembly needs and which are internal sites that will mis-cut it? |
@@ -217,7 +219,7 @@ _Digests, ligations, Gibson, Golden Gate, Gateway-style recombination, part gram
 </details>
 
 <details>
-<summary><b>🔥 PCR, primers & thermocycling</b> · 15 tools</summary>
+<summary><b>🔥 PCR, primers & thermocycling</b> · 16 tools</summary>
 
 _Primer design for every kind of PCR, melting temperatures and reaction simulation._ Full reference: [docs/tools/amplify.md](docs/tools/amplify.md).
 
@@ -234,6 +236,7 @@ _Primer design for every kind of PCR, melting temperatures and reaction simulati
 | **Fusion PCR** <br><sub>[`fusion_pcr`](docs/tools/amplify.md#fusion_pcr)</sub> | What single product does overlap-extension PCR give from fragments that share terminal homology? |
 | **Multiplex PCR** <br><sub>[`multiplex_pcr`](docs/tools/amplify.md#multiplex_pcr)</sub> | What does a primer pool do on these templates: products, off-target binding, template-distinguishing pairs, and the dimer matrix? |
 | **PCR amplify** <br><sub>[`pcr_amplify`](docs/tools/amplify.md#pcr_amplify)</sub> | What product does this primer pair amplify from the template? |
+| **Plan buffer** <br><sub>[`plan_buffer`](docs/tools/amplify.md#plan_buffer)</sub> | How do I make this buffer, and what pH will it read at the temperature I use it at? |
 | **Plan master mix** <br><sub>[`plan_master_mix`](docs/tools/amplify.md#plan_master_mix)</sub> | How much of each reagent goes into a master mix for this many reactions? |
 | **Plan serial dilution** <br><sub>[`plan_serial_dilution`](docs/tools/amplify.md#plan_serial_dilution)</sub> | How do I make a dilution series from this stock? |
 | **Primer check** <br><sub>[`primer_check`](docs/tools/amplify.md#primer_check)</sub> | Where does a primer anneal on this molecule, and how well does each site match? |
@@ -242,7 +245,7 @@ _Primer design for every kind of PCR, melting temperatures and reaction simulati
 </details>
 
 <details>
-<summary><b>✂️ CRISPR & genome editing</b> · 20 tools</summary>
+<summary><b>✂️ CRISPR & genome editing</b> · 21 tools</summary>
 
 _Guide design and scoring, off-targets, screens, and editing outcomes measured from traces._ Full reference: [docs/tools/crispr.md](docs/tools/crispr.md).
 
@@ -263,6 +266,7 @@ _Guide design and scoring, off-targets, screens, and editing outcomes measured f
 | **Quantify base editing** <br><sub>[`quantify_base_editing`](docs/tools/crispr.md#quantify_base_editing)</sub> | What fraction of each base in the guide window was edited, from one trace (EditR)? |
 | **Screen contamination** <br><sub>[`screen_contamination`](docs/tools/crispr.md#screen_contamination)</sub> | Does this sequence carry vector, adapter, linker or primer contamination from UniVec, and how strong is each match? |
 | **Screen guides** <br><sub>[`screen_guides`](docs/tools/crispr.md#screen_guides)</sub> | Which guide spacers fail the pre-acceptance screens: GC, self-complementary hairpins, and hairpins against the sgRNA backbone? |
+| **Screen literature** <br><sub>[`screen_literature`](docs/tools/crispr.md#screen_literature)</sub> | What did this search find, how many were duplicates, which records do the stated rules remove and why, and what is left for a reviewer to screen? |
 | **Screen molecule library** <br><sub>[`screen_molecule_library`](docs/tools/crispr.md#screen_molecule_library)</sub> | How does each structure of this library fare against these rules and alerts? |
 | **Screen oligo structure** <br><sub>[`screen_oligo_structure`](docs/tools/crispr.md#screen_oligo_structure)</sub> | Which oligos in a set form hairpins, self-dimers or cross-dimers, at any position and at the 3' end? |
 | **Search off targets** <br><sub>[`search_off_targets`](docs/tools/crispr.md#search_off_targets)</sub> | Which sites in this sequence could a guide also cut, and how specific is the guide within it? |
@@ -272,13 +276,15 @@ _Guide design and scoring, off-targets, screens, and editing outcomes measured f
 </details>
 
 <details>
-<summary><b>📈 Sanger, sequencing & verification</b> · 18 tools</summary>
+<summary><b>📈 Sanger, sequencing & verification</b> · 21 tools</summary>
 
 _Trace reading, base calling, construct verification, read QC and alignment to a reference._ Full reference: [docs/tools/sequencing.md](docs/tools/sequencing.md).
 
 | Tool | What it answers |
 |---|---|
 | **Adopt trace calls** <br><sub>[`adopt_trace_calls`](docs/tools/sequencing.md#adopt_trace_calls)</sub> | Replace the open read's calls with TraceTuner's. |
+| **Analyze splice junctions** <br><sub>[`analyze_splice_junctions`](docs/tools/sequencing.md#analyze_splice_junctions)</sub> | Which introns do these RNA reads splice out, how often, on which strand, are they annotated, which ones compete for a splice site, which alternative-splicing events does the annotation hold, for full-length reads, whi… |
+| **Call base modifications** <br><sub>[`call_base_modifications`](docs/tools/sequencing.md#call_base_modifications)</sub> | How modified is each CpG (or other context) in this region, on each strand and haplotype, according to these reads' MM/ML calls? |
 | **Call bases from trace** <br><sub>[`call_bases_from_trace`](docs/tools/sequencing.md#call_bases_from_trace)</sub> | What bases does the signal call, independent of the instrument's calls? |
 | **Call mixed bases from trace** <br><sub>[`call_mixed_bases_from_trace`](docs/tools/sequencing.md#call_mixed_bases_from_trace)</sub> | Where does a second allele sit under the primary call? |
 | **Compare reads to reference** <br><sub>[`compare_reads_to_reference`](docs/tools/sequencing.md#compare_reads_to_reference)</sub> | Where do this set of reads, aligned in one frame, differ from the reference, and what does each change do to the protein? |
@@ -287,6 +293,7 @@ _Trace reading, base calling, construct verification, read QC and alignment to a
 | **Draw trace** <br><sub>[`draw_trace`](docs/tools/sequencing.md#draw_trace)</sub> | Draw this window of the read as a figure. |
 | **FASTQ QC** <br><sub>[`fastq_qc`](docs/tools/sequencing.md#fastq_qc)</sub> | Is this FASTQ run fit to use, module by module, the way a FastQC report would grade it? |
 | **Map reads** <br><sub>[`map_reads`](docs/tools/sequencing.md#map_reads)</sub> | Where on the reference does each read or contig align, with what MAPQ, as SAM? |
+| **Profile ribosome footprints** <br><sub>[`profile_ribosome_footprints`](docs/tools/sequencing.md#profile_ribosome_footprints)</sub> | Where in these footprints is the ribosome's P site, are they 3-nt periodic, and which ORFs on this transcript are translated? |
 | **Read sequencing QC** <br><sub>[`read_sequencing_qc`](docs/tools/sequencing.md#read_sequencing_qc)</sub> | Is a disappointing read the clone's fault or the run's, from the provider's coverage table or summary? |
 | **Read structure consensus** <br><sub>[`read_structure_consensus`](docs/tools/sequencing.md#read_structure_consensus)</sub> | Which base pairs does a Stockholm alignment's consensus structure state, and how many aligned rows actually form each one? |
 | **Recompute trace quality** <br><sub>[`recompute_trace_quality`](docs/tools/sequencing.md#recompute_trace_quality)</sub> | What Phred quality does each of this trace's calls earn, measured from its peaks? |
@@ -323,7 +330,7 @@ _Amplification and melt curves, RDML runs, droplet gating, uncertainty and relat
 </details>
 
 <details>
-<summary><b>🎛️ Design & expression</b> · 42 tools</summary>
+<summary><b>🎛️ Design & expression</b> · 49 tools</summary>
 
 _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and annotation._ Full reference: [docs/tools/design.md](docs/tools/design.md).
 
@@ -347,6 +354,7 @@ _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and ann
 | **Codon table fetch** <br><sub>[`codon_table_fetch`](docs/tools/design.md#codon_table_fetch)</sub> | What is this organism's codon usage, counted from its annotated CDS or as a published table? |
 | **Codon usage analysis** <br><sub>[`codon_usage_analysis`](docs/tools/design.md#codon_usage_analysis)</sub> | How does this CDS's codon usage compare with an organism's: CAI, GC, rare codons, and the two reference-free bias measures? |
 | **Codon usage distance** <br><sub>[`codon_usage_distance`](docs/tools/design.md#codon_usage_distance)</sub> | How far is this region's codon usage from the record's other genes (CUFS)? |
+| **Compute strand equilibrium** <br><sub>[`compute_strand_equilibrium`](docs/tools/design.md#compute_strand_equilibrium)</sub> | At this temperature and these concentrations, how much of each strand is paired with the other, with itself, or free? |
 | **Debarcode mass cytometry** <br><sub>[`debarcode_mass_cytometry`](docs/tools/design.md#debarcode_mass_cytometry)</sub> | Which barcoded sample does each event of a pooled mass cytometry acquisition belong to? |
 | **Design barcodes** <br><sub>[`design_barcodes`](docs/tools/design.md#design_barcodes)</sub> | Which index set of this size has a guaranteed minimum distance, and what does it actually correct? |
 | **Design codon tiling primers** <br><sub>[`design_codon_tiling_primers`](docs/tools/design.md#design_codon_tiling_primers)</sub> | Which primers tile this CDS, one degenerate codon per position, inside a Tm window? |
@@ -358,24 +366,30 @@ _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and ann
 | **Design knockout package** <br><sub>[`design_knockout_package`](docs/tools/design.md#design_knockout_package)</sub> | What does a complete knockout or knock-in build need: guides, an off-target census, a repair template with arms, screening primers outside the arms, the protocol, and what to buy? |
 | **Design MERFISH probes** <br><sub>[`design_merfish_probes`](docs/tools/design.md#design_merfish_probes)</sub> | Which encoding probes make this transcript readable in a MERFISH experiment under this codeword, and how specific is each? |
 | **Design oligo plate order** <br><sub>[`design_oligo_plate_order`](docs/tools/design.md#design_oligo_plate_order)</sub> | In which wells, in the supplier's own fill order, does an oligo set go on a plate order? |
+| **Design origami rectangle** <br><sub>[`design_origami_rectangle`](docs/tools/design.md#design_origami_rectangle)</sub> | What is the scaffold and staple routing of a rectangle of this many helices and 16-base columns? |
+| **Design origami staples** <br><sub>[`design_origami_staples`](docs/tools/design.md#design_origami_staples)</sub> | Which staple sequences does this scaffold give this origami design, and where does each one pair on the scaffold? |
+| **Design origami wireframe** <br><sub>[`design_origami_wireframe`](docs/tools/design.md#design_origami_wireframe)</sub> | What scaffolded DNA origami folds this 2D mesh, with every edge a DX tile of this many base pairs? |
 | **Design padlock probes** <br><sub>[`design_padlock_probes`](docs/tools/design.md#design_padlock_probes)</sub> | Which padlock probes target this transcript for in-situ sequencing, and which junctions could be ligated on another transcript? |
 | **Design RBS** <br><sub>[`design_rbs`](docs/tools/design.md#design_rbs)</sub> | Which 5'UTR puts a CDS's translation initiation at a target strength? |
 | **Design xenium probes** <br><sub>[`design_xenium_probes`](docs/tools/design.md#design_xenium_probes)</sub> | Which 40 nt targets of this transcript meet 10x's Xenium custom-panel rules, and which would another transcript also bind? |
 | **Discover annotation contradictions** <br><sub>[`discover_annotation_contradictions`](docs/tools/design.md#discover_annotation_contradictions)</sub> | Which signal peptides or transmembrane segments in reviewed human UniProt does a sequence predictor contradict? |
 | **Discover codon outliers** <br><sub>[`discover_codon_outliers`](docs/tools/design.md#discover_codon_outliers)</sub> | Which genes of a genome use synonymous codons in a way the genome's own average does not explain? |
+| **Enumerate strand displacement** <br><sub>[`enumerate_strand_displacement`](docs/tools/design.md#enumerate_strand_displacement)</sub> | Which complexes and reactions can this strand-displacement system reach, how fast, and what does it condense to between resting states? |
 | **Estimate effect size** <br><sub>[`estimate_effect_size`](docs/tools/design.md#estimate_effect_size)</sub> | How large is the effect in pilot data, standardized, with a confidence interval, ready to size the full experiment? |
 | **Export barcodes** <br><sub>[`export_barcodes`](docs/tools/design.md#export_barcodes)</sub> | What does this index set look like as an order sheet, a FASTA, a SampleSheet, or the actual oligos? |
 | **Optimize sequence** <br><sub>[`optimize_sequence`](docs/tools/design.md#optimize_sequence)</sub> | What sequence satisfies these constraints and scores best on these objectives? |
 | **Rank next tests** <br><sub>[`rank_next_tests`](docs/tools/design.md#rank_next_tests)</sub> | Which candidate experiment would teach the most about the hypothesis it is registered against, and how much of it is worth running? |
 | **Rank tradeoffs** <br><sub>[`rank_tradeoffs`](docs/tools/design.md#rank_tradeoffs)</sub> | Which candidates in a table does no other candidate beat on every objective at once, how deep does each of the rest sit, and which candidate beats it? |
 | **Score RBS** <br><sub>[`score_rbs`](docs/tools/design.md#score_rbs)</sub> | How strong is the ribosome-binding site already in front of this start codon, and what sets that strength? |
+| **Simulate origami oxDNA** <br><sub>[`simulate_origami_oxdna`](docs/tools/design.md#simulate_origami_oxdna)</sub> | Where does this structure go under oxDNA's coarse-grained model, and how does its energy change on the way? |
 | **Simulate rnaseq power** <br><sub>[`simulate_rnaseq_power`](docs/tools/design.md#simulate_rnaseq_power)</sub> | For a two-group RNA-seq experiment analyzed with edgeR, what power and false discovery rate does each number of replicates actually achieve, for genes at each expression level, and how would more sequencing depth chan… |
 | **Tree taxon annotations** <br><sub>[`tree_taxon_annotations`](docs/tools/design.md#tree_taxon_annotations)</sub> | What does this NeXML file say about each of its taxa? |
+| **Validate twist MGF pool** <br><sub>[`validate_twist_mgf_pool`](docs/tools/design.md#validate_twist_mgf_pool)</sub> | Does this MGF pool and its flanks meet Twist's orderable design constraints, and if not, which fragment or flank breaks which rule? |
 
 </details>
 
 <details>
-<summary><b>🌳 Alignment & phylogenetics</b> · 20 tools</summary>
+<summary><b>🌳 Alignment & phylogenetics</b> · 22 tools</summary>
 
 _Pairwise and multiple alignment, dot plots, model selection, trees and tree comparison._ Full reference: [docs/tools/phylo.md](docs/tools/phylo.md).
 
@@ -384,10 +398,12 @@ _Pairwise and multiple alignment, dot plots, model selection, trees and tree com
 | **Align pair** <br><sub>[`align_pair`](docs/tools/phylo.md#align_pair)</sub> | How do these two sequences line up on their own, end to end or over their best-matching stretch? |
 | **Align read** <br><sub>[`align_read`](docs/tools/phylo.md#align_read)</sub> | How does one sequencing read align to the reference, as two gapped rows? |
 | **Align sequences** <br><sub>[`align_sequences`](docs/tools/phylo.md#align_sequences)</sub> | How do these sequences line up column by column, by partial-order alignment (a pile of reads over one locus) or progressive alignment (a family of homologous genes)? |
+| **Align structures** <br><sub>[`align_structures`](docs/tools/phylo.md#align_structures)</sub> | Do these two protein chains share a fold, how much of it, and which residues correspond? |
 | **Alignment agreement** <br><sub>[`alignment_agreement`](docs/tools/phylo.md#alignment_agreement)</sub> | How well do the reads in this window agree with the reference beneath them? |
-| **Alignment PCA** <br><sub>[`alignment_pca`](docs/tools/phylo.md#alignment_pca)</sub> | How do the rows of this alignment group, on the principal axes of their pairwise similarity? |
+| **Alignment PCA** <br><sub>[`alignment_pca`](docs/tools/phylo.md#alignment_pca)</sub> | How do the rows of this alignment group, on the principal axes of their pairwise similarity or on a PaSiMap embedding of their pairwise alignment scores? |
 | **Alignment redundancy** <br><sub>[`alignment_redundancy`](docs/tools/phylo.md#alignment_redundancy)</sub> | Which rows of this alignment are near-copies of a longer row, at what identity? |
 | **Alignment window** <br><sub>[`alignment_window`](docs/tools/phylo.md#alignment_window)</sub> | Which reads, what depth and what pairing does this window of the BAM or SAM hold? |
+| **Build BLAST hit tree** <br><sub>[`build_blast_hit_tree`](docs/tools/phylo.md#build_blast_hit_tree)</sub> | How do this search's hits relate to each other and to the query? |
 | **Build tree** <br><sub>[`build_tree`](docs/tools/phylo.md#build_tree)</sub> | What phylogeny do these aligned sequences support, under a distance, parsimony, maximum-likelihood or Bayesian method, with branch support? |
 | **Compare trees** <br><sub>[`compare_trees`](docs/tools/phylo.md#compare_trees)</sub> | How far apart are these trees over the same taxa, and what topology do they share? |
 | **Discover gene tree discordance** <br><sub>[`discover_gene_tree_discordance`](docs/tools/phylo.md#discover_gene_tree_discordance)</sub> | Which genes' own alignments reject the species tree (Shimodaira-Hasegawa test against its nearest-neighbour rearrangements)? |
@@ -405,7 +421,7 @@ _Pairwise and multiple alignment, dot plots, model selection, trees and tree com
 </details>
 
 <details>
-<summary><b>🧫 Genomics, variants & copy number</b> · 23 tools</summary>
+<summary><b>🧫 Genomics, variants & copy number</b> · 24 tools</summary>
 
 _Variant calls, copy-number segmentation, LOH and mosaicism, genome regions._ Full reference: [docs/tools/variants.md](docs/tools/variants.md).
 
@@ -428,6 +444,7 @@ _Variant calls, copy-number segmentation, LOH and mosaicism, genome regions._ Fu
 | **Export flow cytometry population** <br><sub>[`export_flow_cytometry_population`](docs/tools/variants.md#export_flow_cytometry_population)</sub> | Give me this population's events as a file another tool can open. |
 | **Lookup variant** <br><sub>[`lookup_variant`](docs/tools/variants.md#lookup_variant)</sub> | What does the authority named return for this variant? |
 | **Population ancestry** <br><sub>[`population_ancestry`](docs/tools/variants.md#population_ancestry)</sub> | What mixture of K ancestral populations does each sample look like, and which K does cross-entropy prefer? |
+| **Population diversity** <br><sub>[`population_diversity`](docs/tools/variants.md#population_diversity)</sub> | How diverse is each population along this region, does its site-frequency spectrum depart from neutral equilibrium (Tajima's D), and how divergent are the populations from each other? |
 | **Population Fst** <br><sub>[`population_fst`](docs/tools/variants.md#population_fst)</sub> | How differentiated are these populations, per site and averaged, with a jackknife standard error? |
 | **Population site stats** <br><sub>[`population_site_stats`](docs/tools/variants.md#population_site_stats)</sub> | What are this call set's per-site and per-sample genotype statistics, including heterozygosity, F and the exact Hardy-Weinberg test? |
 | **Read variant calls** <br><sub>[`read_variant_calls`](docs/tools/variants.md#read_variant_calls)</sub> | Which records of this VCF or BCF match this query? |
@@ -468,7 +485,7 @@ _Domains and motifs, residue sites, protein properties and peptide evidence._ Fu
 | **RPS BLAST CDD** <br><sub>[`rps_blast_cdd`](docs/tools/protein.md#rps_blast_cdd)</sub> | Which conserved domains does NCBI's CD-Search find in this protein? |
 | **RPS BLAST SMART** <br><sub>[`rps_blast_smart`](docs/tools/protein.md#rps_blast_smart)</sub> | Which SMART domain models does this protein hit? |
 | **RPSTBLASTN SMART** <br><sub>[`rpstblastn_smart`](docs/tools/protein.md#rpstblastn_smart)</sub> | Which SMART domains does this DNA encode in any of its six frames? |
-| **Scan motif sites** <br><sub>[`scan_motif_sites`](docs/tools/protein.md#scan_motif_sites)</sub> | Where does a transcription-factor matrix match this sequence, on either strand, at a threshold set as a fraction of that matrix's own score range? |
+| **Scan motif sites** <br><sub>[`scan_motif_sites`](docs/tools/protein.md#scan_motif_sites)</sub> | Where does a transcription-factor matrix match this sequence, on either strand, and how likely is each match by chance? |
 | **Scan protein domains** <br><sub>[`scan_protein_domains`](docs/tools/protein.md#scan_protein_domains)</sub> | Which domains and families does InterProScan find in this protein? |
 
 </details>
@@ -500,7 +517,7 @@ _Molecules, conformers, scaffolds, reactions, chemical space and library screeni
 </details>
 
 <details>
-<summary><b>🔬 Expression & hypothesis testing</b> · 14 tools</summary>
+<summary><b>🔬 Expression & hypothesis testing</b> · 15 tools</summary>
 
 _Differential expression, gene-set enrichment and falsification-tested discovery programmes._ Full reference: [docs/tools/discovery.md](docs/tools/discovery.md).
 
@@ -519,12 +536,13 @@ _Differential expression, gene-set enrichment and falsification-tested discovery
 | **Gene set overrepresentation** <br><sub>[`gene_set_overrepresentation`](docs/tools/discovery.md#gene_set_overrepresentation)</sub> | Over-representation analysis (ORA): which gene sets hold more of a gene list than chance, by the one-sided hypergeometric test against a background, as clusterProfiler's enricher() runs it (enrichit 0.2.6). |
 | **Resolve gene sets** <br><sub>[`resolve_gene_sets`](docs/tools/discovery.md#resolve_gene_sets)</sub> | Which gene sets do GO or Reactome define for this organism right now? |
 | **Run discovery programme** <br><sub>[`run_discovery_programme`](docs/tools/discovery.md#run_discovery_programme)</sub> | Which pre-registered hypotheses does a program of falsification tests support, with the false discovery rate controlled across all of them? |
+| **Test differential splicing** <br><sub>[`test_differential_splicing`](docs/tools/discovery.md#test_differential_splicing)</sub> | Which intron clusters are spliced differently between these two groups of samples, how strongly, and which introns gain or lose usage? |
 | **Validate gene trait** <br><sub>[`validate_gene_trait`](docs/tools/discovery.md#validate_gene_trait)</sub> | Does public expression and GWAS evidence support a hypothesis that a gene is involved in a trait, by sequential falsification? |
 
 </details>
 
 <details>
-<summary><b>🗄️ Public databases & records</b> · 21 tools</summary>
+<summary><b>🗄️ Public databases & records</b> · 23 tools</summary>
 
 _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool._ Full reference: [docs/tools/data.md](docs/tools/data.md).
 
@@ -533,6 +551,7 @@ _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the rec
 | **Apply feature file** <br><sub>[`apply_feature_file`](docs/tools/data.md#apply_feature_file)</sub> | Which features from this GTF land on the record, and which do not fit? |
 | **Cancel research run** <br><sub>[`cancel_research_run`](docs/tools/data.md#cancel_research_run)</sub> | Which pending hypotheses of a research run should never run? |
 | **Confirm literature hit** <br><sub>[`confirm_literature_hit`](docs/tools/data.md#confirm_literature_hit)</sub> | Has a paper someone read already reported this supported hypothesis? |
+| **Extract paper facts** <br><sub>[`extract_paper_facts`](docs/tools/data.md#extract_paper_facts)</sub> | Which entities, accessions and reported values does this paper carry, verbatim? |
 | **Fetch article** <br><sub>[`fetch_article`](docs/tools/data.md#fetch_article)</sub> | Give me this paper's open-access full text. |
 | **Fetch ClinVar VCF** <br><sub>[`fetch_clinvar_vcf`](docs/tools/data.md#fetch_clinvar_vcf)</sub> | Which ClinVar records does this release VCF hold in this region? |
 | **Fetch record** <br><sub>[`fetch_record`](docs/tools/data.md#fetch_record)</sub> | Give me this accession's record from the archive named. |
@@ -550,12 +569,13 @@ _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the rec
 | **Research run status** <br><sub>[`research_run_status`](docs/tools/data.md#research_run_status)</sub> | What state is a research run in, and what would resuming it do? |
 | **Resume research run** <br><sub>[`resume_research_run`](docs/tools/data.md#resume_research_run)</sub> | What verdicts does a research run reach once its failed, deferred and never-attempted hypotheses have run? |
 | **Search literature** <br><sub>[`search_literature`](docs/tools/data.md#search_literature)</sub> | What does the authority named return for this literature search? |
+| **Search literature works** <br><sub>[`search_literature_works`](docs/tools/data.md#search_literature_works)</sub> | Which distinct papers do these literature providers return for this query? |
 | **Search records** <br><sub>[`search_records`](docs/tools/data.md#search_records)</sub> | Which archive records match this text? |
 
 </details>
 
 <details>
-<summary><b>📊 Sequence analysis</b> · 67 tools</summary>
+<summary><b>📊 Sequence analysis</b> · 72 tools</summary>
 
 _Everything else a bench scientist asks of a sequence._ Full reference: [docs/tools/analyze.md](docs/tools/analyze.md).
 
@@ -568,7 +588,9 @@ _Everything else a bench scientist asks of a sequence._ Full reference: [docs/to
 | **Batch flow cytometry** <br><sub>[`batch_flow_cytometry`](docs/tools/analyze.md#batch_flow_cytometry)</sub> | How does each population change across samples, and between groups of samples? |
 | **BLAST project sequences** <br><sub>[`blast_project_sequences`](docs/tools/analyze.md#blast_project_sequences)</sub> | Which of this project's own records carry this span, with what E-values? |
 | **BLAST search** <br><sub>[`blast_search`](docs/tools/analyze.md#blast_search)</sub> | Which public sequences resemble this one, with what E-values? |
+| **Build BLAST hit network** <br><sub>[`build_blast_hit_network`](docs/tools/analyze.md#build_blast_hit_network)</sub> | At this identity cut-off, how many groups do these hits fall into? |
 | **Calibrate flow cytometry beads** <br><sub>[`calibrate_flow_cytometry_beads`](docs/tools/analyze.md#calibrate_flow_cytometry_beads)</sub> | Which bead population is each event, and how does each channel map to MEF? |
+| **Call cgmlst alleles** <br><sub>[`call_cgmlst_alleles`](docs/tools/analyze.md#call_cgmlst_alleles)</sub> | What is this strain's cgMLST allelic profile by exact DNA match against the given scheme? |
 | **Check assay decay** <br><sub>[`check_assay_decay`](docs/tools/analyze.md#check_assay_decay)</sub> | How often do a published assay's oligos mismatch the genomes circulating now, and where in each oligo do the mismatches sit? |
 | **Check flow cytometry quality** <br><sub>[`check_flow_cytometry_quality`](docs/tools/analyze.md#check_flow_cytometry_quality)</sub> | Which stretches of this acquisition were unstable, and which events should be removed? |
 | **Check primer specificity** <br><sub>[`check_primer_specificity`](docs/tools/analyze.md#check_primer_specificity)</sub> | Do these primer pairs make products off their template, and which pair ranks best by it? |
@@ -577,6 +599,7 @@ _Everything else a bench scientist asks of a sequence._ Full reference: [docs/to
 | **Cluster flow cytometry events** <br><sub>[`cluster_flow_cytometry_events`](docs/tools/analyze.md#cluster_flow_cytometry_events)</sub> | Which clusters do the events of this population form, and how large is each? |
 | **Cluster flow cytometry FlowSOM** <br><sub>[`cluster_flow_cytometry_flowsom`](docs/tools/analyze.md#cluster_flow_cytometry_flowsom)</sub> | Which cell populations does FlowSOM find in this file, and how large is each? |
 | **Compare antibodies** <br><sub>[`compare_antibodies`](docs/tools/analyze.md#compare_antibodies)</sub> | How do these antibodies' heavy (or light) variable domains differ position by position, and how do their lengths, pI, charge, hydropathy, extinction and CDR charge compare? |
+| **Compile target dossier** <br><sub>[`compile_target_dossier`](docs/tools/analyze.md#compile_target_dossier)</sub> | Is this gene worth pursuing as a drug target, and on whose evidence? |
 | **Correct flow cytometry batches cyCombine** <br><sub>[`correct_flow_cytometry_batches_cycombine`](docs/tools/analyze.md#correct_flow_cytometry_batches_cycombine)</sub> | Where must each cell move so that the batches agree within every group of similar cells, without a control sample? |
 | **Enzyme cut counts** <br><sub>[`enzyme_cut_counts`](docs/tools/analyze.md#enzyme_cut_counts)</sub> | How many times does each enzyme cut this molecule? |
 | **Estimate cytof spillover** <br><sub>[`estimate_cytof_spillover`](docs/tools/analyze.md#estimate_cytof_spillover)</sub> | How much does each metal channel of this mass cytometry panel spill into the others? |
@@ -595,11 +618,13 @@ _Everything else a bench scientist asks of a sequence._ Full reference: [docs/to
 | **Fold RNA** <br><sub>[`fold_rna`](docs/tools/analyze.md#fold_rna)</sub> | What is the minimum-free-energy secondary structure of this sequence, and its free energy? |
 | **Fragment ions** <br><sub>[`fragment_ions`](docs/tools/analyze.md#fragment_ions)</sub> | Which theoretical fragment ions does this peptide give, at each charge? |
 | **GC content** <br><sub>[`gc_content`](docs/tools/analyze.md#gc_content)</sub> | What is this sequence's GC fraction, overall or along a sliding window? |
-| **Genotype PCA** <br><sub>[`genotype_pca`](docs/tools/analyze.md#genotype_pca)</sub> | What population structure do these genotypes show in their principal components? |
+| **Genotype PCA** <br><sub>[`genotype_pca`](docs/tools/analyze.md#genotype_pca)</sub> | What population structure do these genotypes show in their principal components, and how many components stand above noise? |
+| **HELM oligo** <br><sub>[`helm_oligo`](docs/tools/analyze.md#helm_oligo)</sub> | What is this modified oligo, strand by strand, and how do its strands pair? |
 | **HMM build** <br><sub>[`hmm_build`](docs/tools/analyze.md#hmm_build)</sub> | What profile HMM does hmmbuild make of this alignment, and with what E-value statistics? |
 | **HMM search** <br><sub>[`hmm_search`](docs/tools/analyze.md#hmm_search)</sub> | How well does each sequence score against this profile HMM, where does the model match, and does it clear the family’s own gathering cutoff? |
 | **Hmmscan** <br><sub>[`hmmscan`](docs/tools/analyze.md#hmmscan)</sub> | Which of these profile HMMs does the protein carry, in which domains, with what E-values? |
 | **Impute flow cytometry infinity** <br><sub>[`impute_flow_cytometry_infinity`](docs/tools/analyze.md#impute_flow_cytometry_infinity)</sub> | What would every Infinity marker of the screen read on each cell, from the backbone alone? |
+| **Infer genetic code** <br><sub>[`infer_genetic_code`](docs/tools/analyze.md#infer_genetic_code)</sub> | What does each of the 64 codons mean in this genome, which of them depart from the standard code, and which published translation table is it nearest? |
 | **Isotope envelope** <br><sub>[`isotope_envelope`](docs/tools/analyze.md#isotope_envelope)</sub> | What coarse isotope pattern does this peptide or formula show: the heights and masses of M, M+1, M+2 and beyond? |
 | **Isotopic composition** <br><sub>[`isotopic_composition`](docs/tools/analyze.md#isotopic_composition)</sub> | Which isotopic composition is this peptide most likely to carry, and how abundant is it? |
 | **Linkage disequilibrium** <br><sub>[`linkage_disequilibrium`](docs/tools/analyze.md#linkage_disequilibrium)</sub> | How much linkage disequilibrium is there between each pair of biallelic sites, and which sites survive pruning? |
@@ -632,7 +657,7 @@ _Everything else a bench scientist asks of a sequence._ Full reference: [docs/to
 </details>
 
 <details>
-<summary><b>🔗 Pipelines & lab records</b> · 14 tools</summary>
+<summary><b>🔗 Pipelines & lab records</b> · 15 tools</summary>
 
 _Chain tools into reproducible workflows, export records, keep lab notes._ Full reference: [docs/tools/pipelines.md](docs/tools/pipelines.md).
 
@@ -643,6 +668,7 @@ _Chain tools into reproducible workflows, export records, keep lab notes._ Full 
 | **Enzyme collection** <br><sub>[`enzyme_collection`](docs/tools/pipelines.md#enzyme_collection)</sub> | Which enzymes does this saved collection hold, which can the cut catalog resolve, and how often does each cut the record? |
 | **Export construction record** <br><sub>[`export_construction_record`](docs/tools/pipelines.md#export_construction_record)</sub> | Write this construct's recorded build as the document named. |
 | **Export map SVG** <br><sub>[`export_map_svg`](docs/tools/pipelines.md#export_map_svg)</sub> | What does this molecule's map look like as a publication figure, circular or linear? |
+| **Export origami oxDNA** <br><sub>[`export_origami_oxdna`](docs/tools/pipelines.md#export_origami_oxdna)</sub> | Where does each nucleotide of this origami design sit in oxDNA's coarse-grained model, as files oxDNA and oxView read? |
 | **Export trace** <br><sub>[`export_trace`](docs/tools/pipelines.md#export_trace)</sub> | Write this read in the format named. |
 | **Get construction history** <br><sub>[`get_construction_history`](docs/tools/pipelines.md#get_construction_history)</sub> | What was this construct built from, by which recorded operations? |
 | **List workflow templates** <br><sub>[`list_workflow_templates`](docs/tools/pipelines.md#list_workflow_templates)</sub> | The built-in starter workflows |

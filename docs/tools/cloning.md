@@ -2,7 +2,7 @@
 
 _Digests, ligations, Gibson, Golden Gate, Gateway-style recombination, part grammars and assembly planning._
 
-37 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+39 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -11,6 +11,8 @@ _Digests, ligations, Gibson, Golden Gate, Gateway-style recombination, part gram
 | [`assemble_index_oligos`](#assemble_index_oligos) | What oligos does a synthesizer make for these indexes on these adapter arms or primer? |
 | [`assemble_multiple_inserts`](#assemble_multiple_inserts) | Which construct does this backbone, opened at several sites, make with these inserts placed at once? |
 | [`assemble_operon`](#assemble_operon) | What does an operon of these CDSs look like with a fresh RBS in front of each, designed against its real upstream context? |
+| [`assemble_reads`](#assemble_reads) | What contigs do these reads assemble into, with no reference to map them to? |
+| [`assemble_sanger_contig`](#assemble_sanger_contig) | What contig do these forward and reverse Sanger reads of one amplicon make, and where does each read disagree with it? |
 | [`assembly_plan_simulate`](#assembly_plan_simulate) | What final construct does a multi-level assembly plan give, each level's products becoming the next level's parts? |
 | [`build_assembly_report`](#build_assembly_report) | What does DnaCauldron's assembly report say about this assembly result? |
 | [`check_golden_gate_parts`](#check_golden_gate_parts) | Which of each part's Type-IIS sites are the flanking sites the assembly needs and which are internal sites that will mis-cut it? |
@@ -221,6 +223,180 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "assemble_operon",
   "arguments": {
     "cds": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### assemble_reads
+
+**Assemble reads**: _What contigs do these reads assemble into, with no reference to map them to?_
+
+Assemble short or long reads into contigs de novo, the way Velvet 1.2.10 does: velveth hashes the reads into k-mers and velvetg builds the de Bruijn graph, threads the reads through it, merges bubbles with Tour Bus (sequencing errors and small variants that split a path), removes nodes below the coverage cutoff and above the maximum coverage, clips the tips that leaves and writes each remaining node of the length asked for as a contig. With an expected coverage (-exp_cov, a value or auto for the median) it also resolves repeats: long reads join the single-copy nodes they connect (Rock Band), and read pairs, at the insert length given or estimated from the pairs, join single-copy nodes through the repeat between them or, with scaffolding, across a gap of Ns (Pebble). Reads come as FASTQ or FASTA; paired reads come interleaved in `reads`, or as two files with the mates in `mates`. A second library (for example long reads alongside short, or a second paired library) goes in `reads2`/`mates2` with its own `library2`, each library keeping its own insert length. A paired short library can be marked a mate-pair library with `short_mate_paired`. Returns velvetg's contigs.fa, stats.txt, Graph and LastGraph, its final-graph summary and the insert lengths Pebble estimated. It takes no reference reads.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reads are from one sample, at a depth where most k-mers of the genome are seen more than once.
+- Paired reads are in mate order: interleaved, or `reads` and `mates` read for read.
+
+**Does not:**
+- Without an expected coverage, repeats longer than k are not resolved, so a repeat breaks the assembly into several contigs; with one, a repeat is resolved only where long reads or read pairs span it.
+- A scaffold gap's length is the read pairs' estimate, and its bases are written as N.
+- Contig ends are where the graph branches or coverage ran out, not where the molecule ends.
+- Velvet's own lengths in stats.txt and the final-graph line count k-mers, not bases.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `reads` | string | **yes** |  |  | the reads, as FASTQ or FASTA. For a paired library without `mates`, each read is followed by its mate. |
+| `mates` | string |  | `""` |  | for a paired library given as two files: the second read of each pair, in the same order as `reads`. |
+| `library` | `"short"` · `"shortPaired"` · `"short2"` · `"shortPaired2"` · `"long"` · `"longPaired"` |  | `"short"` |  | velveth's read type: short or long reads, single or paired, and a second short library (short2, shortPaired2) whose coverage Velvet counts apart. |
+| `library2` | `"none"` · `"short"` · `"shortPaired"` · `"short2"` · `"shortPaired2"` · `"long"` · `"longPaired"` |  | `"none"` |  | a second library assembled in the same run (for example long reads with short, or a second paired library); none for a single library. Advanced. |
+| `reads2` | string |  | `""` |  | the second library's reads, as FASTQ or FASTA; for a paired library2 without `mates2`, each read is followed by its mate. Only applies when library2 is short or shortPaired or short2 or shortPaired2 or long or longPaired. Advanced. |
+| `mates2` | string |  | `""` |  | for a paired library2 given as two files: the second read of each pair, in the same order as `reads2`. Only applies when library2 is shortPaired or shortPaired2 or longPaired. Advanced. |
+| `hash_length` | number | **yes** |  | 1–31 | the k-mer length k, odd and at most 31; a larger k spans more repeats and needs deeper coverage. |
+| `strand_specific` | boolean |  | `false` |  | the reads are from a strand-specific library, so a k-mer and its reverse complement are counted apart (velveth -strand_specific). |
+| `read_tracking` | boolean |  | `false` |  | keep which reads lie on each node (velvetg -read_trkg), which gives LastGraph its read positions and lets the coverage mask act. |
+| `coverage_cutoff_mode` | `"off"` · `"auto"` · `"value"` |  | `"off"` |  | off keeps every node; auto drops nodes below half the length-weighted median coverage; value drops nodes below coverage_cutoff. |
+| `coverage_cutoff` | number |  | `0` | ≥ 0 | the k-mer coverage a node must reach to stay (velvetg -cov_cutoff). Only applies when coverage_cutoff_mode is value. |
+| `max_coverage_on` | boolean |  | `false` |  | drop nodes above a k-mer coverage, the copies of a high-copy repeat (velvetg -max_coverage). |
+| `max_coverage` | number |  | `0` | ≥ 0 | the k-mer coverage above which a node is dropped. Only applies when max_coverage_on is true. |
+| `long_coverage_cutoff_on` | boolean |  | `false` |  | drop nodes whose long-read coverage is below a cutoff (velvetg -long_cov_cutoff). Advanced. |
+| `long_coverage_cutoff` | number |  | `0` | ≥ 0 | the long-read coverage a node must reach to stay. Only applies when long_coverage_cutoff_on is true. Advanced. |
+| `min_contig_length` | number |  | `0` | ≥ 0 | the shortest contig written, in bases; 0 is Velvet's default of 2k. In bp. |
+| `coverage_mask` | number |  | `1` | ≥ 0 | with read tracking, bases covered by fewer reads than this are written in lower case (velvetg -coverage_mask). Only applies when read_tracking is true. |
+| `max_branch_length` | number |  | `100` | ≥ 0 | Tour Bus: the longest branch, in bases, it will merge as a bubble (velvetg -max_branch_length). In bp. Advanced. |
+| `max_divergence` | number |  | `0.2` | 0–1 | Tour Bus: the largest share of a bubble's length its two branches may differ by and still be merged (velvetg -max_divergence). Advanced. |
+| `max_gap_count` | number |  | `3` | ≥ 0 | Tour Bus: the most gaps the alignment of a bubble's two branches may hold (velvetg -max_gap_count). Advanced. |
+| `conserve_long` | boolean |  | `false` |  | never remove a node that a long read passes through (velvetg -conserveLong). Advanced. |
+| `exp_cov_mode` | `"off"` · `"auto"` · `"value"` |  | `"off"` |  | repeat resolution (velvetg -exp_cov): off resolves none; auto takes the expected coverage of single-copy sequence from the length-weighted median node coverage (and, with no cutoff set, half of it as the cutoff); value takes exp_cov. |
+| `exp_cov` | number |  | `0` | ≥ 0 | the k-mer coverage of single-copy sequence; 0 resolves nothing. Only applies when exp_cov_mode is value. |
+| `long_mult_cutoff` | number |  | `2` | ≥ 0 | Rock Band: how many long reads must connect two single-copy nodes to join them (velvetg -long_mult_cutoff). Only applies when exp_cov_mode is auto or value. Advanced. |
+| `ins_length` | number |  | `0` | ≥ 0 | Pebble: the insert length of the paired library, the distance from the start of one read to the end of its mate (velvetg -ins_length, -ins_length2 or -ins_length_long, by library); 0 estimates it from the pairs whose reads lie on one node. In bp. Only applies when exp_cov_mode is auto or value. |
+| `ins_length_sd` | number |  | `0` | ≥ 0 | Pebble: the insert length's standard deviation (velvetg -ins_length_sd); 0 takes a tenth of the insert length. In bp. Only applies when exp_cov_mode is auto or value. Advanced. |
+| `ins_length2` | number |  | `0` | ≥ 0 | Pebble: the insert length of the second library (velvetg -ins_length2 or -ins_length_long, by library2); 0 estimates it from the pairs. In bp. Only applies when exp_cov_mode is auto or value. Advanced. |
+| `ins_length2_sd` | number |  | `0` | ≥ 0 | Pebble: the second library's insert-length standard deviation; 0 takes a tenth of the insert length. In bp. Only applies when exp_cov_mode is auto or value. Advanced. |
+| `min_pair_count` | number |  | `5` | ≥ 0 | Pebble: how many reads (pairs or split reads) must connect two single-copy nodes for the connection to be used (velvetg -min_pair_count). Only applies when exp_cov_mode is auto or value. Advanced. |
+| `paired_exp_fraction` | number |  | `0.1` | 0–1 | Pebble: drop a connection whose pair count is below this fraction of the count the insert length predicts (velvetg -paired_exp_fraction). Only applies when exp_cov_mode is auto or value. Advanced. |
+| `short_mate_paired` | boolean |  | `false` |  | treat the paired short libraries in this call as mate-pair libraries, possibly contaminated with paired-end reads, resolving their pairs in a pass of their own (velvetg -shortMatePaired, -shortMatePaired2). Only applies when exp_cov_mode is auto or value. Advanced. |
+| `scaffolding` | boolean |  | `true` |  | Pebble: join single-copy nodes the read pairs place but no path connects, across a gap of Ns of the estimated length (velvetg -scaffolding). Only applies when exp_cov_mode is auto or value. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `contigs` | string |  | velvetg's contigs.fa: each contig named with its node, length in k-mers and k-mer coverage |
+| `stats` | string |  | velvetg's stats.txt: one line per node of the final graph |
+| `summary` | any |  | the final graph's node count, n50, longest node and total length (in k-mers) and the reads on contigs (short reads are counted only with read tracking), as velvetg's last line gives them |
+| `contigCount` | number |  | how many contigs were written |
+| `longestContig` | number | bp | the longest contig's length in bases |
+| `coverageCutoff` | number |  | the k-mer coverage cutoff applied; -1 when none was |
+| `medianCoverage` | number or null |  | with an auto cutoff, the length-weighted median node coverage it halved; null otherwise |
+| `expectedCoverage` | number or null |  | the expected coverage repeats were resolved at (with auto, the median it estimated); null without -exp_cov |
+| `insertLengths` | any |  | Pebble's insert-length estimates, one list per round, each {library, length, standardDeviation} in bases as velvetg logs them; a library given an insert length is not estimated; null without -exp_cov |
+| `graph` | string |  | velvetg's Graph: the corrected graph before the cutoffs |
+| `lastGraph` | string |  | velvetg's LastGraph: the final graph the contigs were read from |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "assemble_reads",
+  "arguments": {
+    "reads": "<string>",
+    "hash_length": "<number>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### assemble_sanger_contig
+
+**Assemble sanger contig**: _What contig do these forward and reverse Sanger reads of one amplicon make, and where does each read disagree with it?_
+
+Assemble one contig from two or more Sanger reads of the same amplicon whose direction you know, the way sangeranalyseR does: each read with qualities is quality-trimmed (modified Mott M1 or sliding-window M2), reverse reads are reverse-complemented, the reads are aligned with DECIPHER's AlignSeqs (with AdjustAlignment from five reads), and the consensus is DECIPHER's IUPAC majority call (no Phred weighting). Also reports each read's differences from the consensus, the JC69 distances and UPGMA tree between reads, and the columns where more than one read carries an ambiguity code. Reads come as FASTQ (trimmed on their qualities) or FASTA (used whole); a read's direction is read off its name. With accept_stop_codons false, a read whose trimmed sequence carries a stop codon in the chosen frame and genetic code is left out, as sangeranalyseR does for a coding amplicon. Given ref_amino_acid_seq, the protein the amplicon codes for, each read's frameshifts are corrected against it first (DECIPHER CorrectFrameshifts: a base removed where the read has an extra one, an N added where it lacks one) and the reads are aligned by translation (DECIPHER AlignTranslation) instead of base by base, as sangeranalyseR does with refAminoAcidSeq. It does not orient reads of unknown strand or split several amplicons into several contigs.
+
+<sub>read-only · runs locally on the engine · long-running</sub>
+
+**Assumes:**
+- Every read is of the same amplicon, and its name says whether it is forward or reverse.
+- Qualities, when given, are Phred+33 and belong to the bases they sit under.
+
+**Does not:**
+- Frameshift correction trusts the reference: a read further than 0.6 from it is left uncorrected, and a real indel in the amplicon is corrected away like a basecalling error.
+- The consensus is a majority of letters; it does not weigh qualities.
+- Reads are not oriented by sequence: a mislabelled read aligns badly rather than being flipped.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `reads` | string | **yes** |  |  | the reads, as FASTQ (each read is quality-trimmed first) or FASTA (each read is used whole). The direction comes from each name's suffix. |
+| `forward_suffix` | string |  | `"_[0-9]*_F$"` |  | a regular expression a forward read's name ends with (file extensions are ignored). |
+| `reverse_suffix` | string |  | `"_[0-9]*_R$"` |  | a regular expression a reverse read's name ends with; these reads are reverse-complemented. |
+| `trimming_method` | `"M1"` · `"M2"` |  | `"M1"` |  | M1 is the modified Mott trim (a running sum of cutoff minus each base's error probability); M2 is a sliding window whose mean quality must exceed a cutoff from each end. |
+| `m1_cutoff` | number |  | `0.0001` | 0–1 | M1: the error probability a base may carry and still count for the read (0.0001 is Phred 40). |
+| `m2_cutoff_quality` | number |  | `20` | 0–60 | M2: the mean Phred quality a window must exceed, a whole number from 0 to 60. |
+| `m2_window` | number |  | `10` | 0–40 | M2: the window's length in bases, a whole number from 0 to 40. |
+| `min_fraction_call` | number |  | `0.5` | 0.01–1 | the share of a column the consensus letter must carry; below it the column is called '-'. |
+| `max_fraction_lost` | number |  | `0.5` | 0–0.99 | the share of a column the consensus may leave out; a higher value lets an ambiguity code stand for fewer bases. |
+| `accept_stop_codons` | boolean |  | `true` |  | keep reads whose trimmed sequence has a stop codon; false leaves them out of the contig, which then needs two or more reads without one. |
+| `reading_frame` | number |  | `1` | 1–3 | the frame the stop-codon check reads codons in, counted from the trimmed read's first base (1, 2 or 3). |
+| `ref_amino_acid_seq` | string |  | `""` |  | the protein this amplicon codes for, as amino-acid letters; given, frameshifts are corrected against it and the reads aligned by translation. Empty aligns the bases directly. |
+| `genetic_code` | number |  | `1` | 1–33 | the NCBI genetic-code table id whose stop codons the check counts, and the reads are translated in against a reference (1 is standard, 5 invertebrate mitochondrial). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `consensus` | string |  | the contig, gaps removed |
+| `alignment` | any |  | the aligned reads by name, forward reads first, and the gapped consensus |
+| `differences` | any |  | per read: letters that differ from the consensus, and letters set against a consensus gap |
+| `distance` | any |  | JC69 distances between the kept reads, terminal gaps and gap columns left out; null where two reads do not overlap |
+| `tree` | any |  | the UPGMA tree of the reads over those distances |
+| `coincidentAmbiguities` | any |  | alignment columns where more than one read carries an ambiguity code |
+| `stopCodons` | any |  | per read, the stop codons the check counted, or null when stop codons were accepted and no reference was given |
+| `frameshifts` | any |  | with a reference: per read, the bases frameshift correction removed and the Ns it added, and the read's distance to the reference; null without one |
+| `trims` | any |  | per read given: its direction, whether it was kept, and for a FASTQ read the kept segment and its quality before and after |
+| `length` | number | bp | the contig's length in bp |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "assemble_sanger_contig",
+  "arguments": {
+    "reads": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

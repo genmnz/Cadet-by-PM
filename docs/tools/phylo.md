@@ -2,7 +2,7 @@
 
 _Pairwise and multiple alignment, dot plots, model selection, trees and tree comparison._
 
-20 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+22 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -11,10 +11,12 @@ _Pairwise and multiple alignment, dot plots, model selection, trees and tree com
 | [`align_pair`](#align_pair) | How do these two sequences line up on their own, end to end or over their best-matching stretch? |
 | [`align_read`](#align_read) | How does one sequencing read align to the reference, as two gapped rows? |
 | [`align_sequences`](#align_sequences) | How do these sequences line up column by column, by partial-order alignment (a pile of reads over one locus) or progressive alignment (a family of homologous genes)? |
+| [`align_structures`](#align_structures) | Do these two protein chains share a fold, how much of it, and which residues correspond? |
 | [`alignment_agreement`](#alignment_agreement) | How well do the reads in this window agree with the reference beneath them? |
-| [`alignment_pca`](#alignment_pca) | How do the rows of this alignment group, on the principal axes of their pairwise similarity? |
+| [`alignment_pca`](#alignment_pca) | How do the rows of this alignment group, on the principal axes of their pairwise similarity or on a PaSiMap embedding of their pairwise alignment scores? |
 | [`alignment_redundancy`](#alignment_redundancy) | Which rows of this alignment are near-copies of a longer row, at what identity? |
 | [`alignment_window`](#alignment_window) | Which reads, what depth and what pairing does this window of the BAM or SAM hold? |
+| [`build_blast_hit_tree`](#build_blast_hit_tree) | How do this search's hits relate to each other and to the query? |
 | [`build_tree`](#build_tree) | What phylogeny do these aligned sequences support, under a distance, parsimony, maximum-likelihood or Bayesian method, with branch support? |
 | [`compare_trees`](#compare_trees) | How far apart are these trees over the same taxa, and what topology do they share? |
 | [`discover_gene_tree_discordance`](#discover_gene_tree_discordance) | Which genes' own alignments reject the species tree (Shimodaira-Hasegawa test against its nearest-neighbour rearrangements)? |
@@ -99,12 +101,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Align read**: _How does one sequencing read align to the reference, as two gapped rows?_
 
-Pairwise-align ONE sequencing read against a reference and hand on the two gapped rows, so the read can be graded. Needleman-Wunsch with free end gaps and the IUPAC substitution matrix — SeqTrace's aligner, the same call the trace editor makes, so a pipeline and the panel align a read identically. Leave `reference` unset to align against the record this step runs on.
+Pairwise-align ONE sequencing read against a reference and hand on the two gapped rows, so the read can be graded. SpliceCraft's verification aligner: affine gaps, so one indel is one event, with the reference's unread ends free — the same call the Sequencing Verification panel makes, so a pipeline and the panel align a read identically. Leave `reference` unset to align against the record this step runs on.
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
-- Needleman-Wunsch with free end gaps and the IUPAC substitution matrix is the right model for a read against its reference.
+- A read shorter than 95% of its reference is placed semi-globally with affine gaps (match 2, mismatch −1, open −2, extend −0.5); a longer one is aligned globally, then its gap clusters are re-aligned with gap opening costed.
+- On a linear reference the read's unread ends cost one gap opening; on a circular one they are not special.
 
 **Does not:**
 - One read at a time; a read from elsewhere in the genome still aligns somewhere.
@@ -119,6 +122,7 @@ Pairwise-align ONE sequencing read against a reference and hand on the two gappe
 |---|---|---|---|---|---|
 | `read` | string | **yes** |  |  | the read's bases — wire a trace reader's `sequence` output here, or paste them. |
 | `reference` | string |  |  |  | what to align against. Unset, it is the record this step runs on (the open plasmid, or an upstream product wired into the subject). |
+| `circular` | boolean |  |  |  | the reference is circular. Taken from the record when `reference` is unset; a pasted reference is linear unless this says otherwise. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -171,7 +175,7 @@ Multiple-sequence alignment over several sequences, under either of TWO engines 
 - An alignment is one hypothesis of homology; the fit block flags rows held out of register.
 - The guide tree carries no branch lengths and is not a phylogeny.
 
-**Validated:** against the reference implementation by 5 golden suites.
+**Validated:** against the reference implementation by 6 golden suites.
 
 **Arguments**
 
@@ -192,6 +196,15 @@ Multiple-sequence alignment over several sequences, under either of TWO engines 
 | `gap_extend` | number |  | `-2` |  | `progressive`, affine only: the penalty for each column a gap is extended by. Negative, and gentler than `gap_open` - an extension harsher than the opening makes the aligner prefer many short gaps to one long indel. Only applies when affine_gap is true. |
 | `terminal_penalty` | boolean |  | `true` |  | `progressive` only: `true` charges overhanging ends like an internal gap - right for full-length homologues. `false` makes them free, which is right when a sequence covers only part of the region, e.g. a read against a gene. Only applies when engine is progressive. |
 | `score_matrix` | `"PAM250"` · `"BLOSUM62"` · `"EDNAFULL"` |  |  |  | substitution matrix for the pyMSA sum-of-pairs and star scores in the quality report. Both engines. Left unset only the matrix-free scores are computed (entropy, % non-gaps, % totally conserved columns) - an honest absence rather than a score under a matrix that does not match the alphabet. Values: PAM250 (PAM250 - amino acids, greater evolutionary distance), BLOSUM62 (BLOSUM62 - amino acids), EDNAFULL (EDNAFULL - nucleotides). Advanced. |
+| `circular` | boolean |  | `false` |  | treat every input as a circular molecule (plasmids, mitochondrial or chloroplast genomes, viroids): before aligning, MARS (Ayad & Pissis 2017) picks where each sequence should start so that the same molecule written from different origins lines up. Off aligns the sequences as written, which splits a shared region across both ends when the origins differ. |
+| `circular_method` | `"hced"` · `"branch-and-bound"` |  | `"hced"` |  | circular only: how MARS estimates each pair's cyclic edit distance before refining it. `hced` compares q-gram blocks (fast, approximate; pairs whose two directions disagree by more than 5% of the mean length are recomputed exactly); `branch-and-bound` is Maes' exact cyclic edit distance, for sequences up to 20,000 long. Values: hced (hCED - q-gram estimate), branch-and-bound (Branch and bound - exact). Only applies when circular is true. |
+| `circular_q` | number |  | `5` |  | circular, hCED only: q-gram length. At least 2, and smaller than the block length. Only applies when circular is true. Advanced. |
+| `circular_block_length` | number |  | `0` |  | circular only: the length of each block the ends are refined over. 0 uses the square root of the first sequence's length, as MARS does. Only applies when circular is true. Advanced. |
+| `circular_refine_blocks` | number |  | `1` |  | circular only: how many blocks of each end are aligned to refine a start (may be fractional). 0 skips the refinement; blocks x block length must stay within a third of every sequence. Only applies when circular is true. Advanced. |
+| `circular_gap_open` | number |  | `-10` |  | circular only: gap opening penalty in MARS's pairwise end-block alignment. Negative. Only applies when circular is true. Advanced. |
+| `circular_gap_extend` | number |  | `-1` |  | circular only: gap extension penalty in MARS's pairwise end-block alignment. Negative; equal to the opening penalty makes the gap model linear. Only applies when circular is true. Advanced. |
+| `circular_profile_gap_open` | number |  | `-10` |  | circular only: gap opening penalty when MARS aligns profiles along its own guide tree to settle the starts. Negative. Only applies when circular is true. Advanced. |
+| `circular_profile_gap_extend` | number |  | `-1` |  | circular only: gap extension penalty in that profile alignment. Negative. Only applies when circular is true. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -209,6 +222,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `scores` | any |  | the pyMSA quality scores: summed entropy (nats, pyMSA's sign — negative), % non-gaps, % totally conserved columns, and the sum-of-pairs/star pair when a `score_matrix` was named |
 | `guideTreeNewick` | string |  | `progressive` only: the guide tree the merge followed, in Newick, labelled with the row names. Branch lengths are deliberately omitted — a guide tree's heights are a clustering artifact, not divergence estimates |
 | `figure` | string or null |  | the alignment's first 80 columns drawn as the MSA canvas opens on them: rows named, residues shaded by column identity, the conservation line under the block. draw_alignment draws any other window |
+| `circularStarts` | any |  | circular only: per input, the 0-based position the aligned row starts at (`start`) and the input's length, so aligned residue k of a row is input position (start + k) mod length; with the method and block length MARS ran with. Null on a linear run |
 | `fit` | any |  | per row: its closest row in this alignment, their identity here, and the same pair's identity aligned on its own with free end gaps (biotite align_optimal) — the loss shows where the alignment holds a row out of register; `outliers` names the rows flagged. `{ ok: false, reason }` when the check could not run |
 
 </details>
@@ -219,6 +233,80 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "align_sequences",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### align_structures
+
+**Align structures**: _Do these two protein chains share a fold, how much of it, and which residues correspond?_
+
+Align two protein structures by TM-align: find which residues correspond without using the sequence, superpose the moving chain onto the reference, and report the TM-score normalized by each chain's length (with the authors' bands: under 0.17 random, over 0.5 about the same fold), the RMSD over the aligned core, sequence identity of the aligned pairs, the gapped alignment, the rotation and every aligned pair by author residue number.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Each chain is represented by its Cα atoms from ATOM records (first alternate location); modified residues written as HETATM, such as selenomethionine, are left out, as TM-align leaves them.
+- The two structures are single protein chains; a complex is compared one chain pair at a time.
+
+**Does not:**
+- Protein only: RNA and DNA chains use US-align's parameters, which are not ported.
+- No circular-permutation alignment and no multi-chain (complex) alignment.
+- A heuristic search: TM-align's answer, not a proof that no better superposition exists.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `moving_structure` | string | **yes** |  |  | the structure to move, as PDB or PDBx/mmCIF text. |
+| `reference_structure` | string | **yes** |  |  | the structure it is superposed onto, as PDB or PDBx/mmCIF text. Scores normalized by this chain's length are the ones to quote. |
+| `moving_chain` | string |  |  |  | author chain id in the moving structure (the first chain when empty; _ for a blank id). |
+| `reference_chain` | string |  |  |  | author chain id in the reference structure (the first chain when empty; _ for a blank id). |
+| `fast` | boolean |  | `false` |  | TM-align -fast: fewer starting points and iterations; quicker, occasionally a lower TM-score. Advanced. |
+| `average_length` | boolean |  | `false` |  | also report the TM-score normalized by the average of the two lengths (TM-align -a T). Advanced. |
+| `normalize_length` | number |  |  | ≥ 1 | also report the TM-score normalized by this length, in residues (TM-align -u). Advanced. |
+| `scale_d0` | number |  |  | ≥ 0.1 | also report the TM-score with d0 fixed at this distance in Å, and mark pairs closer than it (TM-align -d). Advanced. |
+| `alignment_fasta` | string |  |  |  | a residue correspondence as two aligned FASTA records (moving first, then reference), as TM-align reads with -i or -I. Advanced. |
+| `superposed_pdb` | boolean |  | `false` |  | also return the superposed pair as one PDB file (the moving chain carried onto the reference, the B-factor column holding each aligned residue's distance in Å), the file the panel opens in the 3D viewer. Off by default: it is as large as both structures. |
+| `alignment_mode` | `"seed"` · `"fixed"` |  | `"seed"` |  | how the given correspondence is used: as one more starting point for the search (-i), or scored exactly as given (-I). Values: seed (Start the search from it), fixed (Score it as given). Only applies when alignment_fasta is set. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `tmScoreByReference` | number or null |  | TM-score normalized by the reference chain's length |
+| `tmScoreByMoving` | number or null |  | TM-score normalized by the moving chain's length |
+| `rmsd` | number or null |  | RMSD (Å) over the aligned pairs |
+| `alignedLength` | number or null |  | aligned residue pairs |
+| `alignment` | any |  | the gapped alignment: moving row, match line (':' closer than d0Out, '.' other pairs), reference row |
+| `pairs` | any |  | every aligned pair: author residue number and residue of each chain, and their distance after superposition |
+| `superposition` | any |  | translation t and rotation u that move the moving chain onto the reference: X = t + u·x |
+| `superposedPdb` | string or null |  | the superposed pair as one PDB file: the reference chain as deposited and the moving chain moved onto it, each aligned residue's distance (Å) in the B-factor column and 99.99 outside the alignment. Only with `superposed_pdb` |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation, caveats earned by this run and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "align_structures",
+  "arguments": {
+    "moving_structure": "<string>",
+    "reference_structure": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -299,28 +387,31 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ### alignment_pca
 
-**Alignment PCA**: _How do the rows of this alignment group, on the principal axes of their pairwise similarity?_
+**Alignment PCA**: _How do the rows of this alignment group, on the principal axes of their pairwise similarity or on a PaSiMap embedding of their pairwise alignment scores?_
 
-Principal component analysis of the rows of an alignment: the pairwise similarity of every two rows under PID or a substitution matrix (BLOSUM62, PAM250 for protein; Jalview's DNA matrix for nucleotides), decomposed into eigenvectors, and each row's coordinate on the leading components, so rows that cluster sit together. Jalview's PCA, with its parameters: gap–gap and gap–residue columns counted, a gap never matching. Needs 4 rows. Wire `alignedSequences` from align_sequences.
+Embed the rows of an alignment so rows that cluster sit together, by one of Jalview's two methods. `PCA` (principal component analysis): the pairwise similarity of every two rows under PID or a substitution matrix (BLOSUM62, PAM250 for protein; Jalview's DNA matrix for nucleotides), decomposed into eigenvectors, with Jalview's parameters (gap–gap and gap–residue columns counted, a gap never matching); needs 4 rows. `PaSiMap` (pairwise similarity mapping, Su et al. 2022): every pair of rows re-aligned (global, end gaps, gap open 100, extend 5) under a substitution matrix and scored, and the scores embedded in 8 dimensions by cc_analysis; needs 9 rows and a matrix, not PID. Reports each row's coordinate on the leading axes and the first three as a 3-D point. Wire `alignedSequences` from align_sequences.
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
-- The rows are aligned; similarity is summed column by column under the chosen model.
+- PCA: the rows are aligned; similarity is summed column by column under the chosen model.
+- PaSiMap: the alignment's gaps are ignored; each pair is re-aligned and scored against its own composition and self-score (Jalview's AlignSeq.scoreAlignment).
 
 **Does not:**
-- The similarity matrix is not centred, so the first axis often tracks overall similarity rather than a split.
-- An eigenvalue near zero makes its coordinates huge and meaningless; the eigenvalues are reported so they can be read.
+- PCA: the similarity matrix is not centred, so the first axis often tracks overall similarity rather than a split.
+- PCA: an eigenvalue near zero makes its coordinates huge and meaningless; the eigenvalues are reported so they can be read.
+- PaSiMap: a pair scoring at or below its shuffled expectation has no score, and every row needs 8 scored partners; the work grows with rows squared times length squared.
 
-**Validated:** against the reference implementation by 1 golden suite.
+**Validated:** against the reference implementation by 2 golden suites.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `rows` | object[] | **yes** |  |  | the ALIGNED rows, each {name, aligned}. Wire `alignedSequences` from align_sequences. |
-| `model` | `"PID"` · `"BLOSUM62"` · `"PAM250"` · `"DNA"` |  | `"PID"` |  | the similarity model: PID for any alphabet, BLOSUM62 or PAM250 for protein, DNA for nucleotides. Values: PID (Percent identity), BLOSUM62 (BLOSUM62), PAM250 (PAM250), DNA (DNA). |
-| `components` | number |  | `3` | 1–10 | how many leading components to report per row. |
+| `embedding` | `"PCA"` · `"PaSiMap"` |  | `"PCA"` |  | the method: PCA (principal components of the column-by-column similarity) or PaSiMap (cc_analysis of pairwise alignment scores, 8 dimensions). Values: PCA (PCA), PaSiMap (PaSiMap). |
+| `model` | `"PID"` · `"BLOSUM62"` · `"PAM250"` · `"DNA"` |  | `"PID"` |  | the similarity model: PID for any alphabet (PCA only), BLOSUM62 or PAM250 for protein, DNA for nucleotides. Values: PID (Percent identity), BLOSUM62 (BLOSUM62), PAM250 (PAM250), DNA (DNA). |
+| `components` | number |  | `3` | 1–10 | how many leading axes to report per row (PaSiMap has 8). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -328,10 +419,11 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `summary` | string |  | the model, the leading eigenvalues and their share of the total |
-| `coordinates` | any |  | each row's coordinates on the leading components, {name, pc: [PC1, PC2, …]} |
-| `eigenvalues` | any |  | every eigenvalue, largest first |
-| `similarity` | any[] |  | the pairwise similarity matrix the analysis decomposed, rows in alignment order |
+| `summary` | string |  | the method, the model, the leading eigenvalues and their share of the total |
+| `coordinates` | any |  | each row's coordinates on the leading axes, {name, pc: [axis 1, axis 2, …]} |
+| `points3d` | any |  | each row on the first three axes (PC1–3, or PaSiMap dimensions 1–3), {name, x, y, z}: what a rotatable 3-D view draws |
+| `eigenvalues` | any |  | every eigenvalue, axis 1 first (PaSiMap: its 8, the 2nd onward corrected for missing scores) |
+| `similarity` | any[] |  | the pairwise matrix the method embedded, rows in alignment order (PaSiMap: the rounded alignment scores, empty on the diagonal and where a pair has no score) |
 
 </details>
 
@@ -491,11 +583,75 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### build_blast_hit_tree
+
+**Build BLAST hit tree**: _How do this search's hits relate to each other and to the query?_
+
+Build a distance tree of a BLAST search's own hits, from the alignments the search already reported: the hits are projected onto the query as one anchored alignment, subjects covering too little of it are dropped by name, and the tree is built with the phylogenetics engine's methods and nucleotide models. Use it to see whether the subjects that matched fall into groups, without first exporting them and aligning them somewhere else. Emits Newick, so it wires straight into the tree viewer.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The HSPs are the alignment: hits are projected onto the query, never re-aligned.
+- A subject covering less of the axis than the floor is dropped, and named.
+
+**Does not:**
+- Nucleotide programs only — every distance model in the engine is a nucleotide model.
+- A projection onto one query is not a multiple alignment: for that, align the hits.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `hits` | object[] |  |  |  | the subjects to group — wire a BLAST node's `hits` output here. Each hit's own HSPs are the alignment the distances are measured over. |
+| `program` | `"blastn"` · `"megablast"` · `"dc-megablast"` · `"blastp"` · `"blastx"` · `"tblastn"` · `"tblastx"` |  | `"blastn"` |  | the program that produced those hits, as the search reported it (`provenance.program`). Only the nucleotide programs can be grouped: every distance model in the phylogenetics engine is a nucleotide model, so blastp and the translated programs are refused with that reason rather than measured on protein. |
+| `query_length` | number |  | `0` | ≥ 0 | the query's length in bases, as the search reported it (`provenance.queryLength`) — the axis the hits are anchored to. |
+| `min_column_share` | number |  | `0.5` | 0–1 | drop a subject that aligns to less than this share of the anchored axis. A hit covering a tenth of the query is a real hit and a misleading tip: its distance to everything else is mostly gaps. |
+| `include_query` | boolean |  | `true` |  | put the query itself in the tree, reconstructed from the HSPs' own aligned query rows. It is the usual way to read one: the query is where you are standing. |
+| `method` | `"nj"` · `"bionj"` · `"fastme-bal"` · `"fastme-ols"` · `"upgma"` · `"wpgma"` · `"parsimony"` · `"ml"` · `"bayesian"` |  | `"nj"` |  | the tree-building method. Values: nj (Neighbor-Joining), bionj (BIONJ), fastme-bal (FastME (balanced)), fastme-ols (FastME (OLS)), upgma (UPGMA), wpgma (WPGMA), parsimony (Maximum Parsimony), ml (Maximum Likelihood), bayesian (Bayesian (MCMC)). |
+| `model` | `"raw"` · `"N"` · `"TS"` · `"TV"` · `"JC69"` · `"K80"` · `"F81"` · `"K81"` · `"F84"` · `"T92"` · `"TN93"` · `"logdet"` · `"indel"` · `"indelblock"` |  | `"K80"` |  | the nucleotide substitution model the distances are measured under. |
+| `bootstrap` | number |  | `0` | 0–1000 | bootstrap replicates for the branch supports. 0 builds the tree alone, which is what a first look wants. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `reading` | string |  | one paragraph, written from this run: what the tree holds, what it stands on and what was left out |
+| `newick` | string |  | the tree, in Newick — wire it into the tree viewer |
+| `tips` | number |  | how many subjects are in the tree, the query included where it was kept |
+| `dropped` | any |  | the subjects left out for covering too little of the axis, each with how many columns it did cover — a finding, not a silence |
+| `report` | any |  | the whole readout, including the method and model the tree stands on |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "build_blast_hit_tree",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### build_tree
 
 **Build tree**: _What phylogeny do these aligned sequences support, under a distance, parsimony, maximum-likelihood or Bayesian method, with branch support?_
 
-Build a phylogeny from aligned sequences — distance methods (NJ, BIONJ, FastME, UPGMA/WPGMA), parsimony, maximum likelihood, or Bayesian MCMC under a strict clock and coalescent prior — with branch support from a bootstrap, aLRT or aBayes, or, for the Bayesian method, clade posterior probabilities. Wire it downstream of align_sequences.
+Build a phylogeny from aligned nucleotide or protein sequences — distance methods (NJ, BIONJ, FastME, UPGMA/WPGMA), parsimony, maximum likelihood, or Bayesian MCMC under a strict clock and coalescent prior — with branch support from a bootstrap, aLRT or aBayes, or, for the Bayesian method, clade posterior probabilities. Wire it downstream of align_sequences.
 
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
 
@@ -507,7 +663,7 @@ Build a phylogeny from aligned sequences — distance methods (NJ, BIONJ, FastME
 - A tree is an estimate: support values say how well the data pin each clade, and a bootstrap is not a probability of truth.
 - Heuristic topology search: a better tree may exist.
 
-**Validated:** against the reference implementation by 7 golden suites.
+**Validated:** against the reference implementation by 9 golden suites.
 
 **Arguments**
 
@@ -517,6 +673,11 @@ Build a phylogeny from aligned sequences — distance methods (NJ, BIONJ, FastME
 | `include_subject` | boolean |  | `false` |  | also include the node's subject. |
 | `method` | `"nj"` · `"bionj"` · `"fastme-bal"` · `"fastme-ols"` · `"upgma"` · `"wpgma"` · `"parsimony"` · `"ml"` · `"bayesian"` |  | `"nj"` |  | tree-building method; distance methods are fast, ML is the slowest and best-justified. Values: nj (Neighbor-Joining), bionj (BIONJ), fastme-bal (FastME (balanced)), fastme-ols (FastME (OLS)), upgma (UPGMA), wpgma (WPGMA), parsimony (Maximum Parsimony), ml (Maximum Likelihood), bayesian (Bayesian (MCMC)). |
 | `model` | `"raw"` · `"N"` · `"TS"` · `"TV"` · `"JC69"` · `"K80"` · `"F81"` · `"K81"` · `"F84"` · `"T92"` · `"TN93"` · `"logdet"` · `"indel"` · `"indelblock"` |  | `"K80"` |  | distance/substitution model (ape's names). K80 is the engine's default; very divergent sequences need raw or JC69. |
+| `sequence_type` | `"auto"` · `"DNA"` · `"AA"` |  | `"auto"` |  | the alphabet: `auto` reads it (a clear share of amino-acid letters that are not IUPAC nucleotides makes it protein), or force `DNA` or `AA`. Protein trees take `protein_model` instead of `model` for distances and ML, and the Bayesian method is nucleotide-only. Values: auto (Auto), DNA (Nucleotide), AA (Protein). |
+| `protein_model` | `"JC69"` · `"WAG"` · `"JTT"` · `"LG"` · `"Dayhoff"` · `"cpREV"` · `"mtmam"` · `"mtArt"` · `"MtZoa"` · `"mtREV24"` · `"VT"` · `"RtREV"` · `"HIVw"` · `"HIVb"` · `"FLU"` · `"Blosum62"` · `"Dayhoff_DCMut"` · `"JTT_DCMut"` |  | `"LG"` |  | empirical amino-acid substitution model for protein distances (phangorn's dist.ml) and protein ML: LG (Le & Gascuel 2008) is the usual default; WAG, JTT and the rest are named by their papers; JC69 is the equal-rates Poisson model. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. |
+| `protein_frequencies` | `"model"` · `"empirical"` |  | `"model"` |  | equilibrium amino-acid frequencies: the model's own, or the alignment's (`empirical`, the +F of LG+F). Used only when the sequences are protein. Values: model (Model's own), empirical (From the alignment (+F)). Only applies when sequence_type is AA or auto. Advanced. |
+| `protein_distance_gamma_categories` | number |  | `1` | 1–16 | discrete-Γ categories for protein DISTANCES (phangorn's dist.ml `k`); 1 is no rate correction, 4 is the usual choice. Without it a protein distance assumes every site evolves at the same rate, which shortens the long distances. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. Advanced. |
+| `protein_distance_shape` | number |  | `1` | ≥ 0.02 | α of the discrete-Γ distribution over site rates for protein DISTANCES — lower means more rate variation between sites. Inert while `protein_distance_gamma_categories` is 1, because one category has no spread. Only applies when sequence_type is AA or auto. Advanced. |
 | `pairwise_deletion` | boolean |  | `false` |  | exclude a gapped site only from the pairs it is missing in, rather than from every pair. ape's default is off (complete deletion), which keeps distances mutually comparable but discards a column if ANY sequence has a gap there — turn this on for gappy alignments. |
 | `gamma` | number |  | `0` | 0–10 | gamma shape for among-site rate variation in the DISTANCE correction; 0 disables. Not the ML +Γ, which is `ml_gamma_categories`. Advanced. |
 | `support_method` | `"bootstrap"` · `"alrt"` · `"abayes"` · `"shalrt"` |  | `"bootstrap"` |  | which branch support to attach. `bootstrap` resamples alignment columns and rebuilds the tree per replicate (uses `bootstrap`/`bootstrap_seed`). The three branch tests re-infer nothing: they score each internal branch against its two nearest-neighbour rearrangements under the ML model, three likelihood evaluations per branch instead of N whole re-inferences. `alrt` is the parametric test of Anisimova & Gascuel (2006), read against a mixture-of-chi-squares null, and it saturates at 99.985%. `abayes` is the Bayesian support of Anisimova et al. (2011). `shalrt` is the Shimodaira-Hasegawa-corrected variant (PhyML `-b -4`): the same three fits, but the gap is read against a null built by RELL-resampling their per-site log-likelihoods `sh_replicates` times from `bootstrap_seed` — slower than the other two, does not saturate, and usually more conservative. All three use `ml_model`/`ml_gamma_categories`/`ml_shape`/`ml_invariant` for the model, whichever `method` built the tree. Values: bootstrap (Bootstrap), alrt (aLRT), abayes (aBayes), shalrt (SH-aLRT). |
@@ -1185,18 +1346,20 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Select substitution model**: _Which substitution model do these data prefer, by AIC, AICc or BIC with Akaike weights?_
 
-Choose the substitution model for a maximum-likelihood phylogeny by fitting every candidate — model x rate-heterogeneity x invariant-sites — on ONE shared topology and ranking them by AIC, AICc or BIC with Akaike weights. Fitting on a shared topology is the point: a model test that also searched topologies would vary two things at once, and a log-likelihood measured on a different tree answers a different question. Wire the winning model into build_tree's `ml_model`.
+Choose the substitution model for a maximum-likelihood phylogeny by fitting every candidate — model x rate-heterogeneity x invariant-sites — on ONE shared topology and ranking them by AIC, AICc or BIC with Akaike weights. Nucleotide and protein alignments both: a protein sweep ranks the empirical amino-acid matrices (LG, WAG, JTT, cpREV …), optionally each with the alignment's own residue frequencies (+F). Fitting on a shared topology is the point: a model test that also searched topologies would vary two things at once, and a log-likelihood measured on a different tree answers a different question. Wire the winning model into build_tree's `ml_model`, or `protein_model` for protein.
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
 - Every candidate is fitted on ONE shared topology, so only the model varies.
+- A protein matrix is empirical: its 190 exchangeabilities were estimated once and published, and are not refitted here — only the Γ shape, the invariant proportion and the branch lengths are.
 
 **Does not:**
 - A ranking among the candidates fitted, not a claim that the best one is adequate.
 - A log-likelihood measured on a different topology answers a different question and is not comparable.
+- +F is the alignment's own residue composition, counted as 19 free parameters; it is not a maximum-likelihood estimate of the frequencies.
 
-**Validated:** against the reference implementation by 2 golden suites.
+**Validated:** against the reference implementation by 3 golden suites.
 
 **Arguments**
 
@@ -1204,6 +1367,9 @@ Choose the substitution model for a maximum-likelihood phylogeny by fitting ever
 |---|---|---|---|---|---|
 | `sequences` | string[] | **yes** |  |  | aligned sequences — wire align_sequences' rows here, or name library documents. |
 | `include_subject` | boolean |  | `false` |  | also include the node's subject. |
+| `sequence_type` | `"auto"` · `"DNA"` · `"AA"` |  | `"auto"` |  | the alphabet: `auto` reads it off the sequences (a clear share of amino-acid letters that are not IUPAC nucleotides makes it protein), or force `DNA` or `AA`. A protein sweep ranks `protein_models` instead of `models`. Values: auto (Auto), DNA (Nucleotide), AA (Protein). |
+| `protein_models` | (`"JC69"` · `"WAG"` · `"JTT"` · `"LG"` · `"Dayhoff"` · `"cpREV"` · `"mtmam"` · `"mtArt"` · `"MtZoa"` · `"mtREV24"` · `"VT"` · `"RtREV"` · `"HIVw"` · `"HIVb"` · `"FLU"` · `"Blosum62"` · `"Dayhoff_DCMut"` · `"JTT_DCMut"`)[] |  | `["JC69", "WAG", "JTT", "LG", "Dayhoff", "cpREV", "mtmam", "mtArt", "MtZoa", "mtREV24", "VT", "RtREV", "HIVw", "HIVb", "FLU", "Blosum62", "Dayhoff_DCMut", "JTT_DCMut"]` |  | candidate amino-acid models, ranked the same way: each is an empirical matrix whose exchangeabilities are fixed, so only the Γ shape, +I and the branch lengths are fitted. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. |
+| `include_empirical_frequencies` | boolean |  | `false` |  | protein only: also rank each model with the alignment's own residue frequencies (+F), doubling the candidate count. Those 19 frequencies are counted as free parameters, so +F has to earn its place in the ranking. Only applies when sequence_type is AA or auto. Advanced. |
 | `models` | (`"JC69"` · `"F81"` · `"K80"` · `"HKY"` · `"TN93"` · `"GTR"`)[] |  | `["JC69", "F81", "K80", "HKY", "TN93", "GTR"]` |  | candidate substitution models. Every one is fitted; the sweep costs one ML optimisation per candidate. |
 | `gamma_categories` | number[] |  | `[1, 4]` |  | discrete-Γ category counts to try. `[1]` is no rate heterogeneity; `[1, 4]` is the usual sweep and is the panel's default. |
 | `include_invariant` | boolean |  | `true` |  | also try each model with a proportion of invariant sites (+I), doubling the candidate count. |
@@ -1215,11 +1381,12 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `best` | string |  | the winning model in the conventional shorthand (e.g. `GTR+G4+I`) |
+| `best` | string |  | the winning model in the conventional shorthand (e.g. `GTR+G4+I`, `LG+F+G4`) |
 | `weight` | number |  | the winner's Akaike weight — the share of the evidence it carries. A low weight means the data do not choose between the top models, which is a finding and not a failure |
 | `fits` | any |  | every candidate with its log-likelihood, free parameters, AIC/AICc/BIC and Akaike weight |
 | `candidates` | number |  | how many candidates were fitted |
 | `startingTree` | string |  | the ONE topology every candidate was fitted on, in Newick — reported because it is a shared assumption of the whole table |
+| `sequenceType` | string |  | the alphabet the sweep ranked — `DNA` or `AA`. Reported because `auto` decides it, and which family of models was ranked changes what the table means |
 
 </details>
 

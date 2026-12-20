@@ -2,7 +2,7 @@
 
 _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool._
 
-21 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+23 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -11,6 +11,7 @@ _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the rec
 | [`apply_feature_file`](#apply_feature_file) | Which features from this GTF land on the record, and which do not fit? |
 | [`cancel_research_run`](#cancel_research_run) | Which pending hypotheses of a research run should never run? |
 | [`confirm_literature_hit`](#confirm_literature_hit) | Has a paper someone read already reported this supported hypothesis? |
+| [`extract_paper_facts`](#extract_paper_facts) | Which entities, accessions and reported values does this paper carry, verbatim? |
 | [`fetch_article`](#fetch_article) | Give me this paper's open-access full text. |
 | [`fetch_clinvar_vcf`](#fetch_clinvar_vcf) | Which ClinVar records does this release VCF hold in this region? |
 | [`fetch_record`](#fetch_record) | Give me this accession's record from the archive named. |
@@ -28,6 +29,7 @@ _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the rec
 | [`research_run_status`](#research_run_status) | What state is a research run in, and what would resuming it do? |
 | [`resume_research_run`](#resume_research_run) | What verdicts does a research run reach once its failed, deferred and never-attempted hypotheses have run? |
 | [`search_literature`](#search_literature) | What does the authority named return for this literature search? |
+| [`search_literature_works`](#search_literature_works) | Which distinct papers do these literature providers return for this query? |
 | [`search_records`](#search_records) | Which archive records match this text? |
 
 ---
@@ -199,6 +201,68 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### extract_paper_facts
+
+**Extract paper facts**: _Which entities, accessions and reported values does this paper carry, verbatim?_
+
+The facts a paper carries, each checked by something besides confidence: the entities Europe PMC's text mining tagged, kept only when the span occurs character for character in the served article (the rest dropped and counted); the sequence accessions it names, resolved at their archives; and values you quote, kept only when the quote is the article's own characters and holds the value. It never states what the paper claims.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Assumes:**
+- Europe PMC's text mining chose the record each mention is tagged with; the round trip grades the span, not that choice.
+
+**Does not:**
+- Needs the network.
+- Only Europe PMC's open-access subset has full text, and only articles Europe PMC has mined carry entities.
+- Tables and reference lists are not part of the served text, so a mention found only there is dropped.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `id` | string | **yes** |  |  | the PMCID (PMC13627669) or PMID (39012345) of the paper. |
+| `quotes` | string[] |  | `[]` |  | reported values to check, each `value \| quote` (or a bare quote): the quote exactly as the paper prints it, the value as it appears inside it, e.g. `30 °C \| grown at 30 °C`. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `summary` | string |  | how many text-mined mentions round-tripped and how many were dropped, the entities by type, the accessions resolved, and how many quoted values held |
+| `entities` | any |  | every entity kept: its type, the record the miner tagged (URI and name), the forms the article writes it in, its mention count and sections |
+| `dropped_mentions` | any |  | mentions whose span does not occur in the served article, each with its reason |
+| `accessions` | any |  | each accession the article names that its archive holds, with the record it names |
+| `unresolved_accessions` | any |  | spans with an accession's shape that no archive holds |
+| `values` | any |  | the quoted values kept (with their section) and the ones dropped, each with its reason |
+| `pmcid` | string |  | the PMCID Europe PMC served it under |
+| `endpoints` | any |  | the URLs actually called, with the date they were read |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "extract_paper_facts",
+  "arguments": {
+    "id": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### fetch_article
 
 **Fetch article**: _Give me this paper's open-access full text._
@@ -218,6 +282,7 @@ Fetch a paper's whole open-access text from Europe PMC by PMCID or PMID: title, 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `id` | string | **yes** |  |  | the PMCID (PMC13627669) or PMID (39012345) of the paper. |
+| `sections` | string |  |  |  | comma-separated sections to read instead of the whole article: an IMRaD class (methods, results, introduction, discussion, conclusion) or words from a section title. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -225,7 +290,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `markdown` | string |  | the whole article as Markdown, figure references linked to their captions |
+| `markdown` | string |  | the article as Markdown, figure references linked to their captions: the whole of it, or only the sections asked for |
+| `sections` | any |  | every top-level section's title, IMRaD class and length in characters, so the next call can ask for one |
+| `unmatched` | any |  | section requests that matched no section of this article, never widened to the whole text |
 | `pmcid` | string |  | the PMCID Europe PMC served it under |
 | `title` | string |  | the article's title |
 | `license` | any |  | the article's own license statement, as the publisher wrote it |
@@ -688,7 +755,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Lookup gene**: _What does the authority named return for this gene or genomic region?_
 
-Look up a gene or genomic region: NCBI Gene records, HGNC nomenclature, Ensembl records, cross-references, MyGene identifiers, UCSC assembly data, GTEx expression, or BioMart tables.
+Look up a gene or genomic region: NCBI Gene records, HGNC nomenclature, Ensembl records, cross-references, MyGene identifiers, UCSC assembly data, GTEx expression, BioMart tables, or Alliance model-organism orthologs and animal models.
 
 <sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
 
@@ -701,7 +768,7 @@ Look up a gene or genomic region: NCBI Gene records, HGNC nomenclature, Ensembl 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `source` | `"ncbi-gene"` · `"hgnc"` · `"ensembl"` · `"mygene"` · `"ucsc"` · `"gtex"` · `"biomart"` | **yes** |  |  | which authority to ask. |
+| `source` | `"ncbi-gene"` · `"hgnc"` · `"ensembl"` · `"mygene"` · `"ucsc"` · `"gtex"` · `"biomart"` · `"alliance"` | **yes** |  |  | which authority to ask. |
 | `query` | string | **yes** |  |  | a gene symbol or identifier (e.g. "BRCA2"), or a command such as "ensembl_lookup:BRCA2" or "ensembl_xrefs:ENSG00000139618". |
 | `limit` | number |  |  |  | maximum records (1–20). |
 
@@ -922,7 +989,7 @@ Ask one of the ~60 authoritative databases a question and hand its rows downstre
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `authority` | `"pubmed"` · `"pmc-idconv"` · `"europepmc"` · `"openalex"` · `"crossref"` · `"arxiv"` · `"biorxiv"` · `"medrxiv"` · `"datacite"` · `"ensembl"` · `"ucsc"` · `"biomart"` · `"mygene"` · `"ncbi-gene"` · `"hgnc"` · `"gnomad"` · `"clinvar"` · `"dbsnp"` · `"variation"` · `"cadd"` · `"gtex"` · `"eqtlcatalogue"` · `"gwascatalog"` · `"pheweb"` · `"uniprot"` · `"interpro"` · `"string"` · `"proteinatlas"` · `"alphafold"` · `"pdb"` · `"emdb"` · `"complexportal"` · `"intact"` · `"chembl"` · `"pubchem"` · `"chebi"` · `"bindingdb"` · `"zinc"` · `"rhea"` · `"clinicaltrials"` · `"openfda"` · `"opentargets"` · `"civic"` · `"clingen"` · `"cosmic"` · `"depmap"` · `"cbioportal"` · `"geo"` · `"arrayexpress"` · `"pride"` · `"metabolights"` · `"mgnify"` · `"encode"` · `"jaspar"` · `"unibind"` · `"cellguide"` · `"panglaodb"` · `"antibodyregistry"` · `"ols"` · `"quickgo"` · `"identifiers-org"` · `"ncbi-taxonomy"` · `"reactome"` · `"kegg"` · `"rfam"` · `"grantsgov"` | **yes** |  |  | which database to ask. Values: pubmed (NCBI PubMed (E-utilities) — literature), pmc-idconv (NCBI PMC ID Converter — literature), europepmc (Europe PMC — literature), openalex (OpenAlex — literature), crossref (Crossref — literature), arxiv (arXiv — literature), biorxiv (bioRxiv — literature), medrxiv (medRxiv — literature), datacite (DataCite — literature), ensembl (Ensembl REST — genomics), ucsc (UCSC Genome Browser API — genomics), biomart (Ensembl BioMart — genomics), mygene (MyGene.info — genomics), ncbi-gene (NCBI Gene (E-utilities) — genomics), hgnc (HGNC (genenames.org) — genomics), gnomad (gnomAD (Broad) — genomics), clinvar (NCBI ClinVar — genomics), dbsnp (NCBI dbSNP — genomics), variation (NCBI Variation Services — genomics), cadd (CADD (Kircher lab) — genomics), gtex (GTEx Portal — genomics), eqtlcatalogue (eQTL Catalogue (EBI) — genomics), gwascatalog (GWAS Catalog (EBI/NHGRI) — genomics), pheweb (PheWeb / FinnGen — genomics), uniprot (UniProt — proteins), interpro (InterPro / Pfam (EBI) — proteins), string (STRING — proteins), proteinatlas (Human Protein Atlas — proteins), alphafold (AlphaFold DB (EBI) — proteins), pdb (RCSB PDB — proteins), emdb (EMDB (EBI) — proteins), complexportal (Complex Portal (EBI) — proteins), intact (IntAct (EBI) — proteins), chembl (ChEMBL (EBI) — chemistry), pubchem (PubChem (NCBI) — chemistry), chebi (ChEBI (EBI) — chemistry), bindingdb (BindingDB — chemistry), zinc (ZINC (CartBlanche, UCSF) — chemistry), rhea (Rhea (EBI) — chemistry), clinicaltrials (ClinicalTrials.gov — clinical), openfda (openFDA — clinical), opentargets (Open Targets Platform — clinical), civic (CIViC — clinical), clingen (ClinGen (erepo.genome.network) — clinical), cosmic (COSMIC via NLM Clinical Tables — clinical), depmap (Cell Model Passports (Sanger) — clinical), cbioportal (cBioPortal — clinical), geo (NCBI GEO — omics), arrayexpress (ArrayExpress / BioStudies (EBI) — omics), pride (PRIDE (EBI) — omics), metabolights (MetaboLights (EBI) — omics), mgnify (MGnify (EBI) — omics), encode (ENCODE Project — omics), jaspar (JASPAR (Elixir) — omics), unibind (UniBind (Univ. of Oslo) — omics), cellguide (CellGuide (CZI CELLxGENE) — cells), panglaodb (PanglaoDB — cells), antibodyregistry (Antibody Registry (RRID) — cells), ols (OLS4 (EBI) — ontology), quickgo (QuickGO (EBI) — ontology), identifiers-org (identifiers.org registry — ontology), ncbi-taxonomy (NCBI Taxonomy (E-utilities) — ontology), reactome (Reactome — ontology), kegg (KEGG — ontology), rfam (Rfam (EBI) — ontology), grantsgov (Grants.gov — funding). |
+| `authority` | `"pubmed"` · `"pmc-idconv"` · `"europepmc"` · `"openalex"` · `"crossref"` · `"arxiv"` · `"biorxiv"` · `"medrxiv"` · `"datacite"` · `"ensembl"` · `"ucsc"` · `"biomart"` · `"mygene"` · `"ncbi-gene"` · `"hgnc"` · `"alliance"` · `"gnomad"` · `"clinvar"` · `"dbsnp"` · `"variation"` · `"cadd"` · `"gtex"` · `"eqtlcatalogue"` · `"gwascatalog"` · `"pheweb"` · `"uniprot"` · `"interpro"` · `"string"` · `"proteinatlas"` · `"alphafold"` · `"pdb"` · `"emdb"` · `"complexportal"` · `"intact"` · `"chembl"` · `"pubchem"` · `"chebi"` · `"bindingdb"` · `"zinc"` · `"rhea"` · `"clinicaltrials"` · `"openfda"` · `"opentargets"` · `"civic"` · `"clingen"` · `"cosmic"` · `"depmap"` · `"cbioportal"` · `"geo"` · `"arrayexpress"` · `"pride"` · `"metabolights"` · `"mgnify"` · `"encode"` · `"jaspar"` · `"unibind"` · `"cellguide"` · `"panglaodb"` · `"antibodyregistry"` · `"ols"` · `"quickgo"` · `"identifiers-org"` · `"ncbi-taxonomy"` · `"reactome"` · `"kegg"` · `"rfam"` · `"grantsgov"` | **yes** |  |  | which database to ask. Values: pubmed (NCBI PubMed (E-utilities) — literature), pmc-idconv (NCBI PMC ID Converter — literature), europepmc (Europe PMC — literature), openalex (OpenAlex — literature), crossref (Crossref — literature), arxiv (arXiv — literature), biorxiv (bioRxiv — literature), medrxiv (medRxiv — literature), datacite (DataCite — literature), ensembl (Ensembl REST — genomics), ucsc (UCSC Genome Browser API — genomics), biomart (Ensembl BioMart — genomics), mygene (MyGene.info — genomics), ncbi-gene (NCBI Gene (E-utilities) — genomics), hgnc (HGNC (genenames.org) — genomics), alliance (Alliance of Genome Resources — genomics), gnomad (gnomAD (Broad) — genomics), clinvar (NCBI ClinVar — genomics), dbsnp (NCBI dbSNP — genomics), variation (NCBI Variation Services — genomics), cadd (CADD (Kircher lab) — genomics), gtex (GTEx Portal — genomics), eqtlcatalogue (eQTL Catalogue (EBI) — genomics), gwascatalog (GWAS Catalog (EBI/NHGRI) — genomics), pheweb (PheWeb / FinnGen — genomics), uniprot (UniProt — proteins), interpro (InterPro / Pfam (EBI) — proteins), string (STRING — proteins), proteinatlas (Human Protein Atlas — proteins), alphafold (AlphaFold DB (EBI) — proteins), pdb (RCSB PDB — proteins), emdb (EMDB (EBI) — proteins), complexportal (Complex Portal (EBI) — proteins), intact (IntAct (EBI) — proteins), chembl (ChEMBL (EBI) — chemistry), pubchem (PubChem (NCBI) — chemistry), chebi (ChEBI (EBI) — chemistry), bindingdb (BindingDB — chemistry), zinc (ZINC (CartBlanche, UCSF) — chemistry), rhea (Rhea (EBI) — chemistry), clinicaltrials (ClinicalTrials.gov — clinical), openfda (openFDA — clinical), opentargets (Open Targets Platform — clinical), civic (CIViC — clinical), clingen (ClinGen (erepo.genome.network) — clinical), cosmic (COSMIC via NLM Clinical Tables — clinical), depmap (Cell Model Passports (Sanger) — clinical), cbioportal (cBioPortal — clinical), geo (NCBI GEO — omics), arrayexpress (ArrayExpress / BioStudies (EBI) — omics), pride (PRIDE (EBI) — omics), metabolights (MetaboLights (EBI) — omics), mgnify (MGnify (EBI) — omics), encode (ENCODE Project — omics), jaspar (JASPAR (Elixir) — omics), unibind (UniBind (Univ. of Oslo) — omics), cellguide (CellGuide (CZI CELLxGENE) — cells), panglaodb (PanglaoDB — cells), antibodyregistry (Antibody Registry (RRID) — cells), ols (OLS4 (EBI) — ontology), quickgo (QuickGO (EBI) — ontology), identifiers-org (identifiers.org registry — ontology), ncbi-taxonomy (NCBI Taxonomy (E-utilities) — ontology), reactome (Reactome — ontology), kegg (KEGG — ontology), rfam (Rfam (EBI) — ontology), grantsgov (Grants.gov — funding). |
 | `query` | string | **yes** |  |  | what to ask, in the authority's own terms — an identifier, a gene symbol, or one of its command forms such as `ensembl_lookup:BRCA2`. |
 | `limit` | number |  | `10` | ≥ 1 | cap on rows returned, where the authority honours one. |
 
@@ -1113,6 +1180,69 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "search_literature",
   "arguments": {
     "source": "pubmed",
+    "query": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### search_literature_works
+
+**Search literature works**: _Which distinct papers do these literature providers return for this query?_
+
+Search PubMed, Europe PMC, OpenAlex and Crossref with one query and get back works, not provider rows: rows sharing a DOI, PMID or PMCID are one paper, counted once, each with its retraction status and the providers that returned it.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Assumes:**
+- Two rows are one work only when they share a DOI, PMID or PMCID; titles and authors are never matched.
+- DOIs compare with ASCII case folded and nothing else (DOI Handbook 2025 §4.3.4).
+
+**Does not:**
+- Needs the network.
+- The NCBI ID Converter only knows PMC-deposited articles, so a DOI it cannot place is reported as unconverted, not as having no PubMed record.
+- A paper no provider gave an identifier for stands as its own work.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `query` | string | **yes** |  |  | search terms, sent unchanged to every provider. |
+| `sources` | string |  |  |  | comma-separated subset of pubmed, europepmc, openalex, crossref; all four when unset. |
+| `limit` | number |  |  |  | records asked of EACH provider (1–20). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `summary` | string or null |  | one sentence generated from this run: works vs rows, overlap, retractions, conversion misses and providers that did not answer |
+| `works` | any |  | one entry per distinct paper: its reconciled ids, title, retraction status, correction links, each provider licence for its own record, and every provider row that is it |
+| `count` | number or null |  | how many distinct works, which is lower than the row count when providers overlap |
+| `row_count` | number or null |  | how many provider rows were reconciled, per provider in the envelope |
+| `provenance` | any |  | the exact endpoints each provider and the ID Converter were asked, the providers that failed, and the DOIs left unconverted |
+| `export` | string or null |  | the works as a markdown document to hand on: each authority with its terms, where they were read and the retrieval date, then each work with every provider licence for its own record |
+| `envelope` | any |  | the whole reconciliation: works, counts per provider, conversion and failures |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "search_literature_works",
+  "arguments": {
     "query": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"

@@ -2,7 +2,7 @@
 
 _Variant calls, copy-number segmentation, LOH and mosaicism, genome regions._
 
-23 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+24 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -25,6 +25,7 @@ _Variant calls, copy-number segmentation, LOH and mosaicism, genome regions._
 | [`export_flow_cytometry_population`](#export_flow_cytometry_population) | Give me this population's events as a file another tool can open. |
 | [`lookup_variant`](#lookup_variant) | What does the authority named return for this variant? |
 | [`population_ancestry`](#population_ancestry) | What mixture of K ancestral populations does each sample look like, and which K does cross-entropy prefer? |
+| [`population_diversity`](#population_diversity) | How diverse is each population along this region, does its site-frequency spectrum depart from neutral equilibrium (Tajima's D), and how divergent are the populations from each other? |
 | [`population_fst`](#population_fst) | How differentiated are these populations, per site and averaged, with a jackknife standard error? |
 | [`population_site_stats`](#population_site_stats) | What are this call set's per-site and per-sample genotype statistics, including heterozygosity, F and the exact Hardy-Weinberg test? |
 | [`read_variant_calls`](#read_variant_calls) | Which records of this VCF or BCF match this query? |
@@ -236,7 +237,7 @@ One channel of an FCS file between two populations of the run (FlowJo's and FCS 
 - The two populations are gated in the same run (the same file, compensation and gating).
 
 **Does not:**
-- The Overton-like subtraction is flowStats' overton_like, a density difference; histogram subtraction is CellEngine's subtractHistograms (Overton's cumulative, channel-by-channel, enhanced normalized and one-sided KS), with population A as the control. FlowJo normalises each histogram by its mode where CellEngine scales the control by the event counts.
+- The Overton-like subtraction is flowStats' overton_like, a density difference; histogram subtraction is CellEngine's subtractHistograms (Overton's cumulative, channel-by-channel, enhanced normalized and one-sided KS), with population A as the control. FlowJo normalizes each histogram by its mode where CellEngine scales the control by the event counts.
 - With thousands of events every test reports tiny p-values for differences too small to matter.
 
 **Validated:** against the reference implementation by 4 golden suites.
@@ -1089,6 +1090,80 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### population_diversity
+
+**Population diversity**: _How diverse is each population along this region, does its site-frequency spectrum depart from neutral equilibrium (Tajima's D), and how divergent are the populations from each other?_
+
+Nucleotide diversity and neutrality along one chromosome of a call set, for all samples and each population: π (mean pairwise differences per base), Watterson's θ, Tajima's D with its two-sided p-value from Tajima's beta distribution and from the normal (pegas tajima.test), over the region and in base-pair windows, Tajima's D in windows of a fixed number of variants, and between every pair of populations the divergence Dxy and the density of fixed differences (scikit-allel). An accessibility mask (the 1000 Genomes mask FASTA or a BED of accessible intervals) drops variants on bases short reads cannot be trusted at and divides by accessible bases only. Validated on every record of 1000 Genomes phase 3 APOL1 for all 32 groups and 335 pairs, with the strict mask.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Every base between start and end (or every accessible one, with a mask) was callable, so a base with no record is a monomorphic site, not a site nobody looked at.
+- Watterson's θ and Tajima's D take n as the largest number of chromosomes called at any site in play, as scikit-allel does; missing calls lower π but not that n.
+- Each segregating record counts once in S, whatever its number of alleles (the infinite-sites model).
+
+**Does not:**
+- π and θ are per base, so a region cut wider than the call set dilutes them: set start and end to the region the call set covers.
+- Tajima's D responds to demography (expansion drives it negative, a bottleneck or structure positive) as much as to selection; its p-values test the standard neutral model, not selection.
+- D's p-values assume no recombination within the region (Tajima 1989's beta fit), which makes them conservative for a long one.
+- Statistics are along one chromosome; a call set spanning several is refused.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `vcf` | string | **yes** |  |  | the call set as VCF text (a .vcf, or a .vcf.gz already decompressed); every record's GT is read, ploidy 2. |
+| `populations` | string |  |  |  | a sample table: a header row with a `sample` column and one or more grouping columns (tab-separated, as 1000 Genomes' .panel). Samples it does not list belong to no group. |
+| `groupBy` | string |  | `""` |  | which column of the sample table groups the samples; empty is its first grouping column. |
+| `accessibility` | string |  | `""` |  | an accessibility mask for the call set's chromosome: a FASTA whose P letters pass (the 1000 Genomes mask format; a `>chrom:start-end` header for a slice), or a BED of accessible intervals. Empty divides by every base from start to end. |
+| `compare` | string |  | `""` |  | the populations to compute, comma-separated; empty is every group of the column. All samples are always computed too. |
+| `start` | number |  | `0` | ≥ 0 | first base (1-based) of the region; 0 is the first record. |
+| `end` | number |  | `0` | ≥ 0 | last base (1-based) of the region; 0 is the last record. |
+| `windowSize` | number |  | `2000` | ≥ 10 | bases per window for the windowed π, θ and D. |
+| `windowStep` | number |  | `0` | ≥ 0 | bases a window advances; 0 is the window size (windows that do not overlap). |
+| `movingSize` | number |  | `50` | ≥ 4 | variants per window for Tajima's D in windows of a fixed number of variants; only whole windows are kept. |
+| `movingStep` | number |  | `0` | ≥ 0 | variants that window advances; 0 is its size. |
+| `minSites` | number |  | `3` | ≥ 1 | Tajima's D needs at least this many segregating sites in a window or region, else it is left undefined. |
+| `pairwiseDivergence` | boolean |  | `true` |  | also compute Dxy and fixed differences between every pair of populations. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `groups` | any |  | per group (all samples first): samples, chromosomes n, variants and segregating sites in play, bases that divide, π, θ_W, Tajima's D with its two-sided p-values from Tajima's beta distribution and from the normal and D's attainable range for n (pegas tajima.test), and the absolute θ_π and θ_W it standardizes |
+| `windows` | any |  | the base-pair windows ([start, stop], 1-based, both ends in), variants and bases in each, and per group π, θ_W, Tajima's D and its beta p-value per window |
+| `moving` | any |  | windows of movingSize variants (first and last position of each) and per group Tajima's D per window |
+| `pairs` | any |  | per pair of populations: Dxy over the region, fixed differences, and Dxy and fixed differences per base per window |
+| `sfs` | any |  | the folded site-frequency spectrum of the biallelic sites in play, per group: n, sites per minor-allele count, and that count scaled by k(n − k)/n (flat in expectation under neutrality) |
+| `summary` | any |  | the chromosome, region, bases, the mask's accessible share, and the longest stretch without a record |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "population_diversity",
+  "arguments": {
+    "vcf": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### population_fst
 
 **Population Fst**: _How differentiated are these populations, per site and averaged, with a jackknife standard error?_
@@ -1116,6 +1191,8 @@ Differentiation between populations of a call set: Weir and Cockerham's θ over 
 | `estimator` | `"weirCockerham"` · `"hudson"` · `"patterson"` |  | `"hudson"` |  | weirCockerham: θ from the variance components over every compared population at once. hudson: 1 − within / between pairwise differences (Bhatia 2013). patterson: F2-based, biallelic sites only. Values: weirCockerham (Weir–Cockerham θ), hudson (Hudson Fst), patterson (Patterson Fst). |
 | `compare` | string |  | `""` |  | the populations to compare, comma-separated; empty is every group of the column. |
 | `blockLength` | number |  | `20` | ≥ 1 | sites per jackknife block for the average's standard error; a trailing partial block is dropped, as scikit-allel does. |
+| `windowSize` | number |  | `2000` | ≥ 0 | bases per window for Fst along the chromosome (a ratio of sums over each window's sites, as scikit-allel windowed_*_fst); 0 draws no windows. |
+| `windowStep` | number |  | `0` | ≥ 0 | bases a window advances; 0 is the window size (windows that do not overlap). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1126,6 +1203,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `average` | any |  | per comparison: the populations, Fst over all sites, its jackknife standard error, blocks |
 | `sites` | any |  | per site: pos, and per comparison the site's Fst (numerator / denominator), null where undefined |
 | `matrix` | any |  | pairwise average Fst between every compared population (Hudson and Patterson) |
+| `windows` | any |  | Fst along the chromosome: the base-pair windows ([start, stop], both ends in), the sites in each, and per comparison the window's Fst, null where no site there varies |
 
 </details>
 
