@@ -1,6 +1,6 @@
 # Tool reference
 
-Every tool on `https://cadett.vercel.app/mcp`: **384** in all. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
+Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
 
 ## Sections
 
@@ -9,7 +9,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **384** in all. Generated from th
 | [🧬 Cloning & assembly](cloning.md) | 39 | Digests, ligations, Gibson, Golden Gate, Gateway-style recombination, part grammars and assembly planning. |
 | [🔥 PCR, primers & thermocycling](amplify.md) | 16 | Primer design for every kind of PCR, melting temperatures and reaction simulation. |
 | [✂️ CRISPR & genome editing](crispr.md) | 21 | Guide design and scoring, off-targets, screens, and editing outcomes measured from traces. |
-| [📈 Sanger, sequencing & verification](sequencing.md) | 21 | Trace reading, base calling, construct verification, read QC and alignment to a reference. |
+| [📈 Sanger, sequencing & verification](sequencing.md) | 22 | Trace reading, base calling, construct verification, read QC and alignment to a reference. |
 | [🧪 qPCR & digital PCR](qpcr.md) | 13 | Amplification and melt curves, RDML runs, droplet gating, uncertainty and relative quantification. |
 | [🎛️ Design & expression](design.md) | 49 | Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and annotation. |
 | [🌳 Alignment & phylogenetics](phylo.md) | 22 | Pairwise and multiple alignment, dot plots, model selection, trees and tree comparison. |
@@ -18,7 +18,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **384** in all. Generated from th
 | [⚗️ Cheminformatics](chem.md) | 16 | Molecules, conformers, scaffolds, reactions, chemical space and library screening. |
 | [🔬 Expression & hypothesis testing](discovery.md) | 15 | Differential expression, gene-set enrichment and falsification-tested discovery programmes. |
 | [🗄️ Public databases & records](data.md) | 23 | Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool. |
-| [📊 Sequence analysis](analyze.md) | 72 | Everything else a bench scientist asks of a sequence. |
+| [📊 Sequence analysis](analyze.md) | 73 | Everything else a bench scientist asks of a sequence. |
 | [🔗 Pipelines & lab records](pipelines.md) | 15 | Chain tools into reproducible workflows, export records, keep lab notes. |
 | [🖥️ Workbench state](workspace.md) | 12 | Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant. |
 
@@ -85,6 +85,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **384** in all. Generated from th
 | [`call_cgmlst_alleles`](analyze.md#call_cgmlst_alleles) | Call cgmlst alleles | 📊 Sequence analysis |
 | [`call_cq`](qpcr.md#call_cq) | Call Cq | 🧪 qPCR & digital PCR |
 | [`call_mixed_bases_from_trace`](sequencing.md#call_mixed_bases_from_trace) | Call mixed bases from trace | 📈 Sanger, sequencing & verification |
+| [`call_rna_editing`](sequencing.md#call_rna_editing) | Call RNA editing | 📈 Sanger, sequencing & verification |
 | [`cancel_research_run`](data.md#cancel_research_run) | Cancel research run | 🗄️ Public databases & records |
 | [`canonical_tautomer`](chem.md#canonical_tautomer) | Canonical tautomer | ⚗️ Cheminformatics |
 | [`check_assay_decay`](analyze.md#check_assay_decay) | Check assay decay | 📊 Sequence analysis |
@@ -206,6 +207,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **384** in all. Generated from th
 | [`enzyme_collection`](pipelines.md#enzyme_collection) | Enzyme collection | 🔗 Pipelines & lab records |
 | [`enzyme_cut_counts`](analyze.md#enzyme_cut_counts) | Enzyme cut counts | 📊 Sequence analysis |
 | [`estimate_cytof_spillover`](analyze.md#estimate_cytof_spillover) | Estimate cytof spillover | 📊 Sequence analysis |
+| [`estimate_dn_ds`](analyze.md#estimate_dn_ds) | Estimate dN dS | 📊 Sequence analysis |
 | [`estimate_effect_size`](design.md#estimate_effect_size) | Estimate effect size | 🎛️ Design & expression |
 | [`estimate_flow_cytometry_scale`](analyze.md#estimate_flow_cytometry_scale) | Estimate flow cytometry scale | 📊 Sequence analysis |
 | [`estimate_spectra_from_controls`](analyze.md#estimate_spectra_from_controls) | Estimate spectra from controls | 📊 Sequence analysis |

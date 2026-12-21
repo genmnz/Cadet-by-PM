@@ -1009,6 +1009,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `effects` | any |  | one row per tested intron: its id, cluster, log effect size, ψ in the baseline and the other group, and ΔPSI |
 | `significantCount` | number |  | tested clusters with q below fdr |
 | `design` | any |  | samples, their groups, the two levels (the first is the baseline, coded 0), confounder columns and samples in the table the groups file left out |
+| `record` | object or null |  | the open record with each significant cluster (q below fdr) on it written on as a feature carrying its q, its largest ΔPSI and every intron's ψ in both groups, what the panel's add button writes. Empty unless the open record names a window of the clusters' contig (>III:13759001-13774000) and a significant cluster lies on it |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 
 </details>

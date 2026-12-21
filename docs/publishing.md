@@ -78,32 +78,24 @@ Submit new → **MCP connector**.
 Cadet
 ```
 
-**One-liner** (max 200)
+**One-liner** (max 200; this one is 175)
 
 ```
-A computational bench for molecular biology: Claude designs primers, constructs and CRISPR guides, simulates cloning, reads Sanger and qPCR data, and verifies clones. Calculated, never guessed.
+A free, private research and discovery engine for the life sciences: 370+ validated tools in 59 domains that flag what is unusual, test hypotheses, and proofread every answer.
 ```
 
-**Description** (max 2,000)
+**Description** (max 2,000; this one is 1,845). It names every domain the server serves.
 
 ```
-Cadet turns Claude into a computational bench for molecular biology.
+Cadet is a free, private research and discovery engine for the life sciences. Claude computes with 370+ tools across 59 domains, each validated against its field's reference software, instead of recalling numbers that can be fluent and wrong.
 
-Claude reasons well, but a melting temperature, a Gibson overlap or a ΔΔCq recalled from memory can be fluent, confident and wrong, and a wrong primer costs a week. With Cadet, Claude calculates the answer with more than 340 validated scientific tools and shows its working.
+Discovery first: Cadet flags what is unusual (restriction sites a genome avoids, codon-usage outliers, gene trees that reject the species tree, assays drifting from circulating genomes), tests each finding by falsification with the false discovery rate controlled, and ranks the next experiment by what it would teach.
 
-Design: primers for every kind of PCR, Gibson and Golden Gate assemblies, CRISPR guides and complete knockout and knock-in packages, codon-optimised genes, qPCR assays, in-situ probes, barcodes and genetic circuits.
+Proofreading built in: every answer is an expert-designed synthesis block (the conclusion, what would undermine it, how it was derived), and every tool declares its assumptions, limits and validation, so Claude checks its story against the engine's. Requests it cannot answer are refused by name, never guessed.
 
-Simulate: restriction digests and gels, PCR products, multiplex screens, and Gibson, Golden Gate and Gateway reactions, run on paper before they are run at the bench.
+Domains: novelty discovery, experimental design, public data and literature (NCBI, EMBL-EBI, UCSC, UniProt), BLAST; phylogenetics, dN/dS, genetic code, population genetics; digests and gels, ligation, Gibson, Golden Gate, recombination, assembly plans, annotation, provenance, GenBank, ENA and Addgene export; primer design, PCR, Tm, qPCR and ddPCR, fragment analysis; CRISPR, mutagenesis; codon optimisation, RBS and operons, genetic circuits, DNA origami, barcodes, in-situ probes; Sanger traces, alignment, read mapping, BAM, contamination, long-read methylation, cgMLST; variants, copy number, RNA-seq and enrichment, splicing, RNA editing, ribosome profiling; protein properties, domains, proteomics, antibodies, structure comparison; cheminformatics; flow and mass cytometry; bench calculations.
 
-Analyse: Sanger traces, qPCR and digital PCR runs, NGS reads, variants and copy number, differential expression and gene-set enrichment, phylogenies, antibodies, mass-spec proteomics, flow cytometry and small molecules.
-
-Verify: prove the clone you got is the construct you designed, screen for vector contamination, and recover how a construct was made.
-
-Fetch: search NCBI, EMBL-EBI, UCSC and UniProt, then hand the record straight to any tool.
-
-Every engine is checked against the reference implementation of its field before it ships. Every result carries its method, parameters, inputs and caveats, so a reviewer can reproduce each number. Plasmid maps, gels, trees and chromatograms come back as figures.
-
-Private by design: the server is stateless, so nothing you send is stored or carried between calls. No account, no API key, free.
+Free and private: no account or key. What you send is used for that answer and not kept; tool arguments and results are never logged; no ads, data sales or training.
 ```
 
 **Categories** (1 to 5): choose whichever of the form's options are closest to life sciences or
@@ -123,14 +115,30 @@ science, research, health, and data and analytics. Life sciences first.
 | URL slug | `cadet` (**locked after publication**) |
 | Test account | Not needed: there is no sign-in |
 
-**Use cases** (paste one per field; pick the five strongest if the form takes fewer)
+**Use cases** (paste one per field, in this order; if the form takes fewer, keep the first ones: they lead with discovery and proofreading)
+
+```
+Find what is unusual in a genome: Claude asks which restriction sites a phage avoids beyond what its composition predicts, and which genes use codons their own genome does not explain, then tests each finding with the false discovery rate controlled.
+```
+
+```
+Check that a published diagnostic assay still works: Claude measures how often its primers and probe mismatch the genomes circulating now, and where in each oligo the mismatches sit.
+```
+
+```
+Decide whether a gene is worth pursuing as a drug target: Claude compiles the evidence into a dossier and tests the hypothesis against public expression and GWAS data by sequential falsification.
+```
+
+```
+Get answers you can check: every result comes with the engine's conclusion, what would undermine it and how it was derived, so Claude passes on the caveat that matters (the wrong reading frame, the wrong genetic code, too few reads) instead of a confident number.
+```
 
 ```
 Clone a gene in one conversation: "Put EGFP into pET-28a by Gibson." Claude designs the primers with their overlaps, simulates the assembly, and predicts the diagnostic digest and gel, so the plan is checked before anything is ordered.
 ```
 
 ```
-Plan a CRISPR knockout or knock-in end to end: Claude picks guides inside the target, builds a repair template with real homology arms, designs screening primers outside the arms, and lists the protocol and every oligo to buy, as one package.
+Plan a CRISPR knockout or knock-in end to end: Claude picks and scores guides, surveys off-targets, builds a repair template with real homology arms, designs screening primers outside the arms, and lists the protocol and every oligo to buy.
 ```
 
 ```
@@ -138,33 +146,41 @@ Verify a clone from its sequencing result: Claude compares the reads with the co
 ```
 
 ```
-Analyse a qPCR run: Cq values called from the raw amplification curves, relative expression by ΔΔCq with its uncertainty propagated, and melting temperatures from the melt curves.
+Analyse a qPCR run: Cq values called from the raw amplification curves, relative expression by ΔΔCq with its uncertainty propagated, reference genes ranked by stability, and a MIQE checklist.
 ```
 
 ```
-Design a primer pair for any template and check it before ordering: melting temperatures, GC content, hairpins, self- and cross-dimers, and the product the pair will make.
+Read a genome with the right genetic code: Claude infers which code a mitochondrial, ciliate or metagenomic sequence actually uses before translating it, optimising it or calling variant effects.
 ```
 
 ```
-Go from accession to answer: Claude fetches a record from NCBI, UniProt or EMBL-EBI and passes it straight to digest, translation, alignment or primer design, with no copying and pasting of sequences.
+Build a phylogeny and test for selection: Claude aligns the sequences, picks the substitution model, infers a tree with branch support, and estimates dN/dS across the codon alignment.
 ```
 
 ```
-Build a phylogeny properly: Claude aligns the sequences, ranks substitution models by AIC or BIC, infers the tree by maximum likelihood, distance or Bayesian methods with branch support, and draws it.
+Analyse a flow cytometry experiment: quality control, compensation, auto-gating, FlowSOM clustering and differential abundance between conditions, from the FCS files.
 ```
 
 ```
-Assess an antibody: Claude numbers the variable domains, flags developability liabilities, and proposes a humanised sequence by CDR grafting.
+Interpret an RNA-seq experiment: differential expression between conditions, gene-set enrichment on the result, and the splice junctions that change between groups.
 ```
 
 ```
-Interpret an RNA-seq experiment: differential expression between conditions, then gene-set enrichment on the result, each with the statistics behind it.
+Plan the experiment before running it: how many samples a t-test, ANOVA or RNA-seq design needs for the power you want, and the effect size a pilot supports.
+```
+
+```
+Assess an antibody: Claude numbers and types the chains, finds CDR canonical classes and developability liabilities, and proposes a humanised sequence by CDR grafting.
+```
+
+```
+Go from accession to answer: Claude fetches a record from NCBI, UniProt or EMBL-EBI and passes it straight to any tool, with no copying and pasting of sequences.
 ```
 
 **Data handling**
 
 ```
-Cadet is stateless. It does not store, log or share the sequences, files or arguments sent to it, and nothing is carried between calls. No account or personal data is collected. Tools that query public databases (NCBI, EMBL-EBI, UCSC, UniProt) send those services only the query the user asked for.
+Cadet needs no account and collects no personal data. The sequences, files and parameters sent with a call are used to compute that answer and are not kept; nothing is carried between calls, and tool arguments and results are never logged. To count usage, each request records the tool name, client, host-reported country, status and duration, with a one-way identifier that changes monthly in place of the IP address. Tools that query public databases (NCBI, EMBL-EBI, UCSC, UniProt) send those services only the query the user asked for. No ads, no data sales, no model training.
 ```
 
 Then complete the compliance acknowledgments and submit. Anthropic scans the submission

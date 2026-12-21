@@ -2,7 +2,7 @@
 
 _Everything else a bench scientist asks of a sequence._
 
-72 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+73 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -30,6 +30,7 @@ _Everything else a bench scientist asks of a sequence._
 | [`correct_flow_cytometry_batches_cycombine`](#correct_flow_cytometry_batches_cycombine) | Where must each cell move so that the batches agree within every group of similar cells, without a control sample? |
 | [`enzyme_cut_counts`](#enzyme_cut_counts) | How many times does each enzyme cut this molecule? |
 | [`estimate_cytof_spillover`](#estimate_cytof_spillover) | How much does each metal channel of this mass cytometry panel spill into the others? |
+| [`estimate_dn_ds`](#estimate_dn_ds) | How fast have these coding sequences changed at amino-acid-altering sites relative to silent ones, pair by pair? |
 | [`estimate_flow_cytometry_scale`](#estimate_flow_cytometry_scale) | Which transform parameters does this data itself support? |
 | [`estimate_spectra_from_controls`](#estimate_spectra_from_controls) | What spectral signatures do these single-stain controls imply? |
 | [`estimate_spillover_from_controls`](#estimate_spillover_from_controls) | What spillover matrix do these compensation controls imply? |
@@ -1722,6 +1723,88 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "beads": "<string>",
     "masses": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### estimate_dn_ds
+
+**Estimate dN dS**: _How fast have these coding sequences changed at amino-acid-altering sites relative to silent ones, pair by pair?_
+
+Estimate the non-synonymous (dN) and synonymous (dS) substitution rates and their ratio ω = dN/dS between aligned protein-coding sequences, for one pair or every pair of a codon alignment. Six estimators: Nei–Gojobori 1986, Li–Wu–Luo 1985 and its modification, Li 1993/Pamilo–Bianchi 1993, Yang–Nielsen 2000, and Goldman–Yang 1994 maximum likelihood. Each pair reports its sites, differences, κ, distance, standard errors or log-likelihood where the method has them, and says why a value is undefined.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The sequences are in frame, aligned codon to codon, and homologous along their length.
+- A codon with a gap, an ambiguous base or a terminal stop is left out of that pair only (pairwise deletion).
+- All six estimators assume one ω for the whole gene and both lineages.
+
+**Does not:**
+- Pairwise ω is a description, not a test of selection: no site, branch or branch-site model, and no likelihood-ratio test.
+- An internal stop codon is refused rather than skipped.
+- GY94 fits a likelihood per pair (about 0.1 s a pair on a 130-codon gene), so a large matrix by GY94 takes minutes.
+
+**Validated:** against the reference implementation by 4 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequences` | string[] |  |  |  | the aligned coding sequences, gaps kept as '-': a library file of aligned records named as a whole, wired alignment rows ({ name, sequence } or { name, aligned }), or gapped sequence strings. |
+| `alignment_fasta` | string |  |  |  | an aligned coding-sequence FASTA, when there is no upstream alignment to wire; every record the same length, a multiple of 3. |
+| `method` | `"NG86"` · `"LWL85"` · `"LWL85m"` · `"LPB93"` · `"YN00"` · `"GY94"` |  | `"YN00"` |  | the estimator. Values: NG86 (Nei–Gojobori 1986), LWL85 (Li–Wu–Luo 1985), LWL85m (Li–Wu–Luo 1985, modified), LPB93 (Li 1993 / Pamilo–Bianchi 1993), YN00 (Yang–Nielsen 2000), GY94 (Goldman–Yang 1994 (ML)). |
+| `genetic_code_id` | number |  | `1` | 1–33 | NCBI `transl_table` id the codons are read with. |
+| `k` | number |  | `1` | 0.1–20 | NG86 only: how much more often a transition occurs than a transversion when counting sites; 1 is Nei and Gojobori's original equal weighting. Only applies when method is NG86. |
+| `weighting` | boolean |  | `false` |  | YN00 only: weight the paths between codons differing at two or three positions by the codon model's transition probabilities, and iterate (yn00 `weighting = 1`); off weights them equally. Only applies when method is YN00. |
+| `codon_frequencies` | `"F3x4"` · `"F1x4"` · `"F61"` · `"equal"` |  | `"F3x4"` |  | GY94 only: the codon equilibrium frequencies the model assumes, as codeml's CodonFreq: from base frequencies at each codon position (F3x4), pooled base frequencies (F1x4), each sense codon's own frequency (F61), or all equal. Values: F3x4 (F3x4 (per codon position)), F1x4 (F1x4 (pooled bases)), F61 (F61 (per codon)), equal (Equal). Only applies when method is GY94. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `pairs` | any |  | every pair i < j in row order: names, dN, dS, ω, S, N, the differences, κ, t, standard errors and lnL where the method has them, codons compared and set aside, and why any value is undefined |
+| `omega` | number or null |  | ω of the first pair (the only one for two sequences); null when undefined |
+| `dN` | number or null |  | dN of the first pair |
+| `dS` | number or null |  | dS of the first pair |
+| `omegaMap` | object or null |  | ω between every pair as a heatmap; blank where undefined |
+| `omegaMap.rows` | string[] |  |  |
+| `omegaMap.cols` | string[] |  |  |
+| `omegaMap.values` | ((number or null)[])[] |  |  |
+| `omegaMap.label` | string |  |  |
+| `omegaMap.title` | string |  |  |
+| `dnMap` | object or null |  | dN between every pair as a heatmap |
+| `dnMap.rows` | string[] |  |  |
+| `dnMap.cols` | string[] |  |  |
+| `dnMap.values` | ((number or null)[])[] |  |  |
+| `dnMap.label` | string |  |  |
+| `dnMap.title` | string |  |  |
+| `dsMap` | object or null |  | dS between every pair as a heatmap |
+| `dsMap.rows` | string[] |  |  |
+| `dsMap.cols` | string[] |  |  |
+| `dsMap.values` | ((number or null)[])[] |  |  |
+| `dsMap.label` | string |  |  |
+| `dsMap.title` | string |  |  |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "estimate_dn_ds",
+  "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

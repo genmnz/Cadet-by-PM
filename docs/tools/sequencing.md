@@ -2,7 +2,7 @@
 
 _Trace reading, base calling, construct verification, read QC and alignment to a reference._
 
-21 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+22 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -13,6 +13,7 @@ _Trace reading, base calling, construct verification, read QC and alignment to a
 | [`call_base_modifications`](#call_base_modifications) | How modified is each CpG (or other context) in this region, on each strand and haplotype, according to these reads' MM/ML calls? |
 | [`call_bases_from_trace`](#call_bases_from_trace) | What bases does the signal call, independent of the instrument's calls? |
 | [`call_mixed_bases_from_trace`](#call_mixed_bases_from_trace) | Where does a second allele sit under the primary call? |
+| [`call_rna_editing`](#call_rna_editing) | Which positions does the RNA read differently from the genome, and what does each change do to the protein? |
 | [`compare_reads_to_reference`](#compare_reads_to_reference) | Where do this set of reads, aligned in one frame, differ from the reference, and what does each change do to the protein? |
 | [`consensus_from_traces`](#consensus_from_traces) | What is the consensus of these one or two reads? |
 | [`demultiplex_reads`](#demultiplex_reads) | Which index did each read come from, and how many cannot be assigned reliably? |
@@ -142,7 +143,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `junctions` | any |  | one row per junction: 0-based start and end of the intron, 1-based intronStart/intronEnd, reads, strand, motif, canonical, annotation (class DA/NDA/D/A/N, skipped exons, genes, transcripts), leafcutter cluster and usage, and placement (the repeat it can slide in and STAR's motif code and shift there) |
+| `junctions` | any |  | one row per junction: 0-based start and end of the intron, 1-based intronStart/intronEnd, reads, strand, motif, canonical, annotation (class DA/NDA/D/A/N, skipped exons, genes, transcripts), leafcutter cluster and usage, placement (the repeat it can slide in and STAR's motif code and shift there), and strength (the 9-nt donor and 23-nt acceptor windows on the junction's strand and their MaxEntScan scores in bits; null without a strand) |
 | `junctionCount` | number |  | junctions reported |
 | `clusters` | any |  | leafcutter clusters: strand, introns and reads |
 | `events` | any |  | SUPPA2 events from the GTF: type, id, alternative and total transcripts |
@@ -152,6 +153,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `isoforms` | any |  | with long_reads: per-read gffcompare class counts, the collapsed intron chains (exons, reads, class code, reference transcript and gene) and the reads matching each annotated transcript's whole chain; null otherwise |
 | `transSplice` | any |  | with a donor: reads scanned, the donor run (reads that carry it, placed, gaps, AG reads, and each acceptor's position, strand, reads, motif and partner transcript with its offset from the annotated 5′ end) and each shifted-donor control run, and the AG background of the span; null otherwise |
 | `dnaReads` | any |  | primary DNA reads on the contig when dna_sam was given; each junction then carries dna: {gap, donorEdge, acceptorEdge} |
+| `record` | object or null |  | the open record with the run written on, what the panel's add buttons write: an intron feature per junction, and with long_reads an mRNA per collapsed chain (its exons as parts), and with a donor a feature at each trans-splice acceptor. Empty when a reference_fasta was given (the open record is not the reference) or nothing lands on it |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 
 </details>
@@ -342,6 +344,84 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "call_mixed_bases_from_trace",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### call_rna_editing
+
+**Call RNA editing**: _Which positions does the RNA read differently from the genome, and what does each change do to the protein?_
+
+Find RNA editing sites (C-to-U, A-to-I and any other change) from aligned RNA-seq reads: each position where the RNA carries another base is scored with JACUSA2's Dirichlet-multinomial test against DNA reads of the same sample (call-2) or, without DNA, against the reference (call-1). A site is an edit when enough RNA reads carry the base, it is a large enough share of the RNA, the DNA does not carry it (so it is not a SNP) and the score clears the cut-off. Each edit is read on its gene's strand and framed in its CDS: the codon and residue before and after, and whether it is synonymous, missense, creates a start codon (ACG to AUG) or a stop.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The RNA and DNA reads were aligned to this reference, and RNAME names the contig the reference is or a window of it.
+- Base qualities are Phred scores the sequencer calibrated: JACUSA2 spreads each base's error over the other three.
+- Without stranded reads, an edit is read on the strand of the CDS it falls in; outside every CDS it is read on the + strand.
+
+**Does not:**
+- Substitutions only: insertion and deletion editing is not called.
+- JACUSA2's feature filters (read ends, splice sites, homopolymers, INDEL proximity) are not applied, and no p-value is given.
+- A CDS clipped at its 5′ end by the reference cannot be framed: its edits carry no codon.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `rna_sam` | string | **yes** |  |  | the RNA-seq reads as SAM (samtools view -h of the region), aligned to the reference. |
+| `dna_sam` | string |  |  |  | DNA reads of the same sample as SAM, aligned the same way. Without them the RNA is compared with the reference, and a SNP cannot be told from an edit. |
+| `reference` | string |  |  |  | the reference as FASTA, or as GenBank so its CDS frame the edits. Without it the open record is the reference, with its CDS. |
+| `contig` | string |  |  |  | the contig the reads name (SAM RNAME). Read from the reference's name, a chr:start-end header, or the one SAM contig as long as the reference. Advanced. |
+| `origin` | number |  |  | ≥ 1 | contig coordinate of the reference's first base, when the reference is a window of the contig. Read from a chr:start-end header. Advanced. |
+| `min_edited_reads` | number |  | `3` | ≥ 1 | fewest RNA reads that must carry the edited base. |
+| `min_rna_fraction` | number |  | `0.1` | 0–1 | least share of the RNA reads carrying it (0–1). |
+| `max_dna_fraction` | number |  | `0.05` | 0–1 | most share of the DNA reads that may carry it before the site reads as a genomic variant (0–1). |
+| `min_score` | number |  | `0` | ≥ 0 | least JACUSA2 DirMult score (log-likelihood gained by fitting RNA and DNA apart). |
+| `min_mapq` | number |  | `20` | 0–255 | reads below this mapping quality are dropped (JACUSA2 -m). Advanced. |
+| `min_base_quality` | number |  | `20` | 0–93 | base calls below this Phred quality do not count (JACUSA2 -q); 0 counts every call. Advanced. |
+| `min_coverage` | number |  | `5` | ≥ 1 | base calls every alignment needs at a site (JACUSA2 -c). Advanced. |
+| `max_depth` | number |  | `-1` | ≥ -1 | stop counting at a position once it holds this many calls (JACUSA2 -d); −1 counts all. Advanced. |
+| `filter_flags` | number |  | `0` | ≥ 0 | drop reads with any of these SAM FLAG bits (JACUSA2 -F), e.g. 1024 for duplicates. Advanced. |
+| `max_nm` | number |  |  | ≥ 0 | drop reads whose NM tag (edit distance) exceeds this (JACUSA2 -filterNM); empty keeps all. Advanced. |
+| `genetic_code` | number |  | `11` | 1–33 | NCBI genetic code for a CDS that names none (/transl_table): 11 for plastids and bacteria, 1 for the standard nuclear code. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `edits` | any |  | every site meeting the rules: position (0-based on the contig), reference and edited base, edit type on the transcribed strand, RNA and DNA reads and shares, score, and the codon change |
+| `editCount` | number |  | edits found |
+| `types` | any |  | edit type → how many edits (C>U, A>G …) |
+| `sites` | any |  | every site JACUSA2 reported, with the first rule each failed |
+| `bed` | string |  | JACUSA2's own BED6 result, header first |
+| `record` | object or null |  | the reference (the open record, or the GenBank or FASTA given) with every edit written on as a one-base misc_difference feature named by its gene, edit type, residue change and RNA share, what the panel's Annotate edits writes. Empty when no edit was found |
+| `tally` | any |  | where every read went, per alignment: counted, or dropped by mapping quality, flag, tag, contig or missing qualities |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "call_rna_editing",
+  "arguments": {
+    "rna_sam": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
