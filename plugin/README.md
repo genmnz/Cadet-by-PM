@@ -3,8 +3,8 @@
 **A research and discovery engine for the life sciences, inside Claude. Free and private.**
 
 Claude reasons well, but a melting temperature, a Gibson overlap or a ΔΔCq recalled from memory can be
-fluent, confident and wrong. Cadet gives Claude <!-- COUNT:START -->374<!-- COUNT:END --> validated
-scientific tools across <!-- DOMAINS:START -->59<!-- DOMAINS:END --> domains, so it computes the answer,
+fluent, confident and wrong. Cadet gives Claude <!-- COUNT:START -->385<!-- COUNT:END --> validated
+scientific tools across <!-- DOMAINS:START -->60<!-- DOMAINS:END --> domains, so it computes the answer,
 shows how it got there, and helps you find the question worth asking next.
 
 ## Discovery first
@@ -49,6 +49,7 @@ name instead of returning an empty result that reads as an answer.
 - **Phylogenetics** (`/mcp/phylogenetics`): Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, then compare, reroot, annotate and export them.
 - **Selection (dN/dS)** (`/mcp/selection-dnds`): Measure selection on coding sequences: dN/dS to tell purifying from positive selection.
 - **Genetic code inference** (`/mcp/genetic-code`): Read which genetic code a genome really uses off its own sequence (mitochondria, ciliates, Mycoplasma, metagenomes) before translating, optimising or calling variant effects with the wrong one.
+- **Gene finding** (`/mcp/gene-finding`): Annotate a raw prokaryotic or viral contig: protein-coding, tRNA, tmRNA and other non-coding RNA genes, ready for every other tool.
 - **Population genetics** (`/mcp/population-genetics`): From a VCF and a population map: per-site statistics, linkage disequilibrium, Fst, nucleotide diversity, genotype PCA and ancestry proportions.
 
 **🧬 Cloning & construct design**
@@ -97,7 +98,7 @@ name instead of returning an empty result that reads as an answer.
 - **Read mapping** (`/mcp/read-mapping`): Trim reads, map them to a reference, or assemble them with no reference.
 - **BAM & SAM** (`/mcp/alignment-bam`): Open a window of a BAM or SAM: reads, depth, pairing, and how well they agree with the reference.
 - **Contamination screen** (`/mcp/contamination-screen`): Screen for vector, adapter and primer contamination against UniVec, and mask what a search should not seed on.
-- **Base modification** (`/mcp/base-modification`): Per-site methylation from nanopore and PacBio MM/ML tags, by strand and haplotype.
+- **Methylation & base modification** (`/mcp/base-modification`): Methylation from every kind of read: nanopore and PacBio MM/ML tags by strand and haplotype, bisulfite and EM-seq with read-position bias checks, PacBio kinetics (m6A, m4C, 5mC), per-molecule patterns, and the motifs a genome's methyltransferases mark.
 - **Dot plots** (`/mcp/dotplot`): Compare two sequences, or many, at a glance for repeats, inversions and rearrangements.
 - **Sequence properties** (`/mcp/sequence-properties`): Molecular weight under the record's own topology, GC and AT, and the per-symbol census.
 - **cgMLST typing** (`/mcp/cgmlst`): Call a strain's core-genome MLST allelic profile against a scheme, for outbreak typing.
@@ -109,7 +110,7 @@ name instead of returning an empty result that reads as an answer.
 - **RNA-seq & enrichment** (`/mcp/rnaseq-de`): Differential expression, then over-representation, GSEA and CAMERA on gene sets you can resolve by name.
 - **Splice junctions** (`/mcp/splice-junctions`): Which introns RNA reads splice out, which compete, and which clusters change between groups.
 - **RNA editing** (`/mcp/rna-editing`): Positions where the RNA reads differently from the genome, and what each change does to the protein.
-- **Ribosome profiling** (`/mcp/ribosome-profiling`): P-site offsets, 3-nt periodicity and the ORFs a transcript actually translates.
+- **Ribosome profiling** (`/mcp/ribosome-profiling`): P-site offsets, 3-nt periodicity, the ORFs a transcript actually translates, frameshifts, stop-codon read-through and short ORFs, and the ping-pong signature of small RNAs.
 
 **🧩 Proteins, structures & proteomics**
 
@@ -118,7 +119,7 @@ name instead of returning an empty result that reads as an answer.
 - **Protease digest** (`/mcp/protease-digest`): Which peptides an enzyme (trypsin and dozens more) leaves, with masses and coverage.
 - **Proteomics** (`/mcp/proteomics`): Peptide and fragment masses, isotope envelopes, spectrum scoring from MGF and mzML, protein inference (including Bayesian) and target-decoy q-values.
 - **Antibodies** (`/mcp/antibody`): Number and type a chain, find CDR canonical classes and liabilities, humanise or graft CDRs, compare antibodies and read position frequencies.
-- **Structure comparison** (`/mcp/structure-comparison`): Do two protein chains share a fold, how much, and which residues correspond (TM-score).
+- **Structure comparison** (`/mcp/structure-comparison`): Do two chains or complexes share a fold (TM-score), what core a whole family shares, whether a model complex docks like the native one (CAPRI), and which known structures share a chain's fold.
 - **Structure files & complexes**: Read a PDB or mmCIF file, and see which antibody residues touch which antigen residues, how close, and how.
 
 **⚗️ Chemistry**
