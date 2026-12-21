@@ -2,7 +2,7 @@
 
 _Everything else a bench scientist asks of a sequence._
 
-73 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+75 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -26,6 +26,7 @@ _Everything else a bench scientist asks of a sequence._
 | [`cluster_flow_cytometry_events`](#cluster_flow_cytometry_events) | Which clusters do the events of this population form, and how large is each? |
 | [`cluster_flow_cytometry_flowsom`](#cluster_flow_cytometry_flowsom) | Which cell populations does FlowSOM find in this file, and how large is each? |
 | [`compare_antibodies`](#compare_antibodies) | How do these antibodies' heavy (or light) variable domains differ position by position, and how do their lengths, pI, charge, hydropathy, extinction and CDR charge compare? |
+| [`compare_interfaces`](#compare_interfaces) | Does this model complex put its chains together the way the native complex does, interface by interface, and how good is it by the CAPRI criteria? |
 | [`compile_target_dossier`](#compile_target_dossier) | Is this gene worth pursuing as a drug target, and on whose evidence? |
 | [`correct_flow_cytometry_batches_cycombine`](#correct_flow_cytometry_batches_cycombine) | Where must each cell move so that the batches agree within every group of similar cells, without a control sample? |
 | [`enzyme_cut_counts`](#enzyme_cut_counts) | How many times does each enzyme cut this molecule? |
@@ -36,6 +37,7 @@ _Everything else a bench scientist asks of a sequence._
 | [`estimate_spillover_from_controls`](#estimate_spillover_from_controls) | What spillover matrix do these compensation controls imply? |
 | [`filter_items`](#filter_items) | Which rows of this table meet the condition, and how many were dropped? |
 | [`find_common_substructure`](#find_common_substructure) | What is the largest substructure all of these molecules share? |
+| [`find_genes`](#find_genes) | Where are the protein-coding, tRNA, tmRNA and other non-coding RNA genes on this unannotated prokaryotic sequence? |
 | [`find_orfs`](#find_orfs) | Which open reading frames does this molecule carry, on both strands? |
 | [`find_primer_snps`](#find_primer_snps) | Which known dbSNP variants sit under these primers, and how far is each from the 3' end? |
 | [`fit_flow_cytometry_cell_cycle`](#fit_flow_cytometry_cell_cycle) | What share of these DNA-stained cells is in G1, S and G2/M? |
@@ -1494,6 +1496,82 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### compare_interfaces
+
+**Compare interfaces**: _Does this model complex put its chains together the way the native complex does, interface by interface, and how good is it by the CAPRI criteria?_
+
+Score how closely a model complex reproduces the interfaces of a native (reference) complex, by DockQ v2: for every native chain pair in contact, the fraction of native residue contacts the model keeps (fnat), the fraction of its contacts that are not native (fnonnat), F1, the interface backbone RMSD (iRMSD), the ligand backbone RMSD after superposing the receptor (LRMSD), clashes, and DockQ in [0, 1] with its CAPRI-equivalent class (incorrect, acceptable, medium, high); identical chains are mapped by trying every assignment and keeping the best total. With small_molecule on, HETATM groups (ligands, cofactors) become chains of their own and each protein–ligand pair is scored by its symmetry-corrected ligand RMSD. Answers whether two complexes are bound the same way.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Model and native residues are paired by a global sequence alignment per chain pair; only identical aligned residues are compared, so the two must be the same proteins (or differ only where mismatches are allowed).
+- Heavy atoms from ATOM records; hydrogens are dropped, HETATM records (ligands, waters, modified residues written as HETATM) are left out unless small_molecule is on; the highest-occupancy alternate location is used.
+- With small_molecule on, a ligand pairs only with a ligand of the same residue name, and its pose is compared after superposing the backbone of the receptor residues within 10 Å of the native ligand; symmetric atoms may swap (every bond-graph isomorphism is tried).
+- Interfaces are defined on the native: a native chain pair with no residue contact under 5 Å (4 Å for peptides) is not scored.
+- Chains count as the same protein only when their aligned sequences have no more mismatches than allowed; among those, every mapping is tried and the highest summed DockQ kept.
+
+**Does not:**
+- Small-molecule mode reads ligand chains from PDBx/mmCIF (label_asym_id); in a PDB file a HETATM group shares its protein's chain id and takes that chain over, as in DockQ itself.
+- A ligand interface's DockQ lies between 1/3 and 2/3 by construction (no contacts or interface RMSD exist for it), so it carries no CAPRI class: read its LRMSD.
+- The receptor of each interface is the longer native chain; for two chains of equal length it is the second.
+- DockQ reports quality of an interface, not of the chains' internal folds: compare chains with align_structures for that.
+- Superposition is computed in double precision on the file's single-precision coordinates, so RMSDs agree with DockQ itself to about 1e-4 Å.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `model_structure` | string | **yes** |  |  | the model complex, as PDB or PDBx/mmCIF text. |
+| `native_structure` | string | **yes** |  |  | the native (reference) complex, as PDB or PDBx/mmCIF text; its interfaces are the ones scored. |
+| `model_label` | string |  |  |  | a name for the model in the result (a file name or accession). Advanced. |
+| `native_label` | string |  |  |  | a name for the native in the result (a file name or accession). Advanced. |
+| `mapping` | string |  |  |  | restrict the chain mapping as DockQ's --mapping MODELCHAINS:NATIVECHAINS: AB:BA fixes it, :ABC scores only native chains A, B and C, AB*:BA* fixes the first two and searches the rest. Advanced. |
+| `capri_peptide` | boolean |  | `false` |  | CAPRI peptide criteria: contacts at 4 Å and the interface at 8 Å between CB atoms (for peptide-protein complexes). |
+| `no_align` | boolean |  | `false` |  | pair model and native residues by residue number instead of by sequence alignment. Advanced. |
+| `allowed_mismatches` | number |  | `0` | ≥ 0 | aligned positions two chains may differ at and still count as the same protein (mutants, constructs). Advanced. |
+| `small_molecule` | boolean |  | `false` |  | score small-molecule ligands too: each HETATM group becomes a chain and each protein–ligand pair is scored by ligand RMSD (PDBx/mmCIF input). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `globalDockq` | number or null |  | DockQ averaged over the native interfaces under the best chain mapping |
+| `totalDockq` | number or null |  | DockQ summed over the native interfaces: the score the mapping search maximises |
+| `mapping` | any |  | native chain → model chain pairs of the best mapping |
+| `interfaces` | any |  | per native interface: native and model chains, DockQ, class, fnat (kept/native contacts), fnonnat (non-native/model contacts), F1, iRMSD, LRMSD, clashes, receptor/ligand roles and each side's interface residues |
+| `ligands` | any |  | per protein–ligand interface (small-molecule mode): native and model chains, ligand residue name, symmetry-corrected LRMSD, DockQ, the best atom matching, atoms compared, isomorphisms tried and the receptor residues superposed |
+| `combinations` | number or null |  | how many chain mappings were scored |
+| `nearIdentical` | any |  | chain pairs that differ at under ten aligned positions (candidates for allowed mismatches) |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation per interface, caveats earned by this run and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "compare_interfaces",
+  "arguments": {
+    "model_structure": "<string>",
+    "native_structure": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### compile_target_dossier
 
 **Compile target dossier**: _Is this gene worth pursuing as a drug target, and on whose evidence?_
@@ -2125,6 +2203,93 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "find_common_substructure",
   "arguments": {
     "molecules": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### find_genes
+
+**Find genes**: _Where are the protein-coding, tRNA, tmRNA and other non-coding RNA genes on this unannotated prokaryotic sequence?_
+
+Find the genes on a raw prokaryotic contig or genome: protein-coding genes by Prodigal (start codon, RBS motif, partial ends, confidence and score), trained on the sequence itself or, for a short contig, scored with the best of Prodigal's 50 pre-trained metagenomic models; and tRNA and tmRNA genes by ARAGORN (amino acid, anticodon, intron, tmRNA tag peptide), with a metazoan mitochondrial tRNA model for animal mtDNA, or the tRNAs by tRNAscan-SE's bacterial, archaeal, mitochondrial or other-organellar covariance models (bit score, HMM and secondary-structure scores, isotype-specific model, possible pseudogenes and truncations, archaeal non-canonical introns). Optionally, rRNA and other non-coding RNA genes by every Rfam family (Rfam's genome-annotation protocol through Infernal cmscan), on up to 100,000 bases. Returns every call with its coordinates, Prodigal's GFF and protein FASTA, and ARAGORN's and tRNAscan-SE's reports.
+
+<sub>read-only · runs locally on the engine · long-running</sub>
+
+**Assumes:**
+- The sequence is bacterial or archaeal (or a phage or plasmid of one): Prodigal models prokaryotic genes, without introns.
+- In single-genome mode, every record comes from the same genome, so one model trained on all of them fits each.
+- The translation table is the organism's; a wrong table moves stops and starts. A code read off the record is honoured only through a published table that agrees with it, because an inferred code cannot read stops or starts.
+
+**Does not:**
+- No eukaryotic gene structure: spliced genes are called as fragments or missed.
+- rRNA and other non-coding RNA genes only by the optional Rfam search, which takes at most 100,000 bases (about 15 seconds per kb) and reads every record as linear.
+- tRNAscan-SE runs its bacterial (-B), archaeal (-A), mammalian or vertebrate mitochondrial (-M) and other-organellar (-O) searches and reads every record as linear; its eukaryotic and general (-G) searches are not run. Its bacterial, archaeal and other-organellar searches name anticodons under the standard code, its mitochondrial ones under the vertebrate mitochondrial code.
+- ARAGORN's mitochondrial tRNA model is metazoan (-mt, -mtmam) and tRNAscan-SE's isotype-specific ones are vertebrate; for plant or fungal mitochondria and plastids only tRNAscan-SE's other-organellar search (-O) applies, which scores no isotype and searches no pseudogenes.
+- Metagenomic mode picks one model per record; a chimeric contig gets the model of its larger part.
+
+**Validated:** against the reference implementation by 7 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequence_fasta` | string |  |  |  | FASTA of the contigs or genome to search, one or more records from the same organism. Without it the open record is searched. |
+| `mode` | `"auto"` · `"single"` · `"meta"` |  | `"auto"` |  | how Prodigal models the genes: train on these records (single-genome, needs 20,000 bp and does best from 100,000), score with its 50 pre-trained models (metagenomic, any length), or pick by length. Values: auto (Auto, by length), single (Single genome (train)), meta (Metagenomic (pre-trained)). |
+| `translation_table` | `1` · `2` · `3` · `4` · `5` · `6` · `9` · `10` · `11` · `12` · `13` · `14` · `15` · `16` · `21` · `22` · `23` · `24` · `25` |  | `11` |  | NCBI translation table for single-genome mode (Prodigal -g); metagenomic models carry their own. Values: 1 (1 · Standard), 2 (2 · Vertebrate Mitochondrial), 3 (3 · Yeast Mitochondrial), 4 (4 · Mold Mitochondrial, Protozoan Mitochondrial, Coelenterate Mitochondrial, Mycoplasma, Spiroplasma), 5 (5 · Invertebrate Mitochondrial), 6 (6 · Ciliate Nuclear, Dasycladacean Nuclear, Hexamita Nuclear), 9 (9 · Echinoderm Mitochondrial, Flatworm Mitochondrial), 10 (10 · Euplotid Nuclear), 11 (11 · Bacterial, Archaeal and Plant Plastid), 12 (12 · Alternative Yeast Nuclear), 13 (13 · Ascidian Mitochondrial), 14 (14 · Alternative Flatworm Mitochondrial), 15 (15 · Blepharisma Macronuclear), 16 (16 · Chlorophycean Mitochondrial), 21 (21 · Trematode Mitochondrial), 22 (22 · Scenedesmus obliquus Mitochondrial), 23 (23 · Thraustochytrium Mitochondrial), 24 (24 · Rhabdopleuridae Mitochondrial), 25 (25 · Candidate Division SR1 and Gracilibacteria). Only applies when mode is auto or single. |
+| `use_record_code` | boolean |  | `true` |  | when the record carries a genetic code read off its own sequence (Genetic code, Use this code) or one is given as record_code, call genes under the Prodigal table that agrees with every codon it called, in place of the translation table; single-genome mode only. Only applies when mode is auto or single. |
+| `record_code` | object |  |  |  | a genetic code read off the record: infer_genetic_code's recordCode output. Without it the open record's own inferred code is used, if it has one. Only applies when mode is auto or single. Advanced. |
+| `closed_ends` | boolean |  | `false` |  | no gene may run off a record end (Prodigal -c): for complete, closed sequences. |
+| `mask_n` | boolean |  | `false` |  | no gene may cross a run of 50 or more N (Prodigal -m): for scaffolds with gaps. |
+| `force_non_sd` | boolean |  | `false` |  | train start sites on the free upstream motif even if the genome uses Shine–Dalgarno (Prodigal -n). Only applies when mode is auto or single. Advanced. |
+| `rna_genes` | `"both"` · `"trna"` · `"tmrna"` · `"none"` |  | `"both"` |  | which RNA genes ARAGORN searches for. Values: both (tRNA and tmRNA), trna (tRNA only), tmrna (tmRNA only), none (None). |
+| `topology` | `"auto"` · `"circular"` · `"linear"` |  | `"auto"` |  | whether ARAGORN may call a gene across the origin: the open record's own topology, or as given (a FASTA has none, and is read as circular, ARAGORN's default). Values: auto (The record's own), circular (Circular), linear (Linear). Only applies when rna_genes is both or trna or tmrna. |
+| `trna_introns` | boolean |  | `false` |  | allow anticodon-loop introns up to 3,000 bases (ARAGORN -i), as in archaeal tRNAs; about ten times slower. Only applies when rna_genes is both or trna. |
+| `pseudogenes` | boolean |  | `false` |  | report calls down to 95% of the default thresholds (ARAGORN -ps): possible pseudogenes, marked as such. Only applies when rna_genes is both or trna or tmrna. Advanced. |
+| `trna_model` | `"cytosolic"` · `"metazoan-mt"` · `"mammal-mt"` |  | `"cytosolic"` |  | ARAGORN's tRNA model: cytosolic (bacteria, archaea, plastids), or metazoan mitochondrial (-mt), which also finds tRNAs missing the D- or T-arm, with its mammalian variant (-mtmam). A mitochondrial model names anticodons under the translation table when NCBI calls it mitochondrial, otherwise under ARAGORN's own default for that model. Values: cytosolic (Cytosolic), metazoan-mt (Metazoan mitochondrial), mammal-mt (Mammalian mitochondrial). Only applies when rna_genes is both or trna. |
+| `trna_caller` | `"aragorn"` · `"trnascan"` |  | `"aragorn"` |  | who calls the tRNAs: ARAGORN's heuristic (fast; score is percent of its threshold), or tRNAscan-SE 2.0.13's covariance models (slower; score is bits, with isotype-specific models, pseudogene and truncation flags). ARAGORN still calls the tmRNAs. Values: aragorn (ARAGORN), trnascan (tRNAscan-SE). Only applies when rna_genes is both or trna. |
+| `trnascan_domain` | `"bacteria"` · `"archaea"` · `"mammal-mt"` · `"vertebrate-mt"` · `"organelle"` |  | `"bacteria"` |  | tRNAscan-SE's bacterial (-B) or archaeal (-A) models (the archaeal search also finds non-canonical introns), its mammalian (-M mammal) or vertebrate (-M vert) mitochondrial isotype-specific models, which read anticodons under the vertebrate mitochondrial code and flag tRNAs whose anticodon and model disagree, or its other-organellar search (-O), one general model over the whole record for mitochondria and plastids of any lineage, anticodons under the standard code. ARAGORN's tRNA model must stay cytosolic. Values: bacteria (Bacterial), archaea (Archaeal), mammal-mt (Mammalian mitochondrial), vertebrate-mt (Vertebrate mitochondrial), organelle (Other organellar). Only applies when trna_caller is trnascan. |
+| `rfam_ncrna` | boolean |  | `false` |  | also search every Rfam family (rRNAs, RNase P, SRP RNA, riboswitches, small RNAs) by Rfam's genome-annotation protocol: Infernal cmscan with each family's gathering threshold, keeping the best of overlapping hits. Slow (about 15 seconds per kb), so it takes at most 100,000 bases; reads every record as linear. |
+| `relaxed_tmrna` | boolean |  | `false` |  | relaxed tmRNA resume-sequence search (ARAGORN -r). Only applies when rna_genes is both or tmrna. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `cds` | any |  | one row per protein-coding gene: record, 1-based start and end, strand, partial ends, start codon, RBS motif and spacer, GC, confidence, scores, protein |
+| `rna` | any |  | one row per tRNA or tmRNA gene: record, 1-based start and end, strand, name, caller, score, anticodon and its position, intron, tag peptide, and for a tRNAscan-SE call its isotype model, HMM and structure scores, introns and notes |
+| `ncrna` | any |  | one row per Rfam non-coding RNA gene, when the Rfam search ran: record, 1-based start and end, strand, family, accession, description, clan, bit score, gathering threshold, bias, E-value, overlap mark, truncated end |
+| `cdsCount` | number |  | protein-coding genes called |
+| `trnaCount` | number |  | tRNA genes called |
+| `tmrnaCount` | number |  | tmRNA genes called |
+| `gff` | string or null |  | Prodigal's GFF3 of the protein-coding genes |
+| `proteins` | string or null |  | protein FASTA of every gene (Prodigal -a) |
+| `cdsFasta` | string or null |  | nucleotide FASTA of every gene (Prodigal -d) |
+| `aragorn` | string or null |  | ARAGORN's batch report with each call's secondary structure |
+| `trnascan` | string or null |  | tRNAscan-SE's tabular output (--detail -H): bounds, isotype, anticodon, introns, bit, HMM and secondary-structure scores, isotype model, notes; empty when ARAGORN called the tRNAs |
+| `trnascanStructures` | string or null |  | tRNAscan-SE's secondary structures (-f), one block per tRNA |
+| `records` | any |  | per record: length, gene counts, and the metagenomic model that won |
+| `codeHandOff` | any |  | the record's inferred genetic code and the Prodigal table the genes were called under, with why; null when no inferred code was used |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "find_genes",
+  "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

@@ -2,7 +2,7 @@
 
 _Trace reading, base calling, construct verification, read QC and alignment to a reference._
 
-22 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+28 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -12,19 +12,25 @@ _Trace reading, base calling, construct verification, read QC and alignment to a
 | [`analyze_splice_junctions`](#analyze_splice_junctions) | Which introns do these RNA reads splice out, how often, on which strand, are they annotated, which ones compete for a splice site, which alternative-splicing events does the annotation hold, for full-length reads, whi… |
 | [`call_base_modifications`](#call_base_modifications) | How modified is each CpG (or other context) in this region, on each strand and haplotype, according to these reads' MM/ML calls? |
 | [`call_bases_from_trace`](#call_bases_from_trace) | What bases does the signal call, independent of the instrument's calls? |
+| [`call_bisulfite_methylation`](#call_bisulfite_methylation) | What fraction of reads reads each cytosine of this region as methylated, per context and strand, in this bisulfite or EM-seq library? |
 | [`call_mixed_bases_from_trace`](#call_mixed_bases_from_trace) | Where does a second allele sit under the primary call? |
 | [`call_rna_editing`](#call_rna_editing) | Which positions does the RNA read differently from the genome, and what does each change do to the protein? |
 | [`compare_reads_to_reference`](#compare_reads_to_reference) | Where do this set of reads, aligned in one frame, differ from the reference, and what does each change do to the protein? |
 | [`consensus_from_traces`](#consensus_from_traces) | What is the consensus of these one or two reads? |
 | [`demultiplex_reads`](#demultiplex_reads) | Which index did each read come from, and how many cannot be assigned reliably? |
+| [`detect_kinetic_modifications`](#detect_kinetic_modifications) | Which bases of this reference make the polymerase pause longer than unmodified DNA would according to these PacBio subreads' kinetics, which modification (m6A, m4C, 5mC) explains each pause, and in what fraction of th… |
 | [`draw_trace`](#draw_trace) | Draw this window of the read as a figure. |
 | [`fastq_qc`](#fastq_qc) | Is this FASTQ run fit to use, module by module, the way a FastQC report would grade it? |
 | [`map_reads`](#map_reads) | Where on the reference does each read or contig align, with what MAPQ, as SAM? |
+| [`profile_methylation_bias`](#profile_methylation_bias) | Does the methylation level depend on the position along the read in this bisulfite library, and which read ends should be left out of calling? |
 | [`profile_ribosome_footprints`](#profile_ribosome_footprints) | Where in these footprints is the ribosome's P site, are they 3-nt periodic, and which ORFs on this transcript are translated? |
 | [`read_sequencing_qc`](#read_sequencing_qc) | Is a disappointing read the clone's fault or the run's, from the provider's coverage table or summary? |
 | [`read_structure_consensus`](#read_structure_consensus) | Which base pairs does a Stockholm alignment's consensus structure state, and how many aligned rows actually form each one? |
 | [`recompute_trace_quality`](#recompute_trace_quality) | What Phred quality does each of this trace's calls earn, measured from its peaks? |
 | [`restore_trace_file_calls`](#restore_trace_file_calls) | Put the open read back on its file's own calls. |
+| [`scan_noncanonical_translation`](#scan_noncanonical_translation) | Does a ribosome change frame, read through a stop codon, or translate a short ORF on any of these transcripts? |
+| [`scan_small_rna_signature`](#scan_small_rna_signature) | Do these small RNAs show a 10-nt ping-pong overlap, and how are their lengths and strands distributed? |
+| [`summarise_read_methylation`](#summarise_read_methylation) | Is each molecule over this region methylated as a whole, unmethylated as a whole, or partly, and do the reads fall into separate populations? |
 | [`trace_raw_signal`](#trace_raw_signal) | What did the instrument record before processing: scans, baselines and peak values per channel? |
 | [`trim_reads`](#trim_reads) | What do these FASTQ reads look like after the adapters and low-quality ends are trimmed, and how much was removed? |
 | [`trim_trace`](#trim_trace) | Where should this read's low-quality ends be cut, by the method named? |
@@ -288,6 +294,97 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "call_bases_from_trace",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### call_bisulfite_methylation
+
+**Call bisulfite methylation**: _What fraction of reads reads each cytosine of this region as methylated, per context and strand, in this bisulfite or EM-seq library?_
+
+Call cytosine methylation per reference position from bisulfite or enzymatic-conversion (EM-seq) short-read alignments, as MethylDackel extract does: a C read on a top-strand alignment (or a G on a bottom-strand one) is methylated, a T (or A) unmethylated. Reports CpG, CHG and CHH sites per strand or merged per CpG/CHG, with M-bias inclusion bounds, variant exclusion, a non-CpG conversion filter and mate-overlap resolution. Returns per-site rows, a summary per context and strand, bedGraph, methylKit or a Bismark-style cytosine report.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reads were aligned by a bisulfite-aware aligner (Bismark, bwa-meth, gemBS) to this reference, and RNAME names the same contig.
+- The library is directional: read #1 comes from the original top or bottom strand (non-directional libraries need Bismark's XG/XR tags).
+- Unconverted unmethylated cytosines are rare; the non-CpG level bounds how rare.
+
+**Does not:**
+- No differential test between samples, no smoothing and no region segmentation.
+- The bigWig mappability filter and BED region lists of MethylDackel are not offered; cut the window instead.
+- Reads carrying MM/ML modification tags are read by call_base_modifications, not here.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `alignment_sam` | string | **yes** |  |  | the bisulfite alignments as SAM (samtools view -h of the region), coordinate-sorted. |
+| `reference_fasta` | string |  |  |  | FASTA of the reference the reads were aligned to, or of a window of it whose header names the window (>chr11:2695001-2705000). Without it the open record is the reference. |
+| `contig` | string |  |  |  | the reference's contig name as the SAM's RNAME spells it. Read from the reference's header when it names a window. Advanced. |
+| `origin` | number |  |  | ≥ 1 | coordinate of the reference's first base on its contig. Read from a chr:start-end header when the reference carries one. Advanced. |
+| `cpg` | boolean |  | `true` |  | report cytosines in a CpG context. |
+| `chg` | boolean |  | `false` |  | report cytosines in a CHG context (H is A, C or T). |
+| `chh` | boolean |  | `false` |  | report cytosines in a CHH context. |
+| `merge_context` | boolean |  | `false` |  | merge the two strands of each CpG (and CHG) into one site, as --mergeContext. |
+| `cytosine_report` | boolean |  | `false` |  | report every cytosine of the window, covered or not, with its trinucleotide context (Bismark's cytosine report); incompatible with merging. Advanced. |
+| `min_mapq` | number |  | `10` | 0–255 | minimum MAPQ of a read. |
+| `min_phred` | number |  | `5` | 1–93 | minimum Phred quality of a base. |
+| `min_depth` | number |  | `1` | ≥ 1 | minimum calls for a site to be reported (per merged site with merging). |
+| `min_opposite_depth` | number |  | `0` | ≥ 0 | exclude likely SNPs: minimum reads on the strand opposite a C needed to judge it (0 turns the check off). Advanced. |
+| `max_variant_frac` | number |  | `0` | 0–1 | with min_opposite_depth: the fraction of non-G calls opposite a C at which it is excluded as a variant. Advanced. |
+| `min_conversion` | number |  | `0` | 0–1 | drop reads whose non-CpG conversion is below this fraction (0 keeps all; use with care). Advanced. |
+| `bounds_ot` | string |  |  |  | M-bias inclusion bounds for original-top reads: read #1 first,last then read #2 first,last (1-based; 0 = the read's end), as --OT. Advanced. |
+| `bounds_ob` | string |  |  |  | the same for original-bottom reads, as --OB. Advanced. |
+| `bounds_ctot` | string |  |  |  | the same for complementary-to-original-top reads, as --CTOT. Advanced. |
+| `bounds_ctob` | string |  |  |  | the same for complementary-to-original-bottom reads, as --CTOB. Advanced. |
+| `keep_dupes` | boolean |  | `false` |  | count reads marked as duplicates. Advanced. |
+| `keep_singleton` | boolean |  | `false` |  | count paired reads whose mate did not align. Advanced. |
+| `keep_discordant` | boolean |  | `false` |  | count pairs not flagged properly paired. Advanced. |
+| `ignore_nh` | boolean |  | `false` |  | ignore NH tags (by default NH > 1 drops a read as a multimapper). Advanced. |
+| `min_insert` | number |  | `0` | ≥ 0 | minimum insert size of a paired read. Advanced. |
+| `max_insert` | number |  | `2000` | ≥ 0 | maximum insert size of a paired read. Advanced. |
+| `regions_bed` | string |  |  |  | restrict to these regions: BED text, contig names as the SAM's RNAME spells them (MethylDackel -l); empty uses the whole window. Advanced. |
+| `keep_strand` | boolean |  | `false` |  | with a BED, honour its strand column: a + region keeps only top-strand reads, a - region only bottom-strand ones (--keepStrand). Advanced. |
+| `mappability_bedgraph` | string |  |  |  | per-base mappability over the reads' spans as bedGraph (a Bismap or Umap bigWig's values, or a MethylDackel .bbm's as value/100; contig names as the SAM spells them); reads with too few mappable bases are dropped (MethylDackel -M). Empty applies no filter. Advanced. |
+| `mappability_cutoff` | number |  | `0.01` | 0–1 | a base counts as mappable at or above this value (-t). Advanced. |
+| `min_mappable_bases` | number |  | `15` | ≥ 0 | a read is kept when it, or its mate's span, has at least this many mappable bases (-b); above 127 MethylDackel's counter can never reach it. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `sites` | any |  | one row per cytosine (or merged CpG/CHG): context, 0-based position, width, strand, methylated and unmethylated calls, fraction |
+| `summary` | any |  | per context and strand: sites, calls, methylated calls, mean per-site and pooled fraction |
+| `siteCount` | number |  | rows returned |
+| `files` | any |  | MethylDackel's outputs: bedGraph and methylKit per context, or the cytosine report |
+| `tally` | any |  | where every read went: used, or the filter that dropped it |
+| `variantPositions` | number or null |  | positions excluded as likely variants |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "call_bisulfite_methylation",
+  "arguments": {
+    "alignment_sam": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -628,6 +725,92 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### detect_kinetic_modifications
+
+**Detect kinetic modifications**: _Which bases of this reference make the polymerase pause longer than unmodified DNA would according to these PacBio subreads' kinetics, which modification (m6A, m4C, 5mC) explains each pause, and in what fraction of the molecules?_
+
+Detect DNA base modifications from PacBio polymerase kinetics, as kineticsTools ipdSummary does: every subread's interpulse durations (the ip tag) are normalised, averaged per reference base and strand, and compared with the IPD an in-silico control model predicts for unmodified DNA in the same 15-base context. With identify set, a Viterbi decoder over each strand also names which bases are m6A, m4C or (after Tet1 conversion) 5mC, with a phred-scaled identificationQv, and marks the neighbouring peaks each one explains. With methyl_fraction set, each identified base (or, without identify, each detected site) also gets the fraction of molecules carrying the modification and a 95% bootstrap interval, from ipdSummary's two-exponential mixture fit. With control_sam (subreads of whole-genome-amplified DNA aligned to the same reference) the in-silico model is replaced by ipdSummary's case-control test: a one-sided Welch test of case against control IPDs at every base both measured. HiFi reads made with ccs --hifi-kinetics (per-strand fi/ri tags under a CCS read group, aligned or not) are read too: each read is split into one record per strand as ccs-kinetics-bystrandify does, and each strand is aligned to the reference (minimap2 map-hifi with =/X CIGARs) before the same test. Returns per-base IPD ratios with a Student-t detection score, the bases that pass (the GFF calls, typed by modification when identified), a summary per template base, and ipdSummary's CSV and GFF.
+
+<sub>read-only · runs locally on the engine · long-running</sub>
+
+**Assumes:**
+- Subreads were aligned with =/X CIGARs (pbmm2) to this reference and keep their raw ip tag; HiFi reads keep ccs's per-strand kinetics tags (fi, fp, fn, ri, rp, rn).
+- The control model matches the sequencing chemistry: by default it is picked from the read groups' binding kit, sequencing kit and basecaller version as ipdSummary picks it (pbcore's chemistry table, then kineticsTools' loader: SP2-C2 for Sequel S/P1 and S/P2, SP3-C3 for later Sequel kits); RS II P6-C4 and the generic unknown model are read only when named, and a chemistry with no model (Revio, or one missing from the table) is refused unless a model is named.
+- Coverage per strand is enough for a t-test on the per-base IPDs; an uncalled base at low coverage is weak evidence of no modification.
+
+**Does not:**
+- Identification names only m6A, m4C and Tet1-converted 5mC (read as 5caC); native 5mC, 4mC variants and other modifications are not named.
+- Case-control needs a control of the same strain without modifications (whole-genome amplified); identification is switched off against a control, as in ipdSummary.
+- The modified fraction assumes each site's IPDs are a two-component exponential mixture; at low coverage its interval routinely spans 0 to 1.
+- HiFi reads are re-aligned per strand with minimap2's map-hifi preset, where PacBio's workflow uses pbmm2; a base's IPDs can differ where the two aligners place an indel differently. Secondary, supplementary and hard-clipped HiFi records are left out.
+
+**Validated:** against the reference implementation by 5 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `control_sam` | string |  |  |  | optional: a control sample's subreads (whole-genome-amplified DNA, so unmodified) aligned to the same reference, as SAM with ip tags and @RG, as ipdSummary --control. Given, each base is tested against the control instead of the in-silico model. Advanced. |
+| `alignment_sam` | string | **yes** |  |  | the aligned PacBio subreads as SAM with their ip tag and @RG header (its DS carries FRAMERATEHZ): samtools view -h of the region; or HiFi reads, aligned or unaligned, carrying ccs's fi/fp/fn/ri/rp/rn kinetics tags under a READTYPE=CCS read group. |
+| `hifi_min_coverage` | number |  | `1` | ≥ 1 | HiFi reads only: a strand becomes a record when it has at least this many full passes (fn or rn), as ccs-kinetics-bystrandify --min-coverage. Advanced. |
+| `reference_fasta` | string |  |  |  | FASTA of the reference the subreads were aligned to, or of a window of it whose header names the window (>contig:start-end). Without it the open record is the reference. |
+| `contig` | string |  |  |  | the reference's contig name as the SAM's RNAME spells it. Read from the reference's header. Advanced. |
+| `origin` | number |  |  | ≥ 1 | coordinate of the reference's first base on its contig. Read from a contig:start-end header when the reference carries one. Advanced. |
+| `model` | `"auto"` · `"SP2-C2"` · `"SP3-C3"` · `"P6-C4"` · `"unknown"` |  | `"auto"` |  | the in-silico control model: auto picks it from the read groups' chemistry (binding kit, sequencing kit and basecaller version, decoded by pbcore's chemistry table) as ipdSummary does, SP2-C2 for Sequel S/P1 and S/P2 kits and SP3-C3 for later Sequel, Sequel II and IIe kits (HiFi included); or name one: SP2-C2, SP3-C3, P6-C4 (RS II P6-C4) or unknown (kineticsTools' fallback, which ipdSummary reads only as --ipdModel). |
+| `pvalue` | number |  | `0.01` | 1e-12–1 | a base is called when its one-sided t-test p-value is below this (score above −10·log10 p), as ipdSummary --pvalue. |
+| `min_coverage` | number |  | `3` | ≥ 0 | a call needs MORE than this many IPDs at the base, as ipdSummary --minCoverage. |
+| `max_coverage` | number |  | `-1` |  | IPDs used per base, first n after sorting, as ipdSummary --maxCoverage. The default −1 is ipdSummary's own, which drops the last IPD at every base. Advanced. |
+| `cap_percentile` | number |  | `99` | 50–100 | percentile at which each window's IPDs are capped before averaging, as ipdSummary --cap_percentile. Advanced. |
+| `reference_stride` | number |  | `1000` | ≥ 100 | window size the reference is processed in (the cap and read sampling are per window), as ipdSummary --referenceStride. Advanced. |
+| `max_alignments` | number |  | `1500` | ≥ 1 | subreads used per window; more are sampled down to this, as ipdSummary --maxAlignments. Advanced. |
+| `min_mapq` | number |  | `-1` | -1–255 | minimum mapping quality, as ipdSummary --mapQvThreshold. Advanced. |
+| `identify` | (`"m6A"` · `"m4C"` · `"m5C_TET"`)[] |  | `[]` |  | modifications to name, as ipdSummary --identify: m6A, m4C, and m5C_TET for DNA Tet1-converted before sequencing. Empty detects only (ipdSummary itself defaults to m6A,m4C). |
+| `identify_min_coverage` | number |  | `5` | ≥ 0 | the decoder reads only bases with MORE than this many IPDs, as ipdSummary --identifyMinCov. Advanced. |
+| `methyl_fraction` | boolean |  | `false` |  | also estimate the fraction of molecules carrying the modification, with a 95% bootstrap interval, as ipdSummary --methylFraction: at identified bases with identify set, otherwise at every site with p below the threshold. |
+| `methyl_min_coverage` | number |  | `10` | ≥ 0 | a fraction is estimated only at bases with MORE than this many IPDs, as ipdSummary --methylMinCov; a detected site with fewer reports nan. Advanced. |
+| `model_trees` | number |  | `0` | ≥ 0 | trees of the model to use, as ipdSummary --modelIters; 0 uses every tree. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `sites` | any |  | one row per base and strand with three or more IPDs: 0-based position, strand (0 forward), base, score, trimmed mean IPD, its standard error, model prediction, IPD ratio, IPDs used; against a control, caseControl holds both samples' means, deviations and IPD counts (the control mean then stands in the prediction's place) |
+| `calls` | any |  | the sites that pass the score and coverage filters, plus every identified modification (ipdSummary's GFF records); identified rows carry modification, identificationQv and llr |
+| `identified` | any |  | the calls the decoder named (identify mode): position, strand, modification, identificationQv |
+| `fractions` | any |  | the bases with a modified-fraction estimate: position, strand, modification when identified, frac with its 95% interval fracLow–fracUp (NaN where a detected site had too few IPDs) |
+| `control` | any |  | case-control mode: the control sample's read group and how many of its alignments were used or set aside |
+| `hifi` | any |  | HiFi input: reads read, records left out (secondary, supplementary, hard-clipped), strand records written and those dropped (too few passes, a zero pulse width), and how many strands aligned to the reference |
+| `callCount` | number |  | bases called |
+| `summary` | any |  | per template base: sites measured, calls, mean IPD ratio |
+| `csv` | string or null |  | ipdSummary's CSV (1-based positions), with frac, fracLow and fracUp columns when the fraction is estimated |
+| `gff` | string or null |  | ipdSummary's GFF: modified_base records, or m6A/m4C/m5C records with identificationQv when identified; frac, fracLow and fracUp attributes when the fraction is estimated |
+| `tally` | any |  | subreads, windows sampled, sites, bases with too few IPDs, reads filtered |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "detect_kinetic_modifications",
+  "arguments": {
+    "alignment_sam": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### draw_trace
 
 **Draw trace**: _Draw this window of the read as a figure._
@@ -900,6 +1083,82 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### profile_methylation_bias
+
+**Profile methylation bias**: _Does the methylation level depend on the position along the read in this bisulfite library, and which read ends should be left out of calling?_
+
+Profile methylation along the read (M-bias) in bisulfite or EM-seq alignments, as MethylDackel mbias does: for each conversion strand (OT, OB, CTOT, CTOB), mate and position along the read, the methylated and unmethylated calls, and the inclusion bounds MethylDackel suggests where end repair or adapter read-through bends the profile. The bounds feed call_bisulfite_methylation's bounds_ot … bounds_ctob.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reads were aligned by a bisulfite-aware aligner to this reference, and RNAME names the same contig.
+- The region holds enough calls per read position for the profile to mean something; a few hundred reads is a floor.
+
+**Does not:**
+- Positions are along the read as stored in the alignment, so a reverse-strand read counts from its alignment's left end, as MethylDackel's does.
+- Mates are counted separately and their overlap is not resolved.
+- The suggestion is a heuristic; read the profile before applying it.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `alignment_sam` | string | **yes** |  |  | the bisulfite alignments as SAM (samtools view -h of the region), coordinate-sorted. |
+| `reference_fasta` | string |  |  |  | FASTA of the reference the reads were aligned to, or of a window of it whose header names the window (>chr11:2695001-2705000). Without it the open record is the reference. |
+| `contig` | string |  |  |  | the reference's contig name as the SAM's RNAME spells it. Read from the reference's header when it names a window. Advanced. |
+| `origin` | number |  |  | ≥ 1 | coordinate of the reference's first base on its contig. Read from a chr:start-end header when the reference carries one. Advanced. |
+| `cpg` | boolean |  | `true` |  | profile cytosines in a CpG context. |
+| `chg` | boolean |  | `false` |  | profile cytosines in a CHG context. |
+| `chh` | boolean |  | `false` |  | profile cytosines in a CHH context. |
+| `min_mapq` | number |  | `10` | 0–255 | minimum MAPQ of a read. |
+| `min_phred` | number |  | `5` | 1–93 | minimum Phred quality of a base. |
+| `min_conversion` | number |  | `0` | 0–1 | drop reads whose non-CpG conversion is below this fraction (0 keeps all). Advanced. |
+| `keep_dupes` | boolean |  | `false` |  | count reads marked as duplicates. Advanced. |
+| `keep_singleton` | boolean |  | `false` |  | count paired reads whose mate did not align. Advanced. |
+| `keep_discordant` | boolean |  | `false` |  | count pairs not flagged properly paired. Advanced. |
+| `ignore_nh` | boolean |  | `false` |  | ignore NH tags (by default NH > 1 drops a read as a multimapper). Advanced. |
+| `min_insert` | number |  | `0` | ≥ 0 | minimum insert size of a paired read. Advanced. |
+| `max_insert` | number |  | `2000` | ≥ 0 | maximum insert size of a paired read. Advanced. |
+| `regions_bed` | string |  |  |  | restrict to these regions: BED text, contig names as the SAM's RNAME spells them (MethylDackel -l); empty uses the whole window. Advanced. |
+| `keep_strand` | boolean |  | `false` |  | with a BED, honour its strand column: a + region keeps only top-strand reads, a - region only bottom-strand ones (--keepStrand). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `profile` | any |  | one row per conversion strand, mate and 1-based read position with a call: methylated and unmethylated calls |
+| `suggestedBounds` | any |  | per conversion strand with calls: read 1 first,last and read 2 first,last to include (0 keeps the end), ready for bounds_ot … bounds_ctob |
+| `txt` | string or null |  | MethylDackel's mbias --txt table |
+| `tally` | any |  | where every read went: used, or the filter that dropped it |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "profile_methylation_bias",
+  "arguments": {
+    "alignment_sam": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### profile_ribosome_footprints
 
 **Profile ribosome footprints**: _Where in these footprints is the ribosome's P site, are they 3-nt periodic, and which ORFs on this transcript are translated?_
@@ -909,7 +1168,7 @@ Read ribosome-profiling (Ribo-seq) footprints aligned to transcripts: the P-site
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
-- The reads are ribosome footprints aligned to transcript sequences (a transcriptome alignment), so RNAME is a transcript and the plus strand is the sense strand.
+- The reads are ribosome footprints aligned to transcript sequences (a transcriptome alignment), so RNAME is a transcript and the plus strand is the sense strand — unless genome_annotation_gtf is given, when RNAME is a chromosome and the GTF decides which transcript and strand each read belongs to.
 - The annotation's 5' UTR, CDS and 3' UTR lengths describe the same transcripts the reads were aligned to; CDS lengths include the stop codon.
 - Enough reads span annotated start codons to show the P-site offset; one offset per read length holds across the sample.
 
@@ -917,14 +1176,16 @@ Read ribosome-profiling (Ribo-seq) footprints aligned to transcripts: the P-site
 - Per-sample offsets only: no per-transcript offsets, no replicate pooling, no differential translation between conditions.
 - ORF calling runs on one transcript, the one given; its gene-level collapse needs genomic coordinates and is not done.
 - Codon-level dwell times, frameshift and read-through scores and small-RNA features are not computed.
+- On a genome alignment, a footprint crossing a junction the GTF does not carry is dropped rather than forced onto the nearest model, and a footprint on two transcripts is counted on both.
 
-**Validated:** against the reference implementation by 5 golden suites.
+**Validated:** against the reference implementation by 7 golden suites.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `alignment_sam` | string | **yes** |  |  | the footprints as SAM, aligned to transcript sequences (samtools view -h of a transcriptome BAM). |
+| `genome_annotation_gtf` | string |  |  |  | a GTF, when the SAM is aligned to a GENOME rather than to transcripts: every read is lifted onto the transcripts whose exons contain it (RiboCode's coordinate transform), and the regions come from the GTF instead of annotation_tsv. |
 | `annotation_tsv` | string |  |  |  | riboWaltz's annotation table, tab-separated with the header transcript, l_tr, l_utr5, l_cds, l_utr3: the 5' UTR, CDS (stop included) and 3' UTR length of every transcript. Without it the open record is the only annotated transcript, its CDS feature giving the regions. |
 | `transcript` | string |  |  |  | the transcript to detail (P sites per nucleotide and codon, ORF calls), as RNAME spells it. Defaults to the open record's name. |
 | `transcript_fasta` | string |  |  |  | that transcript's sequence as FASTA, for the ORF calls. Defaults to the open record when its name is the transcript. Advanced. |
@@ -985,7 +1246,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `metaprofilePlot.rules` | object[] |  |  |
 | `metaprofilePlot.rules[].y` | number |  |  |
 | `metaprofilePlot.rules[].label` | string |  |  |
-| `tally` | any |  | where every alignment went: kept, unmapped, past the indel threshold, on an unannotated transcript, on the minus strand |
+| `tally` | any |  | where every alignment went: kept, unmapped, past the indel threshold, on an unannotated transcript, on the minus strand; on a genome alignment, kept, unmapped, past the indel threshold, with no transcript on that chromosome and strand, not liftable onto any transcript's exons, and on more than one transcript |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 
 </details>
@@ -1248,6 +1509,226 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### scan_noncanonical_translation
+
+**Scan noncanonical translation**: _Does a ribosome change frame, read through a stop codon, or translate a short ORF on any of these transcripts?_
+
+Scan ribosome-profiling coverage for non-canonical translation: programmed ribosomal frameshifts (+1 and -1), stop-codon readthrough, and short upstream or downstream ORFs. Builds ORFeus's hidden Markov model from the annotation and the reads themselves, takes the most probable state path through every transcript above a coverage threshold, and reports each event with the log-odds of that path against a canonical-only model.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The coverage files are ribosome-profiling reads aligned to the GENOME (one file per strand), at or near nucleotide resolution: the model reads frame off single positions.
+- The GTF carries protein-coding transcripts with exon records, and its sequence names match the FASTA's.
+- Event probabilities are priors, not fitted: the defaults are ORFeus's own (a frameshift in 1e-5 codons, readthrough in 1e-4 stops).
+
+**Does not:**
+- The log-odds ranks transcripts; it is not a p-value, and no null distribution for it is computed.
+- A transcript whose annotation carries no UTR records gets a mean UTR length of 1 nt, which weakens upstream and downstream ORF calls.
+- Posterior decoding is computed by the engine but not reported here: the Viterbi path is what the events are read from.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `coverage_plus_wig` | string | **yes** |  |  | forward-strand ribo-seq coverage, wiggle (fixedStep or variableStep). |
+| `coverage_minus_wig` | string | **yes** |  |  | reverse-strand ribo-seq coverage, wiggle. |
+| `genome_fasta` | string | **yes** |  |  | the genome the reads were aligned to, as FASTA; its sequence names must match the GTF's. |
+| `annotation_gtf` | string | **yes** |  |  | the annotation as GTF: protein-coding exon, five_prime_utr and three_prime_utr records carrying transcript_id, transcript_name and transcript_biotype. |
+| `coverage` | number |  | `0.1` | ≥ 0 | scan only transcripts averaging more than this many reads per nucleotide. |
+| `alpha` | number |  | `1e-05` | 0–0.999 | prior probability of a programmed frameshift per codon. Advanced. |
+| `beta` | number |  | `0.5` | 0–0.999 | probability that a frameshift is -1 rather than +1. Advanced. |
+| `gamma` | number |  | `0.0001` | 0–0.999 | prior probability of stop-codon readthrough per stop. Advanced. |
+| `delta` | number |  | `0.001` | 0–0.999 | prior probability of a short upstream or downstream ORF. Advanced. |
+| `zeta` | number |  | `1e-10` | 0–0.999 | prior probability of a second, non-overlapping ORF on one transcript. Advanced. |
+| `bins` | number |  | `25` | ≥ 2 | coverage bins the reads are discretised into, one of them reserved for zero. Advanced. |
+| `logspace` | boolean |  | `false` |  | space the coverage bins in log rather than linear space. Advanced. |
+| `pool` | boolean |  | `false` |  | pool every codon of one type when counting coverage emissions, for a transcriptome with 20 ORFs or fewer. Advanced. |
+| `uorf_length` | number |  | `50` | ≥ 6 | mean length of a short upstream ORF, in nucleotides. Advanced. |
+| `dorf_length` | number |  | `50` | ≥ 6 | mean length of a short downstream ORF, in nucleotides. Advanced. |
+| `skip_transcripts` | string |  | `""` |  | transcript NAMES whose codons must not be inferred because they are known to be frameshifted, comma-separated. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `events` | any |  | every non-canonical event found: transcript, kind (frameshift, readthrough, uORF, dORF), 0-based first and last nucleotide, frameshift direction, readthrough stop codon, and the transcript's log-odds |
+| `eventCount` | number |  | events found across every scanned transcript |
+| `transcripts` | any |  | per scanned transcript: mean reads per nucleotide, the score of the annotated, predicted and canonical-only paths, the log-odds and how many events the predicted path holds |
+| `scanned` | number |  | transcripts above the coverage threshold |
+| `skipped` | number |  | transcripts below it |
+| `model` | any |  | the trained model: states in each model, coverage bins, the share of ORFs with each UTR and the mean feature lengths it learned |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "scan_noncanonical_translation",
+  "arguments": {
+    "coverage_plus_wig": "<string>",
+    "coverage_minus_wig": "<string>",
+    "genome_fasta": "<string>",
+    "annotation_gtf": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### scan_small_rna_signature
+
+**Scan small RNA signature**: _Do these small RNAs show a 10-nt ping-pong overlap, and how are their lengths and strands distributed?_
+
+Read a small-RNA alignment: the ping-pong overlap signature (pairs of a forward and a reverse read at each overlap, with the z-score of each overlap against the rest of the window), the overlap probability h, reads per position and polarity, the size distribution per polarity with its strand bias, and a plain count of the 5' base. A 10-nt overlap standing above the window is the signature of a slicer-dependent piRNA amplification loop.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reads are small RNAs aligned to the reference the SAM header names: a forward read is placed at its reference start, a reverse read at its reference end.
+- Query and target size classes are the user's: the defaults, 23-29 nt both ways, are ARTbio's own and suit piRNAs, not siRNAs or miRNAs.
+- Each forward read pairs with at most one reverse read, and a reverse read is used once: this is the pair count the published signature is built on.
+
+**Does not:**
+- The z-score is relative to the overlap window scanned, not to a null model of shuffled reads: widening the window moves every z.
+- The 5' base is a COUNT off the reads and is graded by no oracle; it is never a validated readout.
+- No clustering, no per-cluster signature and no comparison between samples.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `alignment_sam` | string | **yes** |  |  | the small-RNA reads as SAM (samtools view -h of the BAM). |
+| `min_query` | number |  | `23` | ≥ 1 | shortest read of the query class, in nucleotides. |
+| `max_query` | number |  | `29` | ≥ 1 | longest read of the query class. |
+| `min_target` | number |  | `23` | ≥ 1 | shortest read of the target class. |
+| `max_target` | number |  | `29` | ≥ 1 | longest read of the target class. |
+| `min_scope` | number |  | `1` | ≥ 1 | smallest overlap scanned, in nucleotides. |
+| `max_scope` | number |  | `19` | ≥ 1 | largest overlap scanned. |
+| `min_size` | number |  | `20` | ≥ 1 | shortest read length the size table counts. |
+| `max_size` | number |  | `30` | ≥ 1 | longest read length the size table counts. |
+| `nostrand` | boolean |  | `false` |  | place every read at its first covered base, ignoring strand, for the counts and sizes. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `signature` | any |  | per reference and merged: pairs at each overlap and the z-score of that overlap against the rest of the window |
+| `overlapProbability` | any |  | per reference and merged: the probability h that a query read overlaps a target read by each offset, with its z-score |
+| `peakOverlap` | any |  | the overlap with the highest z on the merged row, its z and its pair count |
+| `sizes` | any |  | reads per length and polarity, the reference's strand bias, and each length's z against the other lengths |
+| `counts` | any |  | reads per position and polarity |
+| `fiveEnd` | any |  | reads starting with each base, and their share. A COUNT, graded by no oracle |
+| `reads` | number |  | alignments read |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "scan_small_rna_signature",
+  "arguments": {
+    "alignment_sam": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### summarise_read_methylation
+
+**Summarise read methylation**: _Is each molecule over this region methylated as a whole, unmethylated as a whole, or partly, and do the reads fall into separate populations?_
+
+CpG methylation of each read in bisulfite or EM-seq alignments, as MethylDackel perRead reports it: per read, its methylated and unmethylated CpG calls and its level, with the distribution of levels across reads (how many reads are fully methylated, fully unmethylated or mixed). Molecules that split into a methylated and an unmethylated population mark an imprinted or allele-specifically methylated region, or a mixture of cell types.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reads were aligned by a bisulfite-aware aligner to this reference, and RNAME names the same contig.
+
+**Does not:**
+- CpG only, as perRead counts.
+- A read belongs to the window its start falls in; there is no pileup, so overlapping mates are each listed and no M-bias bound, duplicate, NH, singleton or discordant filter applies.
+- A read with one or two CpG calls can only read 0, 50 or 100 %, so short reads over CpG-poor sequence inflate both extremes; raise min_calls to count the molecules with more evidence.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `alignment_sam` | string | **yes** |  |  | the bisulfite alignments as SAM (samtools view -h of the region), coordinate-sorted. |
+| `reference_fasta` | string |  |  |  | FASTA of the reference the reads were aligned to, or of a window of it whose header names the window (>chr11:2695001-2705000). Without it the open record is the reference. |
+| `contig` | string |  |  |  | the reference's contig name as the SAM's RNAME spells it. Read from the reference's header when it names a window. Advanced. |
+| `origin` | number |  |  | ≥ 1 | coordinate of the reference's first base on its contig. Read from a chr:start-end header when the reference carries one. Advanced. |
+| `min_calls` | number |  | `1` | ≥ 1 | reads with fewer CpG calls are listed but left out of the distribution. |
+| `min_mapq` | number |  | `10` | 0–255 | minimum MAPQ of a read. |
+| `min_phred` | number |  | `5` | 1–93 | minimum Phred quality of a base. |
+| `ignore_flags` | number |  | `0` | ≥ 0 | drop reads carrying any of these SAM flag bits (perRead ignores none by default). Advanced. |
+| `require_flags` | number |  | `0` | ≥ 0 | keep only reads carrying all of these SAM flag bits. Advanced. |
+| `regions_bed` | string |  |  |  | restrict to these regions: BED text, contig names as the SAM's RNAME spells them (MethylDackel -l); empty uses the whole window. Advanced. |
+| `keep_strand` | boolean |  | `false` |  | with a BED, honour its strand column: a + region keeps only top-strand reads, a - region only bottom-strand ones (--keepStrand). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `reads` | any |  | one row per read that passed the filters: name, 0-based start, methylated and unmethylated CpG calls, percent methylated |
+| `histogram` | any |  | reads per 10-point bin of per-read CpG methylation, over reads with at least min_calls calls |
+| `populations` | any |  | counted reads that are fully methylated, fully unmethylated and mixed, with the mean and median per-read level |
+| `txt` | string or null |  | MethylDackel's perRead output: name, contig, start, percent, calls |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "summarise_read_methylation",
+  "arguments": {
+    "alignment_sam": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### trace_raw_signal
 
 **Trace raw signal**: _What did the instrument record before processing: scans, baselines and peak values per channel?_
@@ -1326,6 +1807,7 @@ Trim sequencing adapters and low-quality ends off FASTQ reads before mapping, an
 | `adapter_kind` | `"three_prime"` · `"five_prime"` |  | `"three_prime"` |  | which end the adapter sits at. A read running off the end of its insert hits the 3' adapter, which is why that is the default. |
 | `quality_cutoff_back` | number |  | `0` | 0–93 | quality cutoff for the 3' end, where quality decays with cycle number. 0 is off; 20 is the usual choice. NOT a threshold on individual bases - see the description. |
 | `quality_cutoff_front` | number |  | `0` | 0–93 | quality cutoff for the 5' end, which fails for different reasons than the 3' end and so takes its own number. 0 is off, and off is the usual answer. Advanced. |
+| `nextseq_trim` | number |  | `0` | 0–93 | the two-colour 3' cutoff (cutadapt --nextseq-trim), for NextSeq and NovaSeq reads. On those instruments a dark cycle reads as a G with HIGH quality, so a run-off poly-G tail survives ordinary quality trimming; under this a G scores as cutoff - 1 and the tail goes. 0 is off, and it is wrong to use on a four-colour instrument (HiSeq, MiSeq), where a real high-quality G would be trimmed. Runs before the cutoffs above, and both may run. Advanced. |
 | `max_error_rate` | number |  | `0.1` | 0–0.5 | errors allowed in the adapter match, as a fraction of the overlap. cutadapt's own default. Advanced. |
 | `min_overlap` | number |  | `3` | 1–30 | an adapter overlap shorter than this is ignored. Low values trim real bases by chance - at 1, a read ending in the adapter's first base is 'trimmed'. Advanced. |
 | `min_length` | number |  | `0` | 0–1000 | reads shorter than this after trimming are COUNTED as too short, not removed - this tool does not filter. 0 reports none. Advanced. |

@@ -1,6 +1,6 @@
 # Tool reference
 
-Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
+Every tool on `https://cadett.vercel.app/mcp`: **397** in all. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
 
 ## Sections
 
@@ -9,16 +9,16 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [🧬 Cloning & assembly](cloning.md) | 39 | Digests, ligations, Gibson, Golden Gate, Gateway-style recombination, part grammars and assembly planning. |
 | [🔥 PCR, primers & thermocycling](amplify.md) | 16 | Primer design for every kind of PCR, melting temperatures and reaction simulation. |
 | [✂️ CRISPR & genome editing](crispr.md) | 21 | Guide design and scoring, off-targets, screens, and editing outcomes measured from traces. |
-| [📈 Sanger, sequencing & verification](sequencing.md) | 22 | Trace reading, base calling, construct verification, read QC and alignment to a reference. |
+| [📈 Sanger, sequencing & verification](sequencing.md) | 28 | Trace reading, base calling, construct verification, read QC and alignment to a reference. |
 | [🧪 qPCR & digital PCR](qpcr.md) | 13 | Amplification and melt curves, RDML runs, droplet gating, uncertainty and relative quantification. |
 | [🎛️ Design & expression](design.md) | 49 | Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and annotation. |
-| [🌳 Alignment & phylogenetics](phylo.md) | 22 | Pairwise and multiple alignment, dot plots, model selection, trees and tree comparison. |
+| [🌳 Alignment & phylogenetics](phylo.md) | 23 | Pairwise and multiple alignment, dot plots, model selection, trees and tree comparison. |
 | [🧫 Genomics, variants & copy number](variants.md) | 24 | Variant calls, copy-number segmentation, LOH and mosaicism, genome regions. |
-| [🧩 Proteins, domains & proteomics](protein.md) | 26 | Domains and motifs, residue sites, protein properties and peptide evidence. |
+| [🧩 Proteins, domains & proteomics](protein.md) | 27 | Domains and motifs, residue sites, protein properties and peptide evidence. |
 | [⚗️ Cheminformatics](chem.md) | 16 | Molecules, conformers, scaffolds, reactions, chemical space and library screening. |
 | [🔬 Expression & hypothesis testing](discovery.md) | 15 | Differential expression, gene-set enrichment and falsification-tested discovery programmes. |
-| [🗄️ Public databases & records](data.md) | 23 | Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool. |
-| [📊 Sequence analysis](analyze.md) | 73 | Everything else a bench scientist asks of a sequence. |
+| [🗄️ Public databases & records](data.md) | 24 | Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool. |
+| [📊 Sequence analysis](analyze.md) | 75 | Everything else a bench scientist asks of a sequence. |
 | [🔗 Pipelines & lab records](pipelines.md) | 15 | Chain tools into reproducible workflows, export records, keep lab notes. |
 | [🖥️ Workbench state](workspace.md) | 12 | Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant. |
 
@@ -32,6 +32,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`align_pair`](phylo.md#align_pair) | Align pair | 🌳 Alignment & phylogenetics |
 | [`align_read`](phylo.md#align_read) | Align read | 🌳 Alignment & phylogenetics |
 | [`align_sequences`](phylo.md#align_sequences) | Align sequences | 🌳 Alignment & phylogenetics |
+| [`align_structure_family`](phylo.md#align_structure_family) | Align structure family | 🌳 Alignment & phylogenetics |
 | [`align_structures`](phylo.md#align_structures) | Align structures | 🌳 Alignment & phylogenetics |
 | [`alignment_agreement`](phylo.md#alignment_agreement) | Alignment agreement | 🌳 Alignment & phylogenetics |
 | [`alignment_pca`](phylo.md#alignment_pca) | Alignment PCA | 🌳 Alignment & phylogenetics |
@@ -82,6 +83,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`calibrate_flow_cytometry_beads`](analyze.md#calibrate_flow_cytometry_beads) | Calibrate flow cytometry beads | 📊 Sequence analysis |
 | [`call_base_modifications`](sequencing.md#call_base_modifications) | Call base modifications | 📈 Sanger, sequencing & verification |
 | [`call_bases_from_trace`](sequencing.md#call_bases_from_trace) | Call bases from trace | 📈 Sanger, sequencing & verification |
+| [`call_bisulfite_methylation`](sequencing.md#call_bisulfite_methylation) | Call bisulfite methylation | 📈 Sanger, sequencing & verification |
 | [`call_cgmlst_alleles`](analyze.md#call_cgmlst_alleles) | Call cgmlst alleles | 📊 Sequence analysis |
 | [`call_cq`](qpcr.md#call_cq) | Call Cq | 🧪 qPCR & digital PCR |
 | [`call_mixed_bases_from_trace`](sequencing.md#call_mixed_bases_from_trace) | Call mixed bases from trace | 📈 Sanger, sequencing & verification |
@@ -114,6 +116,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`compare_antibodies`](analyze.md#compare_antibodies) | Compare antibodies | 📊 Sequence analysis |
 | [`compare_constructions`](pipelines.md#compare_constructions) | Compare constructions | 🔗 Pipelines & lab records |
 | [`compare_flow_cytometry_populations`](variants.md#compare_flow_cytometry_populations) | Compare flow cytometry populations | 🧫 Genomics, variants & copy number |
+| [`compare_interfaces`](analyze.md#compare_interfaces) | Compare interfaces | 📊 Sequence analysis |
 | [`compare_molecules`](chem.md#compare_molecules) | Compare molecules | ⚗️ Cheminformatics |
 | [`compare_reads_to_reference`](sequencing.md#compare_reads_to_reference) | Compare reads to reference | 📈 Sanger, sequencing & verification |
 | [`compare_trees`](phylo.md#compare_trees) | Compare trees | 🌳 Alignment & phylogenetics |
@@ -179,6 +182,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`design_sequencing_primers`](amplify.md#design_sequencing_primers) | Design sequencing primers | 🔥 PCR, primers & thermocycling |
 | [`design_split_sites`](cloning.md#design_split_sites) | Design split sites | 🧬 Cloning & assembly |
 | [`design_xenium_probes`](design.md#design_xenium_probes) | Design xenium probes | 🎛️ Design & expression |
+| [`detect_kinetic_modifications`](sequencing.md#detect_kinetic_modifications) | Detect kinetic modifications | 📈 Sanger, sequencing & verification |
 | [`detect_trace_indel`](crispr.md#detect_trace_indel) | Detect trace indel | ✂️ CRISPR & genome editing |
 | [`differential_abundance_flow_cytometry`](discovery.md#differential_abundance_flow_cytometry) | Differential abundance flow cytometry | 🔬 Expression & hypothesis testing |
 | [`differential_expression`](discovery.md#differential_expression) | Differential expression | 🔬 Expression & hypothesis testing |
@@ -188,6 +192,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`discover_codon_outliers`](design.md#discover_codon_outliers) | Discover codon outliers | 🎛️ Design & expression |
 | [`discover_flag_rates`](discovery.md#discover_flag_rates) | Discover flag rates | 🔬 Expression & hypothesis testing |
 | [`discover_gene_tree_discordance`](phylo.md#discover_gene_tree_discordance) | Discover gene tree discordance | 🌳 Alignment & phylogenetics |
+| [`discover_methylation_motifs`](protein.md#discover_methylation_motifs) | Discover methylation motifs | 🧩 Proteins, domains & proteomics |
 | [`discover_reference_concordance`](discovery.md#discover_reference_concordance) | Discover reference concordance | 🔬 Expression & hypothesis testing |
 | [`discover_reference_stability`](discovery.md#discover_reference_stability) | Discover reference stability | 🔬 Expression & hypothesis testing |
 | [`discover_site_avoidance`](discovery.md#discover_site_avoidance) | Discover site avoidance | 🔬 Expression & hypothesis testing |
@@ -228,6 +233,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`find_accessions`](data.md#find_accessions) | Find accessions | 🗄️ Public databases & records |
 | [`find_assemblies`](cloning.md#find_assemblies) | Find assemblies | 🧬 Cloning & assembly |
 | [`find_common_substructure`](analyze.md#find_common_substructure) | Find common substructure | 📊 Sequence analysis |
+| [`find_genes`](analyze.md#find_genes) | Find genes | 📊 Sequence analysis |
 | [`find_linear_motifs`](protein.md#find_linear_motifs) | Find linear motifs | 🧩 Proteins, domains & proteomics |
 | [`find_orfs`](analyze.md#find_orfs) | Find ORFs | 📊 Sequence analysis |
 | [`find_primer_snps`](analyze.md#find_primer_snps) | Find primer SNPs | 📊 Sequence analysis |
@@ -317,6 +323,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`population_fst`](variants.md#population_fst) | Population Fst | 🧫 Genomics, variants & copy number |
 | [`population_site_stats`](variants.md#population_site_stats) | Population site stats | 🧫 Genomics, variants & copy number |
 | [`primer_check`](amplify.md#primer_check) | Primer check | 🔥 PCR, primers & thermocycling |
+| [`profile_methylation_bias`](sequencing.md#profile_methylation_bias) | Profile methylation bias | 📈 Sanger, sequencing & verification |
 | [`profile_ribosome_footprints`](sequencing.md#profile_ribosome_footprints) | Profile ribosome footprints | 📈 Sanger, sequencing & verification |
 | [`propagate_uncertainty`](qpcr.md#propagate_uncertainty) | Propagate uncertainty | 🧪 qPCR & digital PCR |
 | [`protein_digest`](cloning.md#protein_digest) | Protein digest | 🧬 Cloning & assembly |
@@ -366,8 +373,10 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`scaffold_network`](chem.md#scaffold_network) | Scaffold network | ⚗️ Cheminformatics |
 | [`scan_intrinsic_terminators`](analyze.md#scan_intrinsic_terminators) | Scan intrinsic terminators | 📊 Sequence analysis |
 | [`scan_motif_sites`](protein.md#scan_motif_sites) | Scan motif sites | 🧩 Proteins, domains & proteomics |
+| [`scan_noncanonical_translation`](sequencing.md#scan_noncanonical_translation) | Scan noncanonical translation | 📈 Sanger, sequencing & verification |
 | [`scan_protein_domains`](protein.md#scan_protein_domains) | Scan protein domains | 🧩 Proteins, domains & proteomics |
 | [`scan_sigma70_promoters`](analyze.md#scan_sigma70_promoters) | Scan sigma70 promoters | 📊 Sequence analysis |
+| [`scan_small_rna_signature`](sequencing.md#scan_small_rna_signature) | Scan small RNA signature | 📈 Sanger, sequencing & verification |
 | [`scan_splice_sites`](analyze.md#scan_splice_sites) | Scan splice sites | 📊 Sequence analysis |
 | [`score_overhang_fidelity`](cloning.md#score_overhang_fidelity) | Score overhang fidelity | 🧬 Cloning & assembly |
 | [`score_rbs`](design.md#score_rbs) | Score RBS | 🎛️ Design & expression |
@@ -379,6 +388,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`screen_molecule_library`](crispr.md#screen_molecule_library) | Screen molecule library | ✂️ CRISPR & genome editing |
 | [`screen_oligo_structure`](crispr.md#screen_oligo_structure) | Screen oligo structure | ✂️ CRISPR & genome editing |
 | [`scrub_restriction_sites`](cloning.md#scrub_restriction_sites) | Scrub restriction sites | 🧬 Cloning & assembly |
+| [`search_fold_databases`](data.md#search_fold_databases) | Search fold databases | 🗄️ Public databases & records |
 | [`search_literature`](data.md#search_literature) | Search literature | 🗄️ Public databases & records |
 | [`search_literature_works`](data.md#search_literature_works) | Search literature works | 🗄️ Public databases & records |
 | [`search_molecule_library`](chem.md#search_molecule_library) | Search molecule library | ⚗️ Cheminformatics |
@@ -390,6 +400,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **386** in all. Generated from th
 | [`simulate_taqman_curve`](qpcr.md#simulate_taqman_curve) | Simulate TaqMan curve | 🧪 qPCR & digital PCR |
 | [`size_fragments`](analyze.md#size_fragments) | Size fragments | 📊 Sequence analysis |
 | [`solve_dilution`](amplify.md#solve_dilution) | Solve dilution | 🔥 PCR, primers & thermocycling |
+| [`summarise_read_methylation`](sequencing.md#summarise_read_methylation) | Summarise read methylation | 📈 Sanger, sequencing & verification |
 | [`summarize_rows`](analyze.md#summarize_rows) | Summarize rows | 📊 Sequence analysis |
 | [`survey_off_targets`](crispr.md#survey_off_targets) | Survey off targets | ✂️ CRISPR & genome editing |
 | [`synthesize_flow_cytometry`](analyze.md#synthesize_flow_cytometry) | Synthesize flow cytometry | 📊 Sequence analysis |

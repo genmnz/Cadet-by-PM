@@ -2,7 +2,7 @@
 
 _Pairwise and multiple alignment, dot plots, model selection, trees and tree comparison._
 
-22 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+23 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -11,7 +11,8 @@ _Pairwise and multiple alignment, dot plots, model selection, trees and tree com
 | [`align_pair`](#align_pair) | How do these two sequences line up on their own, end to end or over their best-matching stretch? |
 | [`align_read`](#align_read) | How does one sequencing read align to the reference, as two gapped rows? |
 | [`align_sequences`](#align_sequences) | How do these sequences line up column by column, by partial-order alignment (a pile of reads over one locus) or progressive alignment (a family of homologous genes)? |
-| [`align_structures`](#align_structures) | Do these two protein chains share a fold, how much of it, and which residues correspond? |
+| [`align_structure_family`](#align_structure_family) | Do these structures share one fold, which residues line up across all of them, where is their common core, and which member fits the family least? |
+| [`align_structures`](#align_structures) | Do these two protein or nucleic-acid chains (or whole complexes) share a fold, how much of it, and which residues and chains correspond? |
 | [`alignment_agreement`](#alignment_agreement) | How well do the reads in this window agree with the reference beneath them? |
 | [`alignment_pca`](#alignment_pca) | How do the rows of this alignment group, on the principal axes of their pairwise similarity or on a PaSiMap embedding of their pairwise alignment scores? |
 | [`alignment_redundancy`](#alignment_redundancy) | Which rows of this alignment are near-copies of a longer row, at what identity? |
@@ -246,22 +247,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
-### align_structures
+### align_structure_family
 
-**Align structures**: _Do these two protein chains share a fold, how much of it, and which residues correspond?_
+**Align structure family**: _Do these structures share one fold, which residues line up across all of them, where is their common core, and which member fits the family least?_
 
-Align two protein structures by TM-align: find which residues correspond without using the sequence, superpose the moving chain onto the reference, and report the TM-score normalized by each chain's length (with the authors' bands: under 0.17 random, over 0.5 about the same fold), the RMSD over the aligned core, sequence identity of the aligned pairs, the gapped alignment, the rotation and every aligned pair by author residue number.
+Align three or more protein, RNA or DNA chains at once into one frame and one consensus alignment (US-align's multiple structure alignment, -mm 4): pick the representative chain, superpose every chain onto it, and report each chain's mean TM-score against the rest, the average pairwise TM-score, RMSD and identity, the consensus rows, every chain's rotation into the common frame, the columns every chain shares (the structural core) and how far apart each column's residues sit.
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
-- Each chain is represented by its Cα atoms from ATOM records (first alternate location); modified residues written as HETATM, such as selenomethionine, are left out, as TM-align leaves them.
-- The two structures are single protein chains; a complex is compared one chain pair at a time.
+- Each chain is represented by its Cα atoms (C3′ for nucleotides) from ATOM records (first alternate location); modified residues written as HETATM are left out, as US-align leaves them.
+- Every pair is first aligned by TM-align and scored by the mean chain length; the chain with the highest summed score is the representative every other chain is placed around.
+- Nucleic-acid parameters apply when nucleotides are the majority across all chains together, upstream's rule.
 
 **Does not:**
-- Protein only: RNA and DNA chains use US-align's parameters, which are not ported.
-- No circular-permutation alignment and no multi-chain (complex) alignment.
-- A heuristic search: TM-align's answer, not a proof that no better superposition exists.
+- A sequential alignment: circular permutants line up only in the part that keeps its order (US-align -mm 4 has no permutation mode).
+- US-align refuses -mm with a given correspondence and with -u, so neither can be supplied.
+- Column spread is computed here from the program's superposition (RMS distance from the column centroid); it is not a US-align output.
+- A heuristic search: US-align's answer, not a proof that no better multiple alignment exists.
 
 **Validated:** against the reference implementation by 3 golden suites.
 
@@ -269,16 +272,105 @@ Align two protein structures by TM-align: find which residues correspond without
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
+| `structures` | string[] | **yes** |  |  | the structures, each as PDB or PDBx/mmCIF text; one chain is taken from each unless chains or all_chains say otherwise. |
+| `labels` | string[] |  |  |  | a name per structure for the result (a file name or accession); structure 1, 2, … when empty. Advanced. |
+| `chains` | string[] |  |  |  | per structure, the author chain ids to take, comma separated (the first chain when empty; _ for a blank id). Only applies when all_chains is false. |
+| `all_chains` | boolean |  | `false` |  | take every chain of every structure (for example every globin of a haemoglobin tetramer). |
+| `fast` | boolean |  | `false` |  | US-align -fast for every pair search: quicker, occasionally lower scores; switched on by itself when the chains other than the longest pass 750 residues. Advanced. |
+| `average_length` | boolean |  | `false` |  | also report the average TM-score normalized by the average length of each pair (-a T). Advanced. |
+| `scale_d0` | number |  |  | ≥ 0.1 | also report the average TM-score with d0 fixed at this distance in Å (-d). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `representative` | string or null |  | the chain every other chain is placed around (highest summed TM-score) |
+| `members` | any |  | per chain: name, length, mean TM-score against the rest by its own length, mean identity, d0, and its consensus row |
+| `tmScoreByShorter` | number or null |  | average pairwise TM-score, each pair normalized by its shorter chain |
+| `tmScoreByMeanLength` | number or null |  | average pairwise TM-score normalized by the mean chain length (US-align's family score) |
+| `rmsd` | number or null |  | average RMSD (Å) over each pair's aligned residues |
+| `alignedLength` | number or null |  | average aligned residues per pair (integer, as US-align prints it) |
+| `pairTmScores` | any |  | matrix of pair TM-scores: row chain against column chain, normalized by the row chain's length |
+| `core` | any |  | consensus columns (0-based) where every chain has a residue: the shared structural core |
+| `columns` | any |  | per consensus column: how many chains have a residue there and their RMS spread (Å) in the common frame |
+| `superpositions` | any |  | per chain, translation t and rotation u into the common frame: X = t + u·x |
+| `scoringParameters` | string or null |  | protein (Cα d0) or nucleic acid (US-align's C3′ d0), by upstream's majority rule |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation, caveats earned by this run and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "align_structure_family",
+  "arguments": {
+    "structures": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### align_structures
+
+**Align structures**: _Do these two protein or nucleic-acid chains (or whole complexes) share a fold, how much of it, and which residues and chains correspond?_
+
+Align two protein, RNA or DNA structures by TM-align (in sequence order, in any order with US-align's non-sequential modes, or as rigid fragments joined by hinges with its flexible mode), or two whole complexes by MM-align (whole_complex: chains paired automatically, one complex TM-score; or superposed on residues paired by author number, by sequence, or by chain and number; or, with place_each_chain, every moving chain placed in the reference oligomer by its own superposition, US-align -mm 2) (US-align's nucleic-acid parameters when nucleotides are the majority of the pair): find which residues correspond without using the sequence, superpose the moving chain onto the reference, and report the TM-score normalized by each chain's length (for proteins with the authors' bands: under 0.17 random, over 0.5 about the same fold), the RMSD over the aligned core, sequence identity of the aligned pairs, the gapped alignment, the rotation and every aligned pair by author residue number.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Each chain is represented by its Cα atoms (C3′ for nucleotides) from ATOM records (first alternate location); modified residues written as HETATM, such as selenomethionine or a modified base, are left out, as TM-align leaves them, unless hetatm reads them (US-align -het).
+- By default one chain of each structure is compared; with whole_complex every chain of both is aligned at once by MM-align, which pairs chains itself and scores the whole complex (unpaired chains still count in its length).
+- With place_each_chain (US-align -mm 2) the chains are paired as MM-align pairs them, but each moving chain is then superposed on its partner alone: one TM-score and one rotation per chain, no complex score.
+- Nucleic-acid parameters (d0 and base-pair secondary structure) apply when nucleotides are the majority of the two chains' residues together, upstream's rule; a protein chain against an RNA chain takes whichever is larger.
+
+**Does not:**
+- The TM-score bands quoted are for proteins; no band is stated for nucleic acids.
+- Whole-complex alignment pairs each chain with at most one partner and never pairs protein with nucleic acid; it cannot take a chain choice, alignment_fasta, a normalization length or circular permutation (US-align refuses -mm with -i, -I and -u), though its residues can be paired by number or sequence (-TMscore 6/7).
+- Circular permutation permutes the moving chain only, at one cut, and cannot be combined with a given correspondence (TM-align refuses -cp with -i or -I).
+- A non-sequential alignment (superpose_by structure_any_order or structure_elements_in_order, US-align -mm 5 or 6) takes no correspondence, normalization length or circular permutation (US-align refuses -mm with -i, -I and -u); its alignment rows list the reference in order, each residue over the moving residue paired with it, then the moving chain's unpaired residues.
+- Superposing by residue number or by sequence (US-align -TMscore 1 or 5; with whole_complex, 6 or 7 inside MM-align's chain mapping) runs no structural search, so it takes no alignment_fasta, -fast or circular permutation, and a single chain pair with fewer than three pairs is refused. Pairing by residue number and chain (-TMscore 2 by chain id, 3 by chain order) reads every chain of each file as one body, so it needs whole_complex and maps no chains.
+- Placing each chain (place_each_chain, US-align -mm 2) needs a reference with at least as many chains as the moving file, and takes a structural search only (no superpose_by other than structure).
+- A flexible alignment (superpose_by structure_with_hinges, US-align -mm 7) takes no correspondence, normalization length, circular permutation or whole_complex; it reports one superposition per rigid fragment, and the alignment's match line names each pair's fragment instead of marking distance.
+- A heuristic search: TM-align's answer, not a proof that no better superposition exists.
+
+**Validated:** against the reference implementation by 15 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
 | `moving_structure` | string | **yes** |  |  | the structure to move, as PDB or PDBx/mmCIF text. |
 | `reference_structure` | string | **yes** |  |  | the structure it is superposed onto, as PDB or PDBx/mmCIF text. Scores normalized by this chain's length are the ones to quote. |
-| `moving_chain` | string |  |  |  | author chain id in the moving structure (the first chain when empty; _ for a blank id). |
-| `reference_chain` | string |  |  |  | author chain id in the reference structure (the first chain when empty; _ for a blank id). |
-| `fast` | boolean |  | `false` |  | TM-align -fast: fewer starting points and iterations; quicker, occasionally a lower TM-score. Advanced. |
+| `whole_complex` | boolean |  | `false` |  | align every chain of both structures at once (MM-align, US-align -mm 1): pair the chains, superpose the complexes as rigid bodies and score them with one TM-score. |
+| `place_each_chain` | boolean |  | `false` |  | place every moving chain in the reference oligomer on its own (MMdock, US-align -mm 2): chains are paired as MM-align pairs them, then each pair is superposed alone, giving one TM-score and one rotation per chain: where each subunit sits in the assembly, not one rigid-body fit. The reference needs at least as many chains. Only applies when whole_complex is true. |
+| `moving_chain` | string |  |  |  | author chain id in the moving structure (the first chain when empty; _ for a blank id). Only applies when whole_complex is false. |
+| `reference_chain` | string |  |  |  | author chain id in the reference structure (the first chain when empty; _ for a blank id). Only applies when whole_complex is false. |
+| `superpose_by` | `"structure"` · `"structure_any_order"` · `"structure_elements_in_order"` · `"structure_with_hinges"` · `"residue_number"` · `"sequence"` · `"residue_number_and_chain"` · `"residue_number_and_chain_order"` |  | `"structure"` |  | how residues are paired before superposing: found from the structures by TM-align's search in sequence order (the default; MM-align's with whole_complex); found from the structures in any order (US-align -mm 5, fully non-sequential: rearranged or swapped segments), or in any order between helices and strands but in order inside each (-mm 6, semi-non-sequential); or in sequence as rigid fragments joined by hinges, each fragment with its own superposition (-mm 7, flexible: a protein whose domains moved); or given, as residues with the same author residue number (-TMscore 1, a model against its native; 6 inside each chain pair with whole_complex) or as a glocal sequence alignment (-TMscore 5; 7 with whole_complex), then superposed and scored without changing the pairs; or, with whole_complex, every chain read as one body and residues paired by author residue number within the chain of the same id (-TMscore 2) or at the same place in the file (-TMscore 3), with no chain mapping. Values: structure (Structure, in sequence), structure_any_order (Structure, any order), structure_elements_in_order (Structure, helices and strands kept in order), structure_with_hinges (Structure, with hinges), residue_number (Residue number), sequence (Sequence alignment), residue_number_and_chain (Residue number and chain id), residue_number_and_chain_order (Residue number and chain order). |
+| `fast` | boolean |  | `false` |  | TM-align -fast: fewer starting points and iterations; quicker, occasionally a lower TM-score. Only applies when superpose_by is structure or structure_any_order or structure_elements_in_order or structure_with_hinges. Advanced. |
+| `hinges` | number |  | `9` | 0–9 | most hinges a flexible alignment may place (US-align -hinge, 0–9): the moving chain is fitted as up to this many plus one rigid fragments; 0 is a rigid alignment. Only applies when superpose_by is structure_with_hinges. Advanced. |
+| `region_search` | boolean |  | `false` |  | US-align -afp: when the flexible alignment's TM-score is under region_pass, cut both chains into rigid regions from aligned fragment pairs (12-residue windows that superpose closely, chained with gap and twist penalties as in FATCAT), align each region pair flexibly on its own, and keep the stitched alignment if it scores higher. Only applies when superpose_by is structure_with_hinges. Advanced. |
+| `region_pass` | number |  | `0.85` | 0–1 | US-align -TMpass: the flexible alignment stands without a region search when its higher TM-score (by either chain) reaches this. Only applies when region_search is true. Advanced. |
+| `share_hinges` | boolean |  | `false` |  | on: the hinges allowance is shared out across the regions, the most strained region (largest internal-distance change) first (US-align -afp with -hinge given); off: each region may take two hinges and the allowance stays at US-align's default 9 (-hinge not given). Only applies when region_search is true. Advanced. |
 | `average_length` | boolean |  | `false` |  | also report the TM-score normalized by the average of the two lengths (TM-align -a T). Advanced. |
-| `normalize_length` | number |  |  | ≥ 1 | also report the TM-score normalized by this length, in residues (TM-align -u). Advanced. |
+| `normalize_length` | number |  |  | ≥ 1 | also report the TM-score normalized by this length, in residues (TM-align -u). Only applies when superpose_by is structure or residue_number or sequence. Advanced. |
 | `scale_d0` | number |  |  | ≥ 0.1 | also report the TM-score with d0 fixed at this distance in Å, and mark pairs closer than it (TM-align -d). Advanced. |
-| `alignment_fasta` | string |  |  |  | a residue correspondence as two aligned FASTA records (moving first, then reference), as TM-align reads with -i or -I. Advanced. |
-| `superposed_pdb` | boolean |  | `false` |  | also return the superposed pair as one PDB file (the moving chain carried onto the reference, the B-factor column holding each aligned residue's distance in Å), the file the panel opens in the 3D viewer. Off by default: it is as large as both structures. |
+| `circular_permutation` | boolean |  | `false` |  | allow the moving chain to align as a circular permutation, its C-terminal part before its N-terminal part (TM-align -cp); kept only when it beats the native order on aligned length and TM-score. Only applies when superpose_by is structure. Advanced. |
+| `alignment_fasta` | string |  |  |  | a residue correspondence as two aligned FASTA records (moving first, then reference), as TM-align reads with -i or -I. Only applies when superpose_by is structure. Advanced. |
+| `mirror` | boolean |  | `false` |  | align the moving structure's mirror image (US-align -mirror 1: z negated), the test of whether a D-protein matches the L form; read HETATM residues too, since D-amino acids are usually written as HETATM. Advanced. |
+| `hetatm` | `"none"` · `"all"` · `"selenomethionine"` |  | `"none"` |  | which HETATM residues are read as part of a chain (US-align -het): none (the default, ATOM records only), every one with a Cα or C3′ atom (D-amino acids and modified residues), or selenomethionine alone. Values: none (None), all (All), selenomethionine (Selenomethionine only). Advanced. |
+| `superposed_pdb` | boolean |  | `false` |  | also return the superposed pair (every chain of both complexes, with whole_complex) as one PDB file (the moving chain carried onto the reference, the B-factor column holding each aligned residue's distance in Å), the file the panel opens in the 3D viewer. Off by default: it is as large as both structures. |
 | `alignment_mode` | `"seed"` · `"fixed"` |  | `"seed"` |  | how the given correspondence is used: as one more starting point for the search (-i), or scored exactly as given (-I). Values: seed (Start the search from it), fixed (Score it as given). Only applies when alignment_fasta is set. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -287,13 +379,23 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `tmScoreByReference` | number or null |  | TM-score normalized by the reference chain's length |
-| `tmScoreByMoving` | number or null |  | TM-score normalized by the moving chain's length |
+| `tmScoreByReference` | number or null |  | TM-score normalized by the reference chain's (or, with whole_complex, the reference complex's) length |
+| `tmScoreByMoving` | number or null |  | TM-score normalized by the moving chain's (or complex's) length |
 | `rmsd` | number or null |  | RMSD (Å) over the aligned pairs |
 | `alignedLength` | number or null |  | aligned residue pairs |
 | `alignment` | any |  | the gapped alignment: moving row, match line (':' closer than d0Out, '.' other pairs), reference row |
 | `pairs` | any |  | every aligned pair: author residue number and residue of each chain, and their distance after superposition |
-| `superposition` | any |  | translation t and rotation u that move the moving chain onto the reference: X = t + u·x |
+| `superposition` | any |  | translation t and rotation u that move the moving chain onto the reference: X = t + u·x (with hinges, the first fragment's; every fragment's is in fragments) |
+| `scoringParameters` | string or null |  | which TM-score parameters scored the pair: protein (Cα d0) or nucleic acid (US-align's C3′ d0), by upstream's majority rule |
+| `nonSequential` | string or null |  | with superpose_by structure_any_order or structure_elements_in_order: which non-sequential mode ran (full or semi); null for a sequential alignment |
+| `fragments` | any |  | with superpose_by structure_with_hinges: each rigid fragment's translation t and rotation u (X = t + u·x) and how many aligned pairs it carries, in order; null otherwise |
+| `regionSearch` | any |  | with region_search: the TM-score threshold, the flexible alignment's own higher TM-score, whether the region search ran and whether its stitched alignment won, the region boundaries of each chain (0-based residue positions) and the RMSD cut-off set that produced them; null otherwise |
+| `correspondence` | any |  | with superpose_by residue_number, sequence or (whole_complex) residue_number_and_chain(_order): how residues were paired, how many pairs were given (one chain pair, or one body), and (by sequence, one chain pair) the score table the alignment used; null for a structural search |
+| `circularPermutation` | any |  | when circular permutation was allowed: whether a permuted order won and, if so, the moving chain's residue (author number) the permuted chain starts at; null when not allowed |
+| `chainPairs` | any |  | whole_complex only: each moving chain and the reference chain it was paired with, and the residue pairs it contributes; null for a single-chain run |
+| `unassignedChains` | any |  | whole_complex only: chains of each complex left without a partner (they still count in that complex's length); null for a single-chain run |
+| `placements` | any |  | place_each_chain only: per moving chain, the reference chain it was placed on, its TM-score by each chain's length, RMSD, aligned and identical pairs, its own translation t and rotation u (X = t + u·x) and its gapped alignment |
+| `unplacedChains` | any |  | place_each_chain only: moving chains no reference chain could take, and reference chains the pairing search ran on in part (more than twice the longest moving chain) |
 | `superposedPdb` | string or null |  | the superposed pair as one PDB file: the reference chain as deposited and the moving chain moved onto it, each aligned residue's distance (Å) in the B-factor column and 99.99 outside the alignment. Only with `superposed_pdb` |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation, caveats earned by this run and machinery, generated from this run |
 
@@ -1487,8 +1589,6 @@ Describe a tree without rebuilding it: its shape statistics (tips, height, balan
 **Does not:**
 - Describes the tree as given; a shape statistic on a poorly supported tree describes the estimate, not the clade's history.
 - The gamma statistic assumes a complete, ultrametric tree.
-
-**Not read from this result:** The answer is the tree's measurements (tip and node counts, height, the lineage-through-time curve, patristic distances), which the outputs carry; the Stats tab shows them as readouts and writes no reading over them.
 
 **Validated:** against the reference implementation by 3 golden suites.
 

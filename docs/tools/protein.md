@@ -2,7 +2,7 @@
 
 _Domains and motifs, residue sites, protein properties and peptide evidence._
 
-26 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+27 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -16,6 +16,7 @@ _Domains and motifs, residue sites, protein properties and peptide evidence._
 | [`antibody_position_frequencies`](#antibody_position_frequencies) | Which residues of this variable domain are unusual at their IMGT position, measured against the species' germline alleles or an expressed repertoire? |
 | [`bayesian_protein_inference`](#bayesian_protein_inference) | What is the posterior probability that each protein, group and match is present? |
 | [`delta_blast_smart`](#delta_blast_smart) | Which of these subject proteins resemble this one, by a profile built from its SMART domains? |
+| [`discover_methylation_motifs`](#discover_methylation_motifs) | Which sequence motifs are methylated in this genome, on which base, and which known methyltransferase specificities do they match? |
 | [`find_linear_motifs`](#find_linear_motifs) | Which short linear motifs from ELM does this protein carry, after ELM's own filters? |
 | [`graft_antibody_cdrs`](#graft_antibody_cdrs) | Which human germline framework accepts this domain's CDRs, and what is the grafted sequence? |
 | [`humanize_antibody`](#humanize_antibody) | Which framework mutations does Sapiens make to humanize this variable domain, keeping the parental CDRs? |
@@ -525,6 +526,78 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "delta_blast_smart",
   "arguments": {
     "protein": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### discover_methylation_motifs
+
+**Discover methylation motifs**: _Which sequence motifs are methylated in this genome, on which base, and which known methyltransferase specificities do they match?_
+
+Discover the sequence motifs a bacterium's methyltransferases modify, as nanomotif motif_discovery does: from a bedMethyl modification pileup (modkit pileup) and the assembly it was called on, the confidently methylated positions of each genome and modification type (6mA, 5mC, 4mC) are compared with random background windows, a motif tree is grown from the modified base and scored by a Beta-Bernoulli posterior predictive, then pruned, merged and paired with its reverse complement. Returns each motif with its modified base, scored occurrences, every occurrence placed on the assembly with its pileup fraction, the REBASE restriction-modification systems whose cognate methylase marks the same site, and nanomotif's bin-motifs.tsv.
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
+
+**Assumes:**
+- The pileup was called on this assembly (contig names match the pileup's first column) and its rows of each contig are together, as modkit writes them.
+- Contigs are grouped into genomes correctly: one genome, one per contig, or a contig-to-bin table from binning.
+- Coverage is enough for the methylated fraction at a position to mean something (the coverage floor).
+
+**Does not:**
+- A mod type is searched in a genome only when one of its contigs has more than 50 methylated positions; a sparse methylome finds nothing.
+- REBASE is read from the restriction-enzyme records the app carries (cognate methylase sites); orphan methyltransferases and Type I systems listed only as methylases are not joined.
+- nanomotif's later steps (bin consensus across contigs, contamination detection, MTase-gene linkage) are not run.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `pileup_bedmethyl` | string | **yes** |  |  | the modification pileup as bedMethyl text (modkit pileup, 11 or more columns: contig, start, end, mod code, score, strand, …, valid coverage, percent modified). |
+| `assembly_fasta` | string |  |  |  | FASTA of every contig the pileup was called on. Without it the open record is the assembly, named by its first word. |
+| `binning` | `"one"` · `"contig"` · `"table"` |  | `"one"` |  | how contigs group into genomes: one (every contig one genome, a single isolate), contig (each contig its own, e.g. plasmids searched apart), or table (contig_bin below). |
+| `contig_bin` | string |  |  |  | nanomotif's contig-bin table: one contig<TAB>bin per line, for a metagenome's bins. Used when Genomes is table. Advanced. |
+| `low_threshold` | number |  | `0.3` | 0–1 | a position whose fraction modified is at or below this counts as unmethylated, as nanomotif --methylation_threshold_low. |
+| `high_threshold` | number |  | `0.7` | 0–1 | a position whose fraction modified is at or above this counts as methylated, as nanomotif --methylation_threshold_high. |
+| `min_coverage` | number |  | `5` | ≥ 1 | positions with fewer valid reads are ignored, as nanomotif --threshold_valid_coverage. |
+| `min_score` | number |  | `1.5` | ≥ 0 | a candidate is kept only above this predictive score, as nanomotif --min_motif_score. |
+| `min_motifs_bin` | number |  | `50` | ≥ 1 | a motif is reported only with this many scored occurrences in its genome, as nanomotif --min_motifs_bin. |
+| `search_frame_size` | number |  | `40` | ≥ 2 | bases around each methylated position the search reads, as nanomotif --search_frame_size. Advanced. |
+| `min_kl` | number |  | `0.05` | ≥ 0.001 | a motif position is extended only where its base composition differs from the background by this much, as nanomotif --minimum_kl_divergence. Advanced. |
+| `seed` | number |  | `1` |  | seed of the background draw, as nanomotif --seed. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `motifs` | any |  | one row per motif: genome, IUPAC motif, 0-based modified base, mod code and name, scored occurrences methylated and not, motif type, complement, REBASE matches (exact and compatible, with enzymes and prototypes), occurrences on the assembly with how many are methylated |
+| `motifCount` | number |  | motifs reported |
+| `occurrences` | any |  | every occurrence of every motif (capped per motif): contig, 0-based modified base, strand, match start, pileup fraction and coverage there |
+| `tasks` | any |  | per genome and mod type: methylated, unmethylated and total positions, and motifs left after each clean-up step |
+| `binMotifsTsv` | string or null |  | nanomotif's bin-motifs.tsv |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "discover_methylation_motifs",
+  "arguments": {
+    "pileup_bedmethyl": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1624,6 +1697,8 @@ Find every place a transcription-factor binding motif (a position-frequency matr
 |---|---|---|---|---|---|
 | `sequence` | string |  |  |  | the DNA to scan - leave unset to use the open record. |
 | `motifs` | object[] | **yes** |  |  | the matrices, each {name, counts: {A, C, G, T} per position, relativeThreshold (0-1 of the matrix's score range) or threshold (absolute log-odds)}. Pseudocounts are JASPAR's sqrt(N) by default. |
+| `motifs_jaspar` | string |  |  |  | a JASPAR `.jaspar` or `.pfm` file's own text, as the JASPAR site serves it, for matrices you have rather than typed-out counts. Every matrix in it is scanned, named by its id and factor; combined with `motifs` when both are given. |
+| `jaspar_relative_threshold` | number |  | `0.8` | 0–1 | what makes a window a site for the matrices read from `motifs_jaspar`, as a fraction of each matrix's own score range. Ignored under `call_by: p_value`. Advanced. |
 | `call_by` | `"score_range"` · `"p_value"` |  | `"score_range"` |  | what makes a window a site: `score_range` uses each motif's relativeThreshold (what the optimizer removes); `p_value` uses FIMO's p-value at `max_p_value`. Values: score_range (Fraction of the score range), p_value (FIMO p-value). |
 | `max_p_value` | number |  | `0.0001` | 1e-12–1 | FIMO's threshold when calling by p-value: a window is a site when its p-value is at or below this. 1e-4 is FIMO's default. |
 | `background` | `"uniform"` · `"sequence"` |  | `"uniform"` |  | the order-0 background the p-value is computed under: `uniform` (25% each base) or `sequence` (the scanned sequence's own base composition, averaged with its complement as FIMO does). Values: uniform (Uniform), sequence (This sequence's composition). Advanced. |

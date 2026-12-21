@@ -2,7 +2,7 @@
 
 _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool._
 
-23 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+24 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -28,6 +28,7 @@ _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the rec
 | [`query_database`](#query_database) | What does this authoritative database return for this query? |
 | [`research_run_status`](#research_run_status) | What state is a research run in, and what would resuming it do? |
 | [`resume_research_run`](#resume_research_run) | What verdicts does a research run reach once its failed, deferred and never-attempted hypotheses have run? |
+| [`search_fold_databases`](#search_fold_databases) | Which known structures share the fold of this chain? |
 | [`search_literature`](#search_literature) | What does the authority named return for this literature search? |
 | [`search_literature_works`](#search_literature_works) | Which distinct papers do these literature providers return for this query? |
 | [`search_records`](#search_records) | Which archive records match this text? |
@@ -1126,6 +1127,68 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "resume_research_run",
   "arguments": {
     "run": {},
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### search_fold_databases
+
+**Search fold databases**: _Which known structures share the fold of this chain?_
+
+Search one protein chain against structure databases with Foldseek (the PDB, the AlphaFold database, CATH, ESM Atlas and the others the Foldseek web server offers) and return every hit: target, description, percent identity, aligned spans on query and target, the mode's scores (3Di/AA: E-value, bits and homology probability; TM-align: TM-score by the query and the mean TM-score; LoL-align: LoLscore and homology probability), the aligned rows, the target's sequence and Cα trace, and its taxon. Answers which known structures share this fold, including at sequence identity too low for BLAST. The chain leaves the machine for search.foldseek.com.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Assumes:**
+- The databases searched are the ones the Foldseek web server lists today for a structure search, read live.
+
+**Does not:**
+- Needs the network; the chain leaves the machine.
+- The server applies its own per-database search settings; sensitivity and E-value cut-off are not knobs it accepts.
+
+**No scientific claim:** Relays the Foldseek server's own hits unchanged (each score named for its mode); it computes no score of its own, so the server is the authority for what comes back.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `structure` | string | **yes** |  |  | the query structure, as PDB or PDBx/mmCIF text. |
+| `label` | string |  |  |  | a name for the query in the result (a file name or accession). |
+| `chain` | string |  |  |  | author chain id to search (the first chain when empty; _ for a blank id). |
+| `databases` | string[] |  | `["pdb100"]` |  | Foldseek database ids as the server lists them (pdb100, afdb50, afdb_swissprot, afdb_proteome, cath50, mgnify_esm30, bfvd_v3 …). Default the PDB, the experimental structures. |
+| `alignment_type` | `"3diaa"` · `"tmalign"` · `"lolalign"` |  | `"3diaa"` |  | Foldseek's --alignment-type: how candidates are aligned and ranked: 3Di/AA (Foldseek's default, E-values), TM-align (global TM-scores) or LoL-align (local log-odds, for multi-domain chains). Values: 3diaa (3Di/AA), tmalign (TM-align), lolalign (LoL-align). |
+| `taxa` | string |  |  |  | keep only hits from these NCBI taxa, ids separated by commas, ! before an id to exclude it (for example 2759 for eukaryotes); databases with taxonomy only. |
+| `max_hits` | number |  | `50` | ≥ 1 | hits kept per database, in Foldseek order; the number found is reported either way. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `hits` | any |  | every kept hit, best first per database: database, target, description, identity (%), alignedLength, queryStart, queryEnd, targetStart, targetEnd (1-based), queryLength, targetLength, evalue, bits, probability, tmScore, tmScoreByQuery, lolScore (null where the mode does not report it), queryAligned, targetAligned, targetSequence, targetCa, taxonId, taxonName |
+| `count` | number |  | hits found across the databases, before max_hits |
+| `ticket` | string |  | the Foldseek server's ticket, re-openable on its own result page |
+| `explanation` | any |  | conclusion, interpretation, machinery and caveats generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "search_fold_databases",
+  "arguments": {
+    "structure": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

@@ -1501,6 +1501,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `heatInactivation` | any |  | whether the tube can be heat-killed, each product's NEB step (temperature, minutes), and the products that need a column or gel cleanup instead |
 | `buffers` | any |  | every NEBuffer scored, best first: worst percent, star-active enzymes, usable, per-enzyme activity |
 | `unknown` | any |  | names NEB does not sell, so no conditions exist for them |
+| `alternatives` | any |  | every NEB product that carries the same enzyme as one you asked for, with its buffer and temperature — BamHI also ships as BamHI-HF, and a high-fidelity version is a different product with different conditions, not a synonym. Empty when each name is NEB's only product for that enzyme |
 
 </details>
 
@@ -2581,6 +2582,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `repair` | any |  | the drop-the-worst repair: which junctions to remove, what is left, and the fidelity that leaves. Null when `remedies` is off |
 | `replacements` | any |  | per FLAGGED junction, the best overhangs to swap in, each with the whole set’s fidelity after the swap. Empty when `remedies` is off |
 | `atMeasurementCeiling` | boolean |  | true when NO mismatch ligation was measured between any two junctions, so the score is exactly 100%: the floor the source experiment can resolve, not a guarantee |
+| `crossAnnealing` | number |  | tatapov's `cross_annealing`: the share of this set's measured ligation events that join one junction to ANOTHER rather than to its own partner (0-1). `fidelity` says how often every junction is right; this says how much of the mis-ligation is between the junctions you chose, which is what changing an overhang can fix |
+| `annealStrength` | any |  | every junction's Watson-Crick strength as a fraction of the STRONGEST overhang in this dataset (tatapov's relative self-annealings), beside its raw count: a 0.08 junction anneals poorly at all, which a per-junction fidelity ratio cannot show. Palindromic overhangs carry null, because their Watson-Crick cell is the self-ligation diagonal |
 
 </details>
 

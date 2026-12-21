@@ -739,8 +739,6 @@ The melting temperature of an oligo IN A BUFFER, UNDER A MODEL — and the worki
 **Does not:**
 - A model's prediction, not a measurement; modified bases other than LNA are not modeled.
 
-**Not read from this result:** A melting temperature under the stated model and buffer is the whole answer, which the outputs carry; the Melting temperature panel shows it as a readout and writes no reading over it.
-
 **Validated:** against the reference implementation by 5 golden suites.
 
 **Arguments**
