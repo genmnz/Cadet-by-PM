@@ -2,7 +2,7 @@
 
 <img src="assets/logo.png" alt="Cadet" width="112" height="112" />
 
-# Cadet by Melad Labs
+# Cadet by Project Melad
 
 ### The research and discovery engine your AI assistant computes with
 
@@ -1497,7 +1497,7 @@ Free, no account.
 
 ## About
 
-**Cadet** is proprietary software by **Melad Labs**, © Melad Labs, all rights
+**Cadet** is proprietary software by **Project Melad** (PM), © Project Melad, all rights
 reserved, offered as the hosted service above. This repository is its public listing and holds no
 source code. The registry entry `io.github.genmnz/cadet` (formerly `io.github.genmnz/jean`) and the catalogue above are kept current
 automatically.
