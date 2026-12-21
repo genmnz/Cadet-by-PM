@@ -81,19 +81,19 @@ Cadet
 **One-liner** (max 200; this one is 175)
 
 ```
-A free, private research and discovery engine for the life sciences: 370+ validated tools in 59 domains that flag what is unusual, test hypotheses, and proofread every answer.
+A free, private research and discovery engine for the life sciences: 380+ validated tools in 60 domains that flag what is unusual, test hypotheses, and proofread every answer.
 ```
 
-**Description** (max 2,000; this one is 1,845). It names every domain the server serves.
+**Description** (max 2,000; this one is 1,884). It names every domain the server serves.
 
 ```
-Cadet is a free, private research and discovery engine for the life sciences. Claude computes with 370+ tools across 59 domains, each validated against its field's reference software, instead of recalling numbers that can be fluent and wrong.
+Cadet is a free, private research and discovery engine for the life sciences. Claude computes with 380+ tools across 60 domains, each validated against its field's reference software, instead of recalling numbers that can be fluent and wrong.
 
 Discovery first: Cadet flags what is unusual (restriction sites a genome avoids, codon-usage outliers, gene trees that reject the species tree, assays drifting from circulating genomes), tests each finding by falsification with the false discovery rate controlled, and ranks the next experiment by what it would teach.
 
 Proofreading built in: every answer is an expert-designed synthesis block (the conclusion, what would undermine it, how it was derived), and every tool declares its assumptions, limits and validation, so Claude checks its story against the engine's. Requests it cannot answer are refused by name, never guessed.
 
-Domains: novelty discovery, experimental design, public data and literature (NCBI, EMBL-EBI, UCSC, UniProt), BLAST; phylogenetics, dN/dS, genetic code, population genetics; digests and gels, ligation, Gibson, Golden Gate, recombination, assembly plans, annotation, provenance, GenBank, ENA and Addgene export; primer design, PCR, Tm, qPCR and ddPCR, fragment analysis; CRISPR, mutagenesis; codon optimisation, RBS and operons, genetic circuits, DNA origami, barcodes, in-situ probes; Sanger traces, alignment, read mapping, BAM, contamination, long-read methylation, cgMLST; variants, copy number, RNA-seq and enrichment, splicing, RNA editing, ribosome profiling; protein properties, domains, proteomics, antibodies, structure comparison; cheminformatics; flow and mass cytometry; bench calculations.
+Domains: novelty discovery, experimental design, public data and literature (NCBI, EMBL-EBI, UCSC, UniProt), BLAST; phylogenetics, dN/dS, genetic code, gene finding, population genetics; digests and gels, ligation, Gibson, Golden Gate, recombination, assembly plans, annotation, provenance, GenBank, ENA and Addgene export; primer design, PCR, Tm, qPCR and ddPCR, fragment analysis; CRISPR, mutagenesis; codon optimisation, RBS and operons, genetic circuits, DNA origami, barcodes, in-situ probes; Sanger traces, alignment, read mapping, BAM, contamination, methylation (long-read and bisulfite), cgMLST; variants, copy number, RNA-seq and enrichment, splicing, RNA editing, ribosome profiling; protein properties, domains, proteomics, antibodies, structure and fold comparison; cheminformatics; flow and mass cytometry; bench calculations.
 
 Free and private: no account or key. What you send is used for that answer and not kept; tool arguments and results are never logged; no ads, data sales or training.
 ```
@@ -103,7 +103,7 @@ science, research, health, and data and analytics. Life sciences first.
 
 | Field | Value |
 |---|---|
-| Server URL | `https://cadett.vercel.app/mcp` |
+| Server URL | `https://cadett.vercel.app/mcp?via=claude-directory` (the `via` tag only labels usage counts, so you can see how many people came from the directory; the server answers the same with or without it) |
 | Transport | Streamable HTTP |
 | Authentication | None |
 | Documentation URL | `https://cadet.by-pm.workers.dev/docs/api/mcp` |

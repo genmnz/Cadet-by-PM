@@ -250,6 +250,7 @@ with its unit, and what the tool assumes and deliberately does not do).
 | 🌳 Evolution & genome biology | [**Phylogenetics**](#phylogenetics)<br><sub>`/mcp/phylogenetics`</sub> | 7 | Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, then compare, reroot, annotate and export them. |
 |  | [**Selection (dN/dS)**](#selection-dnds)<br><sub>`/mcp/selection-dnds`</sub> | 1 | Measure selection on coding sequences: dN/dS to tell purifying from positive selection. |
 |  | [**Genetic code inference**](#genetic-code)<br><sub>`/mcp/genetic-code`</sub> | 1 | Read which genetic code a genome really uses off its own sequence (mitochondria, ciliates, Mycoplasma, metagenomes) before translating, optimising or calling variant effects with the wrong one. |
+|  | [**Gene finding**](#gene-finding)<br><sub>`/mcp/gene-finding`</sub> | 1 | Annotate a raw prokaryotic or viral contig: protein-coding, tRNA, tmRNA and other non-coding RNA genes, ready for every other tool. |
 |  | [**Population genetics**](#population-genetics)<br><sub>`/mcp/population-genetics`</sub> | 6 | From a VCF and a population map: per-site statistics, linkage disequilibrium, Fst, nucleotide diversity, genotype PCA and ancestry proportions. |
 | 🧬 Cloning & construct design | [**Plasmid map**](#plasmid-editor)<br><sub>`/mcp/plasmid-editor`</sub> | 1 | See how often each enzyme cuts the map you are editing, to pick single and double cutters at a glance. |
 |  | [**Digests & gels**](#digest-gel)<br><sub>`/mcp/digest-gel`</sub> | 7 | Plan the diagnostic digest: sites (with star activity and methylation blocking), NEB buffer and temperature, the fragments, and a virtual gel lane or a whole plate before you pour one. |
@@ -283,7 +284,7 @@ with its unit, and what the tool assumes and deliberately does not do).
 |  | [**Read mapping**](#read-mapping)<br><sub>`/mcp/read-mapping`</sub> | 3 | Trim reads, map them to a reference, or assemble them with no reference. |
 |  | [**BAM & SAM**](#alignment-bam)<br><sub>`/mcp/alignment-bam`</sub> | 2 | Open a window of a BAM or SAM: reads, depth, pairing, and how well they agree with the reference. |
 |  | [**Contamination screen**](#contamination-screen)<br><sub>`/mcp/contamination-screen`</sub> | 2 | Screen for vector, adapter and primer contamination against UniVec, and mask what a search should not seed on. |
-|  | [**Base modification**](#base-modification)<br><sub>`/mcp/base-modification`</sub> | 6 | Per-site methylation from nanopore and PacBio MM/ML tags, by strand and haplotype. |
+|  | [**Methylation & base modification**](#base-modification)<br><sub>`/mcp/base-modification`</sub> | 6 | Methylation from every kind of read: nanopore and PacBio MM/ML tags by strand and haplotype, bisulfite and EM-seq with read-position bias checks, PacBio kinetics (m6A, m4C, 5mC), per-molecule patterns, and the motifs a genome's methyltransferases mark. |
 |  | [**Dot plots**](#dotplot)<br><sub>`/mcp/dotplot`</sub> | 2 | Compare two sequences, or many, at a glance for repeats, inversions and rearrangements. |
 |  | [**Sequence properties**](#sequence-properties)<br><sub>`/mcp/sequence-properties`</sub> | 1 | Molecular weight under the record's own topology, GC and AT, and the per-symbol census. |
 |  | [**cgMLST typing**](#cgmlst)<br><sub>`/mcp/cgmlst`</sub> | 1 | Call a strain's core-genome MLST allelic profile against a scheme, for outbreak typing. |
@@ -292,13 +293,13 @@ with its unit, and what the tool assumes and deliberately does not do).
 |  | [**RNA-seq & enrichment**](#rnaseq-de)<br><sub>`/mcp/rnaseq-de`</sub> | 5 | Differential expression, then over-representation, GSEA and CAMERA on gene sets you can resolve by name. |
 |  | [**Splice junctions**](#splice-junctions)<br><sub>`/mcp/splice-junctions`</sub> | 2 | Which introns RNA reads splice out, which compete, and which clusters change between groups. |
 |  | [**RNA editing**](#rna-editing)<br><sub>`/mcp/rna-editing`</sub> | 1 | Positions where the RNA reads differently from the genome, and what each change does to the protein. |
-|  | [**Ribosome profiling**](#ribosome-profiling)<br><sub>`/mcp/ribosome-profiling`</sub> | 3 | P-site offsets, 3-nt periodicity and the ORFs a transcript actually translates. |
+|  | [**Ribosome profiling**](#ribosome-profiling)<br><sub>`/mcp/ribosome-profiling`</sub> | 3 | P-site offsets, 3-nt periodicity, the ORFs a transcript actually translates, frameshifts, stop-codon read-through and short ORFs, and the ping-pong signature of small RNAs. |
 | 🧩 Proteins, structures & proteomics | [**Protein properties**](#protein-analysis)<br><sub>`/mcp/protein-analysis`</sub> | 6 | Mass, pI, charge and hydropathy profiles, signal peptides, transmembrane topology and disorder. |
 |  | [**Domains & motifs**](#protein-domains)<br><sub>`/mcp/protein-domains`</sub> | 9 | Domains by CDD, SMART, Pfam-style HMMs and DELTA-BLAST, short linear motifs, membrane profile and annotated residue sites. |
 |  | [**Protease digest**](#protease-digest)<br><sub>`/mcp/protease-digest`</sub> | 1 | Which peptides an enzyme (trypsin and dozens more) leaves, with masses and coverage. |
 |  | [**Proteomics**](#proteomics)<br><sub>`/mcp/proteomics`</sub> | 10 | Peptide and fragment masses, isotope envelopes, spectrum scoring from MGF and mzML, protein inference (including Bayesian) and target-decoy q-values. |
 |  | [**Antibodies**](#antibody)<br><sub>`/mcp/antibody`</sub> | 9 | Number and type a chain, find CDR canonical classes and liabilities, humanise or graft CDRs, compare antibodies and read position frequencies. |
-|  | [**Structure comparison**](#structure-comparison)<br><sub>`/mcp/structure-comparison`</sub> | 4 | Do two protein chains share a fold, how much, and which residues correspond (TM-score). |
+|  | [**Structure comparison**](#structure-comparison)<br><sub>`/mcp/structure-comparison`</sub> | 4 | Do two chains or complexes share a fold (TM-score), what core a whole family shares, whether a model complex docks like the native one (CAPRI), and which known structures share a chain's fold. |
 |  | [**Structure files & complexes**](#structures) | 2 | Read a PDB or mmCIF file, and see which antibody residues touch which antigen residues, how close, and how. |
 | ⚗️ Chemistry | [**Cheminformatics**](#cheminformatics)<br><sub>`/mcp/cheminformatics`</sub> | 18 | Assess, compare and cluster molecules; tautomers, protonation states and conformers; scaffolds, R-groups, matched pairs and activity cliffs; reactions with atom maps; library search and chemical-space maps. |
 | 🧪 Cells & the bench | [**Flow & mass cytometry**](#flow-cytometry)<br><sub>`/mcp/flow-cytometry`</sub> | 29 | From FCS to answer: QC, compensation and spectral unmixing, auto-gating, FlowSOM clustering, batch normalisation, CyTOF bead normalisation and debarcoding, cell cycle, proliferation and differential abundance. |
@@ -307,7 +308,6 @@ with its unit, and what the tool assumes and deliberately does not do).
 |  | [**Pipelines & checks**](#pipelines) | 7 | Chain tools into one reproducible call, and put the checks inside it: a value against a threshold, every row against a rule, filters, summaries and branches. |
 |  | [**Figures**](#figures) | 3 | An alignment, a gel or a tree drawn by the engine, ready for a slide. |
 |  | [**Getting data in**](#data-in) | 1 | Bring records into a call: the bundled samples, the files you sent, and what each holds. |
-| ➕ More | [**Gene finding**](#gene-finding)<br><sub>`/mcp/gene-finding`</sub> | 1 |  |
 
 ### Every tool, and the question it answers
 
@@ -463,6 +463,18 @@ _Read which genetic code a genome really uses off its own sequence (mitochondria
 | Tool | Use it to answer |
 |---|---|
 | **Infer genetic code** <br><sub>[`infer_genetic_code`](docs/tools/analyze.md#infer_genetic_code)</sub> | What does each of the 64 codons mean in this genome, which of them depart from the standard code, and which published translation table is it nearest? |
+
+</details>
+
+<a id="gene-finding"></a>
+<details>
+<summary><b>Gene finding</b> · 1 tools · `https://cadett.vercel.app/mcp/gene-finding`</summary>
+
+_Annotate a raw prokaryotic or viral contig: protein-coding, tRNA, tmRNA and other non-coding RNA genes, ready for every other tool._
+
+| Tool | Use it to answer |
+|---|---|
+| **Find genes** <br><sub>[`find_genes`](docs/tools/analyze.md#find_genes)</sub> | Where are the protein-coding, tRNA, tmRNA and other non-coding RNA genes on this unannotated prokaryotic sequence? |
 
 </details>
 
@@ -1014,9 +1026,9 @@ _Screen for vector, adapter and primer contamination against UniVec, and mask wh
 
 <a id="base-modification"></a>
 <details>
-<summary><b>Base modification</b> · 6 tools · `https://cadett.vercel.app/mcp/base-modification`</summary>
+<summary><b>Methylation & base modification</b> · 6 tools · `https://cadett.vercel.app/mcp/base-modification`</summary>
 
-_Per-site methylation from nanopore and PacBio MM/ML tags, by strand and haplotype._
+_Methylation from every kind of read: nanopore and PacBio MM/ML tags by strand and haplotype, bisulfite and EM-seq with read-position bias checks, PacBio kinetics (m6A, m4C, 5mC), per-molecule patterns, and the motifs a genome's methyltransferases mark._
 
 | Tool | Use it to answer |
 |---|---|
@@ -1150,7 +1162,7 @@ _Positions where the RNA reads differently from the genome, and what each change
 <details>
 <summary><b>Ribosome profiling</b> · 3 tools · `https://cadett.vercel.app/mcp/ribosome-profiling`</summary>
 
-_P-site offsets, 3-nt periodicity and the ORFs a transcript actually translates._
+_P-site offsets, 3-nt periodicity, the ORFs a transcript actually translates, frameshifts, stop-codon read-through and short ORFs, and the ping-pong signature of small RNAs._
 
 | Tool | Use it to answer |
 |---|---|
@@ -1256,7 +1268,7 @@ _Number and type a chain, find CDR canonical classes and liabilities, humanise o
 <details>
 <summary><b>Structure comparison</b> · 4 tools · `https://cadett.vercel.app/mcp/structure-comparison`</summary>
 
-_Do two protein chains share a fold, how much, and which residues correspond (TM-score)._
+_Do two chains or complexes share a fold (TM-score), what core a whole family shares, whether a model complex docks like the native one (CAPRI), and which known structures share a chain's fold._
 
 | Tool | Use it to answer |
 |---|---|
@@ -1434,26 +1446,13 @@ _Bring records into a call: the bundled samples, the files you sent, and what ea
 
 </details>
 
-#### ➕ More
-
-<a id="gene-finding"></a>
-<details>
-<summary><b>Gene finding</b> · 1 tools · `https://cadett.vercel.app/mcp/gene-finding`</summary>
-
-| Tool | Use it to answer |
-|---|---|
-| **Find genes** <br><sub>[`find_genes`](docs/tools/analyze.md#find_genes)</sub> | Where are the protein-coding, tRNA, tmRNA and other non-coding RNA genes on this unannotated prokaryotic sequence? |
-
-</details>
-
 <!-- TOOLS:END -->
 
 ## 🚧 Coming next
 
-Seven of the nine domains announced last release are now served (genetic code, base modification,
-structure comparison, dN/dS selection, splice junctions, ribosome profiling and RNA editing). Still being
-built: **repeats and mobile elements**, and **gene finding** (Prodigal and ARAGORN ports), plus deeper
-structure comparison and ribosome profiling. Status and what each will answer:
+Eight of the nine domains announced last release are now served (genetic code, base modification,
+structure comparison, dN/dS selection, splice junctions, ribosome profiling, RNA editing and gene
+finding). Still being built: **repeats and mobile elements**. Status and what each will answer:
 [**docs/roadmap.md**](docs/roadmap.md).
 
 ## 📚 Reference

@@ -1,8 +1,8 @@
 # The nine domains opened on 2026-12-18
 
-Opened on 2026-12-18; updated 2026-12-21. **Seven of the nine are now served by
+Opened on 2026-12-18; updated 2026-12-21. **Eight of the nine are now served by
 `https://cadett.vercel.app/mcp`**, each with its own endpoint (`/mcp/<domain>`) and its tools in the
-[tool reference](tools/README.md). Two are still being built. This page says what each answers, why it
+[tool reference](tools/README.md). One is still being built. This page says what each answers, why it
 was chosen, and where it stands.
 
 ## Why these nine
@@ -18,13 +18,13 @@ own output before it ships.
 | Domain | Question it answers | Experiments that need it | State | Tool |
 |---|---|---|---|---|
 | [Genetic code inference](#genetic-code-inference) | Which amino acid does each codon actually encode in this organism? | 64 of 270 | 🟢 Live · `/mcp/genetic-code` | `infer_genetic_code` |
-| [Base modification](#base-modification) | What fraction of reads carry a modified base at each position? | 57 of 270 | 🟢 Live · `/mcp/base-modification` | `call_base_modifications` |
+| [Base modification](#base-modification) | What fraction of reads carry a modified base at each position? | 57 of 270 | 🟢 Live · `/mcp/base-modification` | `call_base_modifications`, `call_bisulfite_methylation`, `detect_kinetic_modifications`, `discover_methylation_motifs` and more |
 | [Repeats & mobile elements](#repeats--mobile-elements) | What repeats does this sequence carry, and where does a mobile element begin and end? | 48 of 270 | 🟡 Being built | — |
 | [Selection (dN/dS)](#selection-dnds) | Is this gene under purifying, neutral or positive selection? | 45 of 270 | 🟢 Live · `/mcp/selection-dnds` | `estimate_dn_ds` |
-| [Structure comparison](#structure-comparison) | Do two structures share a fold, how much of it, and which residues correspond? | 44 of 270 | 🟢 Live · `/mcp/structure-comparison` (complexes, families, interfaces and fold search being added) | `align_structures` |
+| [Structure comparison](#structure-comparison) | Do two structures share a fold, how much of it, and which residues correspond? | 44 of 270 | 🟢 Live · `/mcp/structure-comparison` | `align_structures`, `align_structure_family`, `compare_interfaces`, `search_fold_databases` |
 | [Splice junctions](#splice-junctions) | Which introns are spliced out, how often, and joined to what? | 37 of 270 | 🟢 Live · `/mcp/splice-junctions` | `analyze_splice_junctions`, `test_differential_splicing` |
-| [Ribosome profiling](#ribosome-profiling) | Where are ribosomes on this transcript, and in which frame? | 30 of 270 | 🟢 Live · `/mcp/ribosome-profiling` (non-canonical translation and genome-aligned footprints being added) | `profile_ribosome_footprints` |
-| [Gene finding](#gene-finding) | Where are the protein and tRNA genes on this unannotated contig? | 20+ of 270 | 🟡 Being built (Prodigal and ARAGORN ports) | — |
+| [Ribosome profiling](#ribosome-profiling) | Where are ribosomes on this transcript, and in which frame? | 30 of 270 | 🟢 Live · `/mcp/ribosome-profiling` | `profile_ribosome_footprints`, `scan_noncanonical_translation`, `scan_small_rna_signature` |
+| [Gene finding](#gene-finding) | Where are the protein and tRNA genes on this unannotated contig? | 20+ of 270 | 🟢 Live · `/mcp/gene-finding` (Prodigal and ARAGORN ports) | `find_genes` |
 | [RNA editing](#rna-editing) | Where does the RNA differ from the DNA that encodes it? | 17 of 270 | 🟢 Live · `/mcp/rna-editing` | `call_rna_editing` |
 
 🟢 served now · 🟡 being built, not served yet. A domain appears in the [tool reference](tools/README.md)
@@ -68,8 +68,8 @@ structural alignment, and the rotation and translation that superpose one chain 
 on structures you have or fetch (PDB, mmCIF, or a predicted model). It does not predict structures. Fold
 search against structure databases is planned as a later step.
 
-**Graded against:** the TM-align program. Pairwise alignment is served; complexes, families, interfaces
-and fold search are being added.
+**Graded against:** the TM-align program. Pairwise and complex alignment, families, interfaces (CAPRI)
+and fold search are served.
 
 ## Selection (dN/dS)
 

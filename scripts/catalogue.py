@@ -99,6 +99,7 @@ DOMAINS = {
     "phylogenetics": ("evolution", "Phylogenetics", "Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, then compare, reroot, annotate and export them."),
     "selection-dnds": ("evolution", "Selection (dN/dS)", "Measure selection on coding sequences: dN/dS to tell purifying from positive selection."),
     "genetic-code": ("evolution", "Genetic code inference", "Read which genetic code a genome really uses off its own sequence (mitochondria, ciliates, Mycoplasma, metagenomes) before translating, optimising or calling variant effects with the wrong one."),
+    "gene-finding": ("evolution", "Gene finding", "Annotate a raw prokaryotic or viral contig: protein-coding, tRNA, tmRNA and other non-coding RNA genes, ready for every other tool."),
     "population-genetics": ("evolution", "Population genetics", "From a VCF and a population map: per-site statistics, linkage disequilibrium, Fst, nucleotide diversity, genotype PCA and ancestry proportions."),
     # cloning
     "plasmid-editor": ("cloning", "Plasmid map", "See how often each enzyme cuts the map you are editing, to pick single and double cutters at a glance."),
@@ -137,7 +138,7 @@ DOMAINS = {
     "read-mapping": ("sequencing", "Read mapping", "Trim reads, map them to a reference, or assemble them with no reference."),
     "alignment-bam": ("sequencing", "BAM & SAM", "Open a window of a BAM or SAM: reads, depth, pairing, and how well they agree with the reference."),
     "contamination-screen": ("sequencing", "Contamination screen", "Screen for vector, adapter and primer contamination against UniVec, and mask what a search should not seed on."),
-    "base-modification": ("sequencing", "Base modification", "Per-site methylation from nanopore and PacBio MM/ML tags, by strand and haplotype."),
+    "base-modification": ("sequencing", "Methylation & base modification", "Methylation from every kind of read: nanopore and PacBio MM/ML tags by strand and haplotype, bisulfite and EM-seq with read-position bias checks, PacBio kinetics (m6A, m4C, 5mC), per-molecule patterns, and the motifs a genome's methyltransferases mark."),
     "dotplot": ("sequencing", "Dot plots", "Compare two sequences, or many, at a glance for repeats, inversions and rearrangements."),
     "sequence-properties": ("sequencing", "Sequence properties", "Molecular weight under the record's own topology, GC and AT, and the per-symbol census."),
     "cgmlst": ("sequencing", "cgMLST typing", "Call a strain's core-genome MLST allelic profile against a scheme, for outbreak typing."),
@@ -147,14 +148,14 @@ DOMAINS = {
     "rnaseq-de": ("genomics", "RNA-seq & enrichment", "Differential expression, then over-representation, GSEA and CAMERA on gene sets you can resolve by name."),
     "splice-junctions": ("genomics", "Splice junctions", "Which introns RNA reads splice out, which compete, and which clusters change between groups."),
     "rna-editing": ("genomics", "RNA editing", "Positions where the RNA reads differently from the genome, and what each change does to the protein."),
-    "ribosome-profiling": ("genomics", "Ribosome profiling", "P-site offsets, 3-nt periodicity and the ORFs a transcript actually translates."),
+    "ribosome-profiling": ("genomics", "Ribosome profiling", "P-site offsets, 3-nt periodicity, the ORFs a transcript actually translates, frameshifts, stop-codon read-through and short ORFs, and the ping-pong signature of small RNAs."),
     # protein
     "protein-analysis": ("protein", "Protein properties", "Mass, pI, charge and hydropathy profiles, signal peptides, transmembrane topology and disorder."),
     "protein-domains": ("protein", "Domains & motifs", "Domains by CDD, SMART, Pfam-style HMMs and DELTA-BLAST, short linear motifs, membrane profile and annotated residue sites."),
     "protease-digest": ("protein", "Protease digest", "Which peptides an enzyme (trypsin and dozens more) leaves, with masses and coverage."),
     "proteomics": ("protein", "Proteomics", "Peptide and fragment masses, isotope envelopes, spectrum scoring from MGF and mzML, protein inference (including Bayesian) and target-decoy q-values."),
     "antibody": ("protein", "Antibodies", "Number and type a chain, find CDR canonical classes and liabilities, humanise or graft CDRs, compare antibodies and read position frequencies."),
-    "structure-comparison": ("protein", "Structure comparison", "Do two protein chains share a fold, how much, and which residues correspond (TM-score)."),
+    "structure-comparison": ("protein", "Structure comparison", "Do two chains or complexes share a fold (TM-score), what core a whole family shares, whether a model complex docks like the native one (CAPRI), and which known structures share a chain's fold."),
     # chem
     "cheminformatics": ("chem", "Cheminformatics", "Assess, compare and cluster molecules; tautomers, protonation states and conformers; scaffolds, R-groups, matched pairs and activity cliffs; reactions with atom maps; library search and chemical-space maps."),
     # cells
