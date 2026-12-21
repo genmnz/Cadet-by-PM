@@ -1,9 +1,9 @@
-# Coming to Cadet: nine new domains
+# The nine domains opened on 2026-12-18
 
-Opened on 2026-12-18. **None of them are served by `https://cadett.vercel.app/mcp` yet.** The
-[tool reference](tools/README.md) lists only what the live server serves, and it gains each domain's tools
-on the first daily refresh after that domain deploys. This page says what is coming, why, and how far
-along each domain is.
+Opened on 2026-12-18; updated 2026-12-21. **Seven of the nine are now served by
+`https://cadett.vercel.app/mcp`**, each with its own endpoint (`/mcp/<domain>`) and its tools in the
+[tool reference](tools/README.md). Two are still being built. This page says what each answers, why it
+was chosen, and where it stands.
 
 ## Why these nine
 
@@ -15,21 +15,20 @@ own output before it ships.
 
 ## Status at a glance
 
-| Domain | Question it answers | Experiments that need it | State | First tool |
+| Domain | Question it answers | Experiments that need it | State | Tool |
 |---|---|---|---|---|
-| [Genetic code inference](#genetic-code-inference) | Which amino acid does each codon actually encode in this organism? | 64 of 270 | 🟢 Engine built | — |
-| [Base modification](#base-modification) | What fraction of reads carry a modified base at each position? | 57 of 270 | 🟡 Being built | `call_base_modifications` |
-| [Structure comparison](#structure-comparison) | Do two structures share a fold, how much of it, and which residues correspond? | 44 of 270 | 🟡 First engine built | `align_structures` |
-| [Selection (dN/dS)](#selection-dnds) | Is this gene under purifying, neutral or positive selection? | 45 of 270 | ⚪ Planned | — |
-| [Repeats & mobile elements](#repeats--mobile-elements) | What repeats does this sequence carry, and where does a mobile element begin and end? | 48 of 270 | ⚪ Planned | — |
-| [Splice junctions](#splice-junctions) | Which introns are spliced out, how often, and joined to what? | 37 of 270 | ⚪ Planned | — |
-| [Ribosome profiling](#ribosome-profiling) | Where are ribosomes on this transcript, and in which frame? | 30 of 270 | ⚪ Planned | — |
-| [Gene finding](#gene-finding) | Where are the protein and tRNA genes on this unannotated contig? | 20+ of 270 | ⚪ Planned | — |
-| [RNA editing](#rna-editing) | Where does the RNA differ from the DNA that encodes it? | 17 of 270 | ⚪ Planned | — |
+| [Genetic code inference](#genetic-code-inference) | Which amino acid does each codon actually encode in this organism? | 64 of 270 | 🟢 Live · `/mcp/genetic-code` | `infer_genetic_code` |
+| [Base modification](#base-modification) | What fraction of reads carry a modified base at each position? | 57 of 270 | 🟢 Live · `/mcp/base-modification` | `call_base_modifications` |
+| [Repeats & mobile elements](#repeats--mobile-elements) | What repeats does this sequence carry, and where does a mobile element begin and end? | 48 of 270 | 🟡 Being built | — |
+| [Selection (dN/dS)](#selection-dnds) | Is this gene under purifying, neutral or positive selection? | 45 of 270 | 🟢 Live · `/mcp/selection-dnds` | `estimate_dn_ds` |
+| [Structure comparison](#structure-comparison) | Do two structures share a fold, how much of it, and which residues correspond? | 44 of 270 | 🟢 Live · `/mcp/structure-comparison` (complexes, families, interfaces and fold search being added) | `align_structures` |
+| [Splice junctions](#splice-junctions) | Which introns are spliced out, how often, and joined to what? | 37 of 270 | 🟢 Live · `/mcp/splice-junctions` | `analyze_splice_junctions`, `test_differential_splicing` |
+| [Ribosome profiling](#ribosome-profiling) | Where are ribosomes on this transcript, and in which frame? | 30 of 270 | 🟢 Live · `/mcp/ribosome-profiling` (non-canonical translation and genome-aligned footprints being added) | `profile_ribosome_footprints` |
+| [Gene finding](#gene-finding) | Where are the protein and tRNA genes on this unannotated contig? | 20+ of 270 | 🟡 Being built (Prodigal and ARAGORN ports) | — |
+| [RNA editing](#rna-editing) | Where does the RNA differ from the DNA that encodes it? | 17 of 270 | 🟢 Live · `/mcp/rna-editing` | `call_rna_editing` |
 
-🟢 engine built and graded, not deployed yet · 🟡 partly built · ⚪ specified, not started.
-A tool name listed above is the one the engine uses now. It is final once it appears in the
-[tool reference](tools/README.md).
+🟢 served now · 🟡 being built, not served yet. A domain appears in the [tool reference](tools/README.md)
+on the first daily refresh after it deploys.
 
 ## Genetic code inference
 
@@ -42,8 +41,10 @@ protein. This domain reads the code from the sequence itself, by aligning its pr
 protein families and seeing which amino acid each codon lines up with. It then hands that code to every
 downstream tool.
 
-**Method:** a faithful port of Codetta (Shulgina & Eddy, *eLife* 2021), which aligns the translated
-sequence to Pfam profile HMMs with HMMER 3, then scores each codon against all 27 published NCBI codes.
+**Method:** a faithful port of Codetta (Shulgina & Eddy, *eLife* 2021): the record is translated in all
+six frames with stops masked, scanned against profile HMMs with a ported HMMER 3, and every confidently
+aligned consensus column votes for what the codon underneath it means. The result names the nearest of the
+27 published NCBI codes. Validated against Codetta itself on a published mitochondrion.
 
 ## Base modification
 
@@ -67,15 +68,15 @@ structural alignment, and the rotation and translation that superpose one chain 
 on structures you have or fetch (PDB, mmCIF, or a predicted model). It does not predict structures. Fold
 search against structure databases is planned as a later step.
 
-**Graded against:** the TM-align program. Pairwise protein alignment is built.
+**Graded against:** the TM-align program. Pairwise alignment is served; complexes, families, interfaces
+and fold search are being added.
 
 ## Selection (dN/dS)
 
 **The question:** is this coding sequence under purifying, neutral or positive selection?
 
-This estimates the ratio of non-synonymous to synonymous substitution rates (dN/dS, Ka/Ks, pN/pS) between
-two sequences, across a codon alignment, along the branches of a tree, or within a population. It will
-offer both counting methods (Nei–Gojobori) and maximum likelihood, so the two can be compared.
+This estimates the ratio of non-synonymous to synonymous substitution rates (ω = dN/dS, also
+called Ka/Ks) between aligned protein-coding sequences, for one pair or every pair of a codon alignment.
 
 ## Repeats & mobile elements
 

@@ -1,9 +1,9 @@
 ---
 name: cadet
-description: Use Cadet's MCP tools whenever a life-science answer must be computed rather than recalled, such as a melting temperature, primer, restriction digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, variant, peptide mass or molecule property. Also covers how to name the molecule a tool acts on.
+description: Use Cadet's MCP tools whenever a life-science answer must be computed rather than recalled (a melting temperature, primer, digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, dN/dS, variant, peptide mass, flow cytometry gate or molecule property), and whenever the user asks what is unusual in their data, whether a hypothesis holds, or which experiment to run next. Also covers how to name the molecule a tool acts on and how to report Cadet's conclusion, caveats and method.
 ---
 
-# Computing biology with Cadet
+# Researching biology with Cadet
 
 Cadet's tools compute; they do not estimate. When a question needs a number or a sequence that
 would otherwise come from memory (Tm, ΔG, overlaps, cut sites, Cq statistics, tree support, masses),
@@ -17,7 +17,24 @@ call the matching Cadet tool and report its result, rather than answering from r
   tools. When the task needs a tool from another field, say which one, rather than approximating it
   with a tool that is present.
 - Several tools chain naturally (design, then simulate, then verify). `list_workflow_templates` shows
-  the shipped chains, and `run_workflow` runs one.
+  the shipped chains, `validate_workflow` checks one, and `run_workflow` runs it in a single call.
+
+## Discovery questions
+
+When the user asks what is unusual, surprising or worth following up, or whether a hypothesis holds,
+reach for the discovery tools before reasoning from memory:
+
+- **Notice:** `discover_site_avoidance`, `discover_codon_outliers`, `discover_tree_incongruence`,
+  `discover_gene_tree_discordance`, `discover_flag_rates`, `check_assay_decay`,
+  `discover_annotation_contradictions`, `audit_cds_annotations`.
+- **Test:** `describe_discovery_corpus` first, then `run_discovery_programme` (falsification with the
+  false discovery rate controlled), `discover_target_validation`, `validate_gene_trait`.
+- **Decide:** `rank_next_tests` (which experiment teaches the most), `compile_target_dossier`,
+  `rank_tradeoffs`.
+- **Check the literature:** `confirm_literature_hit`, `screen_literature`, `search_literature`.
+
+Report a discovery result as Cadet states it: which hypotheses the programme supports and at what
+false discovery rate. Do not promote a flagged observation to a finding the test did not support.
 
 ## Naming the molecule
 
@@ -33,10 +50,19 @@ Pass further records as `_files`; their records become the library documents tha
 `sequences`, `parts` or `document` arguments name. A tool that needs a subject and gets none refuses
 by name: supply it, do not guess.
 
-## Reporting results
+## Reporting results: proofread against the synthesis block
 
-- Each result carries `structuredContent` and a derivation (method, parameters, inputs, caveats).
-  Quote the numbers as returned and pass on the caveats.
+- Each result carries `structuredContent` and a synthesis block: the conclusion, then **what would
+  undermine it**, then **how it was derived** (method, inputs, settings). Lead with the conclusion,
+  quote the numbers as returned, and pass on every caveat that applies to the user's case. A caveat
+  that says the input was wrong for the question (the whole record scored as one frame, the wrong
+  genetic code, too few reads) comes before the number, not after it.
+- Before you summarise, check your summary against the block: if your wording claims more than the
+  conclusion does, use the block's wording.
+- Each tool's metadata declares its assumptions, limits and validation. When the user's data falls
+  outside a stated limit, say so.
+- After designing or editing a sequence, `check_invariants` confirms the protein, frame and forbidden
+  sites; after sequencing, `verify_construct` or `verify_read` compares the result to the design.
 - Figures (maps, gels, trees, chromatograms, curves) arrive as images beside the JSON. Refer to
   them; do not redraw or re-describe the data.
 - If a tool refuses because the science says no (an impossible design, input out of range), say so

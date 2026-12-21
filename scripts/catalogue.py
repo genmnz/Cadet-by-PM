@@ -2,8 +2,9 @@
 
 Writes, from https://cadett.vercel.app/mcp at run time:
 
-- README.md: the tool count (COUNT markers) and the catalogue (TOOLS markers), each tool linked
-  to its reference entry;
+- README.md: the tool and domain counts and the catalogue (TOOLS markers): every domain with its
+  day-to-day line, every tool with the question it answers, linked to its reference entry;
+- plugin/README.md: the counts and one line per domain (PLUGIN markers);
 - docs/tools/<section>.md: the full reference for every tool: its question, full description,
   every argument (nested options flattened, with type, default, range, unit and allowed values),
   every output field, its contract (assumptions, limits, validation, network, randomness);
@@ -29,6 +30,7 @@ from pathlib import Path
 ENDPOINT = "https://cadett.vercel.app/mcp"
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
+PLUGIN_README = ROOT / "plugin" / "README.md"
 DOCS = ROOT / "docs"
 TOOLS_DIR = DOCS / "tools"
 PROTOCOL = DOCS / "protocol.md"
@@ -65,6 +67,115 @@ RULES = [
     ("discovery", r"discover|differential|gene_set|enrichment|hypothes|gene_trait|falsif"),
     ("data", r"search_|fetch_|lookup_|query_database|list_databases|literature|accession|find_assemblies|list_samples|ontology|omics"),
     ("pipelines", r"workflow|experiment|export|deposit|construction|preference|collection|report"),
+]
+
+# The README catalogue is grouped by the server's own domain endpoints (`/mcp/<domain>`, read off
+# the endpoint card at run time), each with one hand-written line on the day-to-day work it does.
+# A domain the server adds that is not named here still appears, under "More domains", with its
+# tools; a tool in no domain lands in one of the CORE groups below, or in "More tools".
+FAMILIES = [
+    ("discovery", "🔬 Discovery & research"),
+    ("evolution", "🌳 Evolution & genome biology"),
+    ("cloning", "🧬 Cloning & construct design"),
+    ("amplify", "🔥 Primers, PCR & qPCR"),
+    ("editing", "✂️ Genome editing & mutagenesis"),
+    ("synbio", "🎛️ Expression & synthetic biology"),
+    ("sequencing", "📈 Sequencing, reads & verification"),
+    ("genomics", "🧫 Genomics & transcriptomics"),
+    ("protein", "🧩 Proteins, structures & proteomics"),
+    ("chem", "⚗️ Chemistry"),
+    ("cells", "🧪 Cells & the bench"),
+    ("everyday", "🧰 Everyday work, pipelines & figures"),
+    ("more", "➕ More"),
+]
+
+DOMAINS = {
+    # discovery
+    "novelty-discovery": ("discovery", "Novelty discovery", "Turn a hunch into a pre-registered test: flag what is unusual (restriction sites a genome avoids, codon-usage outliers, discordant gene trees, assay oligos drifting away from circulating genomes, annotations a predictor contradicts), run falsification programmes with the false discovery rate controlled, rank the next experiment by what it would teach, and check whether a paper already reported the finding."),
+    "experimental-design": ("discovery", "Experimental design", "Before the experiment: how many samples a t-test, ANOVA, proportion or RNA-seq design needs for the power you want, the effect size a pilot supports, and which candidates are best across competing objectives."),
+    "bio-connectors": ("discovery", "Public data & literature", "Pull the evidence in: search and fetch records from NCBI, EMBL-EBI, UCSC and UniProt; look up genes, variants, proteins, compounds, trials, ontologies and expression; search and screen the literature; extract the accessions and values a paper reports, verbatim."),
+    "ebi-remote-services": ("discovery", "BLAST & EMBL-EBI services", "BLAST your sequences or run EMBL-EBI aligners, then turn the hits into a tree or a similarity network."),
+    # evolution
+    "phylogenetics": ("evolution", "Phylogenetics", "Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, then compare, reroot, annotate and export them."),
+    "selection-dnds": ("evolution", "Selection (dN/dS)", "Measure selection on coding sequences: dN/dS to tell purifying from positive selection."),
+    "genetic-code": ("evolution", "Genetic code inference", "Read which genetic code a genome really uses off its own sequence (mitochondria, ciliates, Mycoplasma, metagenomes) before translating, optimising or calling variant effects with the wrong one."),
+    "population-genetics": ("evolution", "Population genetics", "From a VCF and a population map: per-site statistics, linkage disequilibrium, Fst, nucleotide diversity, genotype PCA and ancestry proportions."),
+    # cloning
+    "plasmid-editor": ("cloning", "Plasmid map", "See how often each enzyme cuts the map you are editing, to pick single and double cutters at a glance."),
+    "digest-gel": ("cloning", "Digests & gels", "Plan the diagnostic digest: sites (with star activity and methylation blocking), NEB buffer and temperature, the fragments, and a virtual gel lane or a whole plate before you pour one."),
+    "ligation": ("cloning", "Ligation", "Simulate a ligation or a one-pot restriction–ligation and see which products the ends allow."),
+    "gibson": ("cloning", "Gibson & LIC", "Plan Gibson, multi-insert and ligation-independent cloning: primers with Tm-matched overlaps, the assembled product, and combinatorial libraries member by member."),
+    "golden-gate": ("cloning", "Golden Gate & MoClo", "Golden Gate end to end: domesticate internal sites, add fusion-site primers, choose high-fidelity overhang sets or split points, check the parts, simulate the assembly and report it."),
+    "recombination": ("cloning", "Recombination", "Gateway BP/LR, Cre/loxP, integrases and homology arms: the product before the reaction is set up."),
+    "assembly-plan": ("cloning", "Assembly plans", "Simulate a multi-level assembly plan, each level's products becoming the next level's parts."),
+    "auto-annotate": ("cloning", "Annotation", "Find the known parts a sequence carries (origins, markers, tags, lox and att sites) and the iGEM part that matches it exactly."),
+    "file-format-compatibility": ("cloning", "Feature files", "Lay a GTF's features onto a record and see which ones do not fit."),
+    "provenance": ("cloning", "Construct provenance", "Recover what a construct was built from, compare two builds step by step, and write the build as a numbered bench protocol."),
+    "interoperability": ("cloning", "Submission & export", "Get a record out the door: NCBI GenBank and ENA submission sets, an Addgene deposit sheet, a publication-ready map."),
+    # amplify
+    "primer-designer": ("amplify", "Primer design", "Primers for every kind of PCR (standard, sequencing, bisulfite, degenerate and CODEHOP, LAMP), checked for structure, SNPs under the 3' end and specificity, laid out as a plate order."),
+    "pcr": ("amplify", "PCR simulation", "Run the PCR on paper: product, RT-PCR, fusion and multiplex PCR, and the thermocycler program to run it."),
+    "tm-conditions": ("amplify", "Melting temperature", "An oligo's Tm in your buffer, step by step, and a molecule's full melt profile with its HRM peaks."),
+    "qpcr": ("amplify", "qPCR & digital PCR", "From assay design to the figure: TaqMan and Scorpion checks, Cq calling, ΔΔCq with propagated uncertainty, reference-gene ranking, melt curves, RDML and EDS runs, ddPCR droplet gating and a MIQE checklist."),
+    "fragment-analysis": ("amplify", "Fragment analysis", "Size each peak of a capillary fragment run against its own size standard."),
+    # editing
+    "crispr": ("editing", "CRISPR", "Design and score guides (DeepHF, DeepSpCas9), survey off-targets, fold the guide, plan pooled libraries, analyse screens, and quantify edits from traces with TIDE-style decomposition."),
+    "mutagenesis": ("editing", "Mutagenesis", "Primers for point, multi-site, indel, codon-tiling and saturation mutagenesis, and the predicted effect of the change."),
+    # synbio
+    "optimize": ("synbio", "Sequence optimisation", "Make a gene synthesizable and expressible: optimise under constraints, scrub restriction sites and cryptic splice sites, check every invariant still holds, and plan the gene-fragment order."),
+    "codon-usage": ("synbio", "Codon usage", "Score CAI and rare codons against a host, compare codon usage, fetch or build a codon table from your own CDSs."),
+    "back-translate": ("synbio", "Back-translation", "Turn a protein into DNA for a chosen host."),
+    "rbs-operon": ("synbio", "RBS & operons", "Score the RBS in front of a start codon, design a 5'UTR for a target strength, and lay out an operon."),
+    "circuits": ("synbio", "Genetic circuits", "Compile a logic function (named gate, truth table or Verilog) into characterised repressor gates with predicted dynamics."),
+    "dna-origami": ("synbio", "DNA origami & nanotech", "Route scaffolds and staples for rectangles and wireframes, export to oxDNA and simulate, and model strand equilibria and strand-displacement networks."),
+    "barcode-design": ("synbio", "Barcodes & indexes", "Design index sets with guaranteed error correction, check color balance and hopping risk, demultiplex reads, and export the order sheet or SampleSheet."),
+    "ish-probes": ("synbio", "In-situ probes", "Probe sets for FISH, HCR v3.0, padlock, MERFISH and Xenium panels, screened for off-target binding."),
+    # sequencing
+    "chromatogram": ("sequencing", "Sanger traces", "Read the chromatogram: trim, re-call bases and mixed bases, build a contig or consensus, find indels, and measure base editing."),
+    "splicecraft": ("sequencing", "Verification & lab notebook", "Verify a clone against its design read by read, tell a bad clone from a bad run, classify grammar parts, and keep the notebook and enzyme collections."),
+    "msa-and-sanger-compare": ("sequencing", "Alignment", "Pairwise and multiple alignment, reads against a reference, redundancy and PCA of an alignment, and profile HMMs built and searched."),
+    "read-mapping": ("sequencing", "Read mapping", "Trim reads, map them to a reference, or assemble them with no reference."),
+    "alignment-bam": ("sequencing", "BAM & SAM", "Open a window of a BAM or SAM: reads, depth, pairing, and how well they agree with the reference."),
+    "contamination-screen": ("sequencing", "Contamination screen", "Screen for vector, adapter and primer contamination against UniVec, and mask what a search should not seed on."),
+    "base-modification": ("sequencing", "Base modification", "Per-site methylation from nanopore and PacBio MM/ML tags, by strand and haplotype."),
+    "dotplot": ("sequencing", "Dot plots", "Compare two sequences, or many, at a glance for repeats, inversions and rearrangements."),
+    "sequence-properties": ("sequencing", "Sequence properties", "Molecular weight under the record's own topology, GC and AT, and the per-symbol census."),
+    "cgmlst": ("sequencing", "cgMLST typing", "Call a strain's core-genome MLST allelic profile against a scheme, for outbreak typing."),
+    # genomics
+    "vcf": ("genomics", "Variants", "Read a VCF, summarise it, predict each variant's consequence, and apply a call to the sequence."),
+    "cytogenomics-array": ("genomics", "Copy number", "Segment copy number, call gains and losses, LOH, mosaicism and somatic changes, split alleles, and annotate and browse the regions."),
+    "rnaseq-de": ("genomics", "RNA-seq & enrichment", "Differential expression, then over-representation, GSEA and CAMERA on gene sets you can resolve by name."),
+    "splice-junctions": ("genomics", "Splice junctions", "Which introns RNA reads splice out, which compete, and which clusters change between groups."),
+    "rna-editing": ("genomics", "RNA editing", "Positions where the RNA reads differently from the genome, and what each change does to the protein."),
+    "ribosome-profiling": ("genomics", "Ribosome profiling", "P-site offsets, 3-nt periodicity and the ORFs a transcript actually translates."),
+    # protein
+    "protein-analysis": ("protein", "Protein properties", "Mass, pI, charge and hydropathy profiles, signal peptides, transmembrane topology and disorder."),
+    "protein-domains": ("protein", "Domains & motifs", "Domains by CDD, SMART, Pfam-style HMMs and DELTA-BLAST, short linear motifs, membrane profile and annotated residue sites."),
+    "protease-digest": ("protein", "Protease digest", "Which peptides an enzyme (trypsin and dozens more) leaves, with masses and coverage."),
+    "proteomics": ("protein", "Proteomics", "Peptide and fragment masses, isotope envelopes, spectrum scoring from MGF and mzML, protein inference (including Bayesian) and target-decoy q-values."),
+    "antibody": ("protein", "Antibodies", "Number and type a chain, find CDR canonical classes and liabilities, humanise or graft CDRs, compare antibodies and read position frequencies."),
+    "structure-comparison": ("protein", "Structure comparison", "Do two protein chains share a fold, how much, and which residues correspond (TM-score)."),
+    # chem
+    "cheminformatics": ("chem", "Cheminformatics", "Assess, compare and cluster molecules; tautomers, protonation states and conformers; scaffolds, R-groups, matched pairs and activity cliffs; reactions with atom maps; library search and chemical-space maps."),
+    # cells
+    "flow-cytometry": ("cells", "Flow & mass cytometry", "From FCS to answer: QC, compensation and spectral unmixing, auto-gating, FlowSOM clustering, batch normalisation, CyTOF bead normalisation and debarcoding, cell cycle, proliferation and differential abundance."),
+    "bench": ("cells", "Bench calculations", "Dilutions, serial dilutions, mass to moles and copies, master mixes, and buffers with their pH at your temperature."),
+}
+
+# Tools the server serves in no domain endpoint: the everyday and cross-cutting ones.
+CORE = [
+    ("sequence-basics", "everyday", "Everyday sequence work", "The small things asked fifty times a day: translate, reverse-complement, GC, ORFs, RNA folding, bacterial promoters and terminators, FASTQ QC.",
+     ["translate_sequence", "reverse_complement", "gc_content", "find_orfs", "fold_rna", "scan_sigma70_promoters", "scan_intrinsic_terminators", "fastq_qc"]),
+    ("planning", "discovery", "Planning & decision support", "Decide what to do next: whether a target is worth pursuing and on whose evidence, which assembly chemistry to use and at what cost and risk, a complete knockout or knock-in package, the variants an expression trial needs, and a memory of the polymerase, primer window and host your lab uses.",
+     ["compile_target_dossier", "rank_strategies", "design_knockout_package", "design_expression_variants", "remember_lab_preference", "plan_next_tools"]),
+    ("structures", "protein", "Structure files & complexes", "Read a PDB or mmCIF file, and see which antibody residues touch which antigen residues, how close, and how.",
+     ["read_structure", "antibody_antigen_contacts"]),
+    ("pipelines", "everyday", "Pipelines & checks", "Chain tools into one reproducible call, and put the checks inside it: a value against a threshold, every row against a rule, filters, summaries and branches.",
+     ["list_workflow_templates", "validate_workflow", "run_workflow", "read_answer_window", "check_value", "check_rows", "filter_items", "summarize_rows", "pick_first"]),
+    ("figures", "everyday", "Figures", "An alignment, a gel or a tree drawn by the engine, ready for a slide.",
+     ["draw_alignment", "draw_gel", "draw_tree"]),
+    ("data-in", "everyday", "Getting data in", "Bring records into a call: the bundled samples, the files you sent, and what each holds.",
+     ["list_samples", "load_record", "list_library", "describe_project", "get_selection"]),
 ]
 
 # Editor-state tools: they read or write the open project inside the workbench. Over this stateless
@@ -369,19 +480,85 @@ def render_index(groups, total):
     return "\n".join(out) + "\n"
 
 
-def render_readme_catalogue(groups):
-    out = []
-    for key, heading, blurb in SECTIONS:
-        items = groups.get(key, [])
-        if not items:
+def domain_groups(server, card, tools):
+    """The README's groups: one per domain endpoint the live card names, then the CORE groups,
+    then anything left over. Returns [(key, family, heading, daily, endpoint or None, [tools])]."""
+    by_name = {t["name"]: t for t in tools}
+    shown = {n for n, t in by_name.items()
+             if t.get("_meta", {}).get("bio.jane/capability") not in SKIP_CAPABILITIES}
+    listed = {}
+    for url in card.get("domains") or []:
+        domain = url.rsplit("/", 1)[-1]
+        names = [t["name"] for t in server.rpc("tools/list", key=f"domain_{domain}", url=f"{ENDPOINT}/{domain}")["tools"]]
+        listed[domain] = [n for n in names if n in shown]
+    # A tool every domain serves (the workflow tools) belongs to no one domain.
+    count = defaultdict(int)
+    for names in listed.values():
+        for n in names:
+            count[n] += 1
+    shared = {n for n, c in count.items() if c > 3}
+    placed, out = set(), []
+    for domain, names in listed.items():
+        own = sorted((n for n in names if n not in shared), key=lambda n: title_of(by_name[n]).lower())
+        if not own:
             continue
-        out.append(f"<details>\n<summary><b>{heading}</b> · {len(items)} tools</summary>\n\n_{blurb}_ "
-                   f"Full reference: [docs/tools/{key}.md](docs/tools/{key}.md).\n")
-        out.append("| Tool | What it answers |\n|---|---|")
+        family, heading, daily = DOMAINS.get(domain, ("more", domain.replace("-", " ").capitalize(), ""))
+        out.append((domain, family, heading, daily, f"{ENDPOINT}/{domain}", [by_name[n] for n in own]))
+        placed.update(own)
+    for key, family, heading, daily, names in CORE:
+        own = [by_name[n] for n in names if n in shown and n not in placed]
+        if own:
+            out.append((key, family, heading, daily, None, own))
+            placed.update(t["name"] for t in own)
+    rest = sorted((by_name[n] for n in shown - placed), key=lambda t: title_of(t).lower())
+    if rest:
+        out.append(("more-tools", "more", "More tools", "", None, rest))
+    order = {k: i for i, (k, _) in enumerate(FAMILIES)}
+    within = {k: i for i, k in enumerate([*DOMAINS, *(c[0] for c in CORE)])}
+    return sorted(out, key=lambda g: (order.get(g[1], len(order)), within.get(g[0], len(within))))
+
+
+def render_readme_catalogue(groups):
+    families = dict(FAMILIES)
+    out = ["### Every domain at a glance", "",
+           "| | Domain | Tools | In a day's work |", "|---|---|---|---|"]
+    last = None
+    for key, family, heading, daily, endpoint, items in groups:
+        fam = families.get(family, family) if family != last else ""
+        last = family
+        name = f"[**{heading}**](#{key})"
+        if endpoint:
+            name += f"<br><sub>`/mcp/{key}`</sub>"
+        out.append(f"| {fam} | {name} | {len(items)} | {cell(daily)} |")
+    out += ["", "### Every tool, and the question it answers", ""]
+    last = None
+    for key, family, heading, daily, endpoint, items in groups:
+        if family != last:
+            out.append(f"#### {families.get(family, family)}\n")
+            last = family
+        where = f" · `{endpoint}`" if endpoint else ""
+        out.append(f'<a id="{key}"></a>\n<details>\n<summary><b>{heading}</b> · {len(items)} tools{where}</summary>\n')
+        if daily:
+            out.append(f"_{daily}_\n")
+        out.append("| Tool | Use it to answer |\n|---|---|")
         for t in items:
             out.append(f"| **{cell(title_of(t))}** <br><sub>[`{t['name']}`]({link(t, 'root')})</sub> | {cell(one_line(t))} |")
         out.append("\n</details>\n")
     return "\n".join(out)
+
+
+def render_plugin_domains(groups):
+    """The plugin README's list: one line per domain, grouped by family."""
+    families, out, last = dict(FAMILIES), [""], None
+    for key, family, heading, daily, endpoint, items in groups:
+        if not daily:
+            continue
+        if family != last:
+            out.append(f"\n**{families.get(family, family)}**\n")
+            last = family
+        where = f" (`/mcp/{key}`)" if endpoint else ""
+        out.append(f"- **{heading}**{where}: {daily}")
+    return "\n".join(out) + "\n"
 
 
 def render_server(init, resources):
@@ -460,11 +637,17 @@ def main():
             stale.unlink()
     (TOOLS_DIR / "README.md").write_text(render_index(groups, len(tools)), encoding="utf-8", newline="\n")
 
-    rewrite(README, [("COUNT", str(shown)), ("TOOLS", "\n" + render_readme_catalogue(groups) + "\n")])
+    card = server.card()
+    readme_groups = domain_groups(server, card, tools)
+    domains = sum(1 for g in readme_groups if g[4])
+    rewrite(README, [("COUNT", str(shown)), ("DOMAINS", str(domains)),
+                     ("TOOLS", "\n" + render_readme_catalogue(readme_groups) + "\n")])
+    rewrite(PLUGIN_README, [("COUNT", str(shown)), ("DOMAINS", str(domains)),
+                            ("PLUGIN", render_plugin_domains(readme_groups))])
     rewrite(PROTOCOL, [("SERVER", render_server(init, resources)),
                        ("INSTRUCTIONS", "\n" + "\n".join(f"> {l}" if l else ">" for l in init.get("instructions", "").splitlines()) + "\n"),
                        ("SOURCES", render_sources(tools)),
-                       ("DOMAINS", render_domains(server, server.card(), {t["name"]: t for t in tools})),
+                       ("DOMAINS", render_domains(server, card, {t["name"]: t for t in tools})),
                        ("TOTAL", str(len(tools)))])
     print(f"{shown} tools in the README; {len(tools)} in docs/tools/")
 
