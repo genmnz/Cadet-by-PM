@@ -109,7 +109,7 @@ science, research, health, and data and analytics. Life sciences first.
 | Documentation URL | `https://cadet.by-pm.workers.dev/docs/api/mcp` |
 | Privacy policy URL | `https://cadet.by-pm.workers.dev/privacy` |
 | Support contact | `https://github.com/genmnz/Cadet-by-PM/issues` (or a support email you check) |
-| Company | Melad Labs |
+| Company | Project Melad |
 | Website | `https://cadet.by-pm.workers.dev` |
 | Icon | [`plugin/.claude-plugin/icon.png`](../plugin/.claude-plugin/icon.png) (1024 × 1024) |
 | URL slug | `cadet` (**locked after publication**) |
