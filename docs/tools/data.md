@@ -1291,11 +1291,11 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `summary` | string or null |  | one sentence generated from this run: works vs rows, overlap, retractions, conversion misses and providers that did not answer |
-| `works` | any |  | one entry per distinct paper: its reconciled ids, title, retraction status, correction links, each provider licence for its own record, and every provider row that is it |
+| `works` | any |  | one entry per distinct paper: its reconciled ids, title, retraction status, correction links, each provider license for its own record, and every provider row that is it |
 | `count` | number or null |  | how many distinct works, which is lower than the row count when providers overlap |
 | `row_count` | number or null |  | how many provider rows were reconciled, per provider in the envelope |
 | `provenance` | any |  | the exact endpoints each provider and the ID Converter were asked, the providers that failed, and the DOIs left unconverted |
-| `export` | string or null |  | the works as a markdown document to hand on: each authority with its terms, where they were read and the retrieval date, then each work with every provider licence for its own record |
+| `export` | string or null |  | the works as a markdown document to hand on: each authority with its terms, where they were read and the retrieval date, then each work with every provider license for its own record |
 | `envelope` | any |  | the whole reconciliation: works, counts per provider, conversion and failures |
 
 </details>

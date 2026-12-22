@@ -6,7 +6,7 @@
 
 ### The research and discovery engine your AI assistant computes with
 
-**<!-- COUNT:START -->385<!-- COUNT:END --> validated tools · <!-- DOMAINS:START -->60<!-- DOMAINS:END --> scientific domains · one URL · free · private by design**
+**<!-- COUNT:START -->394<!-- COUNT:END --> validated tools · <!-- DOMAINS:START -->61<!-- DOMAINS:END --> scientific domains · one URL · free · private by design**
 
 **Discover** what is unusual · **Design** the experiment · **Simulate** the bench · **Analyze** the data · **Verify** the result
 
@@ -245,13 +245,15 @@ with its unit, and what the tool assumes and deliberately does not do).
 | 🔬 Discovery & research | [**Novelty discovery**](#novelty-discovery)<br><sub>`/mcp/novelty-discovery`</sub> | 19 | Turn a hunch into a pre-registered test: flag what is unusual (restriction sites a genome avoids, codon-usage outliers, discordant gene trees, assay oligos drifting away from circulating genomes, annotations a predictor contradicts), run falsification programmes with the false discovery rate controlled, rank the next experiment by what it would teach, and check whether a paper already reported the finding. |
 |  | [**Experimental design**](#experimental-design)<br><sub>`/mcp/experimental-design`</sub> | 6 | Before the experiment: how many samples a t-test, ANOVA, proportion or RNA-seq design needs for the power you want, the effect size a pilot supports, and which candidates are best across competing objectives. |
 |  | [**Public data & literature**](#bio-connectors)<br><sub>`/mcp/bio-connectors`</sub> | 19 | Pull the evidence in: search and fetch records from NCBI, EMBL-EBI, UCSC and UniProt; look up genes, variants, proteins, compounds, trials, ontologies and expression; search and screen the literature; extract the accessions and values a paper reports, verbatim. |
-|  | [**BLAST & EMBL-EBI services**](#ebi-remote-services)<br><sub>`/mcp/ebi-remote-services`</sub> | 5 | BLAST your sequences or run EMBL-EBI aligners, then turn the hits into a tree or a similarity network. |
+|  | [**BLAST & EMBL-EBI services**](#ebi-remote-services)<br><sub>`/mcp/ebi-remote-services`</sub> | 7 | BLAST your sequences or run EMBL-EBI aligners, then turn the hits into a tree or a similarity network; search and cluster your own protein set with no remote service. |
 |  | [**Planning & decision support**](#planning) | 5 | Decide what to do next: whether a target is worth pursuing and on whose evidence, which assembly chemistry to use and at what cost and risk, a complete knockout or knock-in package, the variants an expression trial needs, and a memory of the polymerase, primer window and host your lab uses. |
-| 🌳 Evolution & genome biology | [**Phylogenetics**](#phylogenetics)<br><sub>`/mcp/phylogenetics`</sub> | 7 | Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, then compare, reroot, annotate and export them. |
-|  | [**Selection (dN/dS)**](#selection-dnds)<br><sub>`/mcp/selection-dnds`</sub> | 1 | Measure selection on coding sequences: dN/dS to tell purifying from positive selection. |
+| 🌳 Evolution & genome biology | [**Phylogenetics**](#phylogenetics)<br><sub>`/mcp/phylogenetics`</sub> | 8 | Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, test which candidate topologies the data reject, then compare, reroot, annotate and export them. |
+|  | [**Selection (dN/dS)**](#selection-dnds)<br><sub>`/mcp/selection-dnds`</sub> | 3 | Measure selection on coding sequences: pairwise dN/dS, codon site and branch-site models that name the codons under positive selection, and the McDonald-Kreitman test within and between species. |
+|  | [**Repeats & mobile elements**](#repeats-mobile-elements)<br><sub>`/mcp/repeats-mobile-elements`</sub> | 1 | Find what a sequence repeats and where a mobile element ends: tandem arrays, inverted repeats and palindromes, direct repeats, transposon ends with their target-site duplication, whether reads show the element present or excised, and telomeric ends. |
 |  | [**Genetic code inference**](#genetic-code)<br><sub>`/mcp/genetic-code`</sub> | 1 | Read which genetic code a genome really uses off its own sequence (mitochondria, ciliates, Mycoplasma, metagenomes) before translating, optimising or calling variant effects with the wrong one. |
 |  | [**Gene finding**](#gene-finding)<br><sub>`/mcp/gene-finding`</sub> | 1 | Annotate a raw prokaryotic or viral contig: protein-coding, tRNA, tmRNA and other non-coding RNA genes, ready for every other tool. |
 |  | [**Population genetics**](#population-genetics)<br><sub>`/mcp/population-genetics`</sub> | 6 | From a VCF and a population map: per-site statistics, linkage disequilibrium, Fst, nucleotide diversity, genotype PCA and ancestry proportions. |
+|  | [**Codon pattern test**](#codon-patterns) | 1 | Before reading meaning into CpG content, a motif or a run of rare codons in a gene: is it beyond what the gene's own protein and codon usage already explain? |
 | 🧬 Cloning & construct design | [**Plasmid map**](#plasmid-editor)<br><sub>`/mcp/plasmid-editor`</sub> | 1 | See how often each enzyme cuts the map you are editing, to pick single and double cutters at a glance. |
 |  | [**Digests & gels**](#digest-gel)<br><sub>`/mcp/digest-gel`</sub> | 7 | Plan the diagnostic digest: sites (with star activity and methylation blocking), NEB buffer and temperature, the fragments, and a virtual gel lane or a whole plate before you pour one. |
 |  | [**Ligation**](#ligation)<br><sub>`/mcp/ligation`</sub> | 2 | Simulate a ligation or a one-pot restriction–ligation and see which products the ends allow. |
@@ -273,14 +275,14 @@ with its unit, and what the tool assumes and deliberately does not do).
 | 🎛️ Expression & synthetic biology | [**Sequence optimisation**](#optimize)<br><sub>`/mcp/optimize`</sub> | 8 | Make a gene synthesizable and expressible: optimise under constraints, scrub restriction sites and cryptic splice sites, check every invariant still holds, and plan the gene-fragment order. |
 |  | [**Codon usage**](#codon-usage)<br><sub>`/mcp/codon-usage`</sub> | 5 | Score CAI and rare codons against a host, compare codon usage, fetch or build a codon table from your own CDSs. |
 |  | [**Back-translation**](#back-translate)<br><sub>`/mcp/back-translate`</sub> | 1 | Turn a protein into DNA for a chosen host. |
-|  | [**RBS & operons**](#rbs-operon)<br><sub>`/mcp/rbs-operon`</sub> | 3 | Score the RBS in front of a start codon, design a 5'UTR for a target strength, and lay out an operon. |
+|  | [**RBS & operons**](#rbs-operon)<br><sub>`/mcp/rbs-operon`</sub> | 4 | Score the RBS in front of a start codon, design a 5'UTR for a target strength, lay out an operon, and find G-quadruplexes in a promoter or UTR. |
 |  | [**Genetic circuits**](#circuits)<br><sub>`/mcp/circuits`</sub> | 1 | Compile a logic function (named gate, truth table or Verilog) into characterised repressor gates with predicted dynamics. |
 |  | [**DNA origami & nanotech**](#dna-origami)<br><sub>`/mcp/dna-origami`</sub> | 7 | Route scaffolds and staples for rectangles and wireframes, export to oxDNA and simulate, and model strand equilibria and strand-displacement networks. |
 |  | [**Barcodes & indexes**](#barcode-design)<br><sub>`/mcp/barcode-design`</sub> | 8 | Design index sets with guaranteed error correction, check color balance and hopping risk, demultiplex reads, and export the order sheet or SampleSheet. |
 |  | [**In-situ probes**](#ish-probes)<br><sub>`/mcp/ish-probes`</sub> | 5 | Probe sets for FISH, HCR v3.0, padlock, MERFISH and Xenium panels, screened for off-target binding. |
 | 📈 Sequencing, reads & verification | [**Sanger traces**](#chromatogram)<br><sub>`/mcp/chromatogram`</sub> | 14 | Read the chromatogram: trim, re-call bases and mixed bases, build a contig or consensus, find indels, and measure base editing. |
 |  | [**Verification & lab notebook**](#splicecraft)<br><sub>`/mcp/splicecraft`</sub> | 8 | Verify a clone against its design read by read, tell a bad clone from a bad run, classify grammar parts, and keep the notebook and enzyme collections. |
-|  | [**Alignment**](#msa-and-sanger-compare)<br><sub>`/mcp/msa-and-sanger-compare`</sub> | 8 | Pairwise and multiple alignment, reads against a reference, redundancy and PCA of an alignment, and profile HMMs built and searched. |
+|  | [**Alignment**](#msa-and-sanger-compare)<br><sub>`/mcp/msa-and-sanger-compare`</sub> | 9 | Pairwise and multiple alignment, reads against a reference, redundancy and PCA of an alignment, profile HMMs built and searched, and whether an RNA alignment's covariation supports its structure. |
 |  | [**Read mapping**](#read-mapping)<br><sub>`/mcp/read-mapping`</sub> | 3 | Trim reads, map them to a reference, or assemble them with no reference. |
 |  | [**BAM & SAM**](#alignment-bam)<br><sub>`/mcp/alignment-bam`</sub> | 2 | Open a window of a BAM or SAM: reads, depth, pairing, and how well they agree with the reference. |
 |  | [**Contamination screen**](#contamination-screen)<br><sub>`/mcp/contamination-screen`</sub> | 2 | Screen for vector, adapter and primer contamination against UniVec, and mask what a search should not seed on. |
@@ -392,9 +394,9 @@ _Pull the evidence in: search and fetch records from NCBI, EMBL-EBI, UCSC and Un
 
 <a id="ebi-remote-services"></a>
 <details>
-<summary><b>BLAST & EMBL-EBI services</b> · 5 tools · `https://cadett.vercel.app/mcp/ebi-remote-services`</summary>
+<summary><b>BLAST & EMBL-EBI services</b> · 7 tools · `https://cadett.vercel.app/mcp/ebi-remote-services`</summary>
 
-_BLAST your sequences or run EMBL-EBI aligners, then turn the hits into a tree or a similarity network._
+_BLAST your sequences or run EMBL-EBI aligners, then turn the hits into a tree or a similarity network; search and cluster your own protein set with no remote service._
 
 | Tool | Use it to answer |
 |---|---|
@@ -402,7 +404,9 @@ _BLAST your sequences or run EMBL-EBI aligners, then turn the hits into a tree o
 | **BLAST search** <br><sub>[`blast_search`](docs/tools/analyze.md#blast_search)</sub> | Which public sequences resemble this one, with what E-values? |
 | **Build BLAST hit network** <br><sub>[`build_blast_hit_network`](docs/tools/analyze.md#build_blast_hit_network)</sub> | At this identity cut-off, how many groups do these hits fall into? |
 | **Build BLAST hit tree** <br><sub>[`build_blast_hit_tree`](docs/tools/phylo.md#build_blast_hit_tree)</sub> | How do this search's hits relate to each other and to the query? |
+| **Cluster proteins** <br><sub>[`cluster_proteins`](docs/tools/protein.md#cluster_proteins)</sub> | Which of these proteins belong together at this identity and coverage, and which one stands for each group? |
 | **EBI align** <br><sub>[`ebi_align`](docs/tools/phylo.md#ebi_align)</sub> | What does the EMBL-EBI reference tool named return for these sequences? |
+| **Search proteins** <br><sub>[`search_proteins`](docs/tools/protein.md#search_proteins)</sub> | Does this set of proteins hold a homologue of the query, how alike are they, and which residues align? |
 
 </details>
 
@@ -426,9 +430,9 @@ _Decide what to do next: whether a target is worth pursuing and on whose evidenc
 
 <a id="phylogenetics"></a>
 <details>
-<summary><b>Phylogenetics</b> · 7 tools · `https://cadett.vercel.app/mcp/phylogenetics`</summary>
+<summary><b>Phylogenetics</b> · 8 tools · `https://cadett.vercel.app/mcp/phylogenetics`</summary>
 
-_Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, then compare, reroot, annotate and export them._
+_Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, test which candidate topologies the data reject, then compare, reroot, annotate and export them._
 
 | Tool | Use it to answer |
 |---|---|
@@ -436,6 +440,7 @@ _Build a tree the way a paper does: choose the substitution model, infer maximum
 | **Compare trees** <br><sub>[`compare_trees`](docs/tools/phylo.md#compare_trees)</sub> | How far apart are these trees over the same taxa, and what topology do they share? |
 | **Export tree** <br><sub>[`export_tree`](docs/tools/phylo.md#export_tree)</sub> | What does this tree look like in Newick, NEXUS, PhyloXML or NeXML? |
 | **Select substitution model** <br><sub>[`select_substitution_model`](docs/tools/phylo.md#select_substitution_model)</sub> | Which substitution model do these data prefer, by AIC, AICc or BIC with Akaike weights? |
+| **Test tree topologies** <br><sub>[`test_tree_topologies`](docs/tools/phylo.md#test_tree_topologies)</sub> | Of these candidate trees, which does the alignment reject, by the AU test and its companions? |
 | **Transform tree** <br><sub>[`transform_tree`](docs/tools/phylo.md#transform_tree)</sub> | What does this tree look like re-rooted, pruned, ladderized, or with weak branches collapsed? |
 | **Tree statistics** <br><sub>[`tree_statistics`](docs/tools/phylo.md#tree_statistics)</sub> | What shape does this tree have: tips, height, balance, the gamma statistic, lineages through time, and the patristic distances? |
 | **Tree taxon annotations** <br><sub>[`tree_taxon_annotations`](docs/tools/design.md#tree_taxon_annotations)</sub> | What does this NeXML file say about each of its taxa? |
@@ -444,13 +449,27 @@ _Build a tree the way a paper does: choose the substitution model, infer maximum
 
 <a id="selection-dnds"></a>
 <details>
-<summary><b>Selection (dN/dS)</b> · 1 tools · `https://cadett.vercel.app/mcp/selection-dnds`</summary>
+<summary><b>Selection (dN/dS)</b> · 3 tools · `https://cadett.vercel.app/mcp/selection-dnds`</summary>
 
-_Measure selection on coding sequences: dN/dS to tell purifying from positive selection._
+_Measure selection on coding sequences: pairwise dN/dS, codon site and branch-site models that name the codons under positive selection, and the McDonald-Kreitman test within and between species._
 
 | Tool | Use it to answer |
 |---|---|
+| **Codon site models** <br><sub>[`codon_site_models`](docs/tools/design.md#codon_site_models)</sub> | Does any site, or any site on one lineage, show more amino-acid-changing change than silent change, and which codons are they? |
 | **Estimate dN dS** <br><sub>[`estimate_dn_ds`](docs/tools/analyze.md#estimate_dn_ds)</sub> | How fast have these coding sequences changed at amino-acid-altering sites relative to silent ones, pair by pair? |
+| **McDonald Kreitman test** <br><sub>[`mcdonald_kreitman_test`](docs/tools/analyze.md#mcdonald_kreitman_test)</sub> | Is the ratio of amino-acid-changing to silent change the same within a species as between species, or has selection moved it? |
+
+</details>
+
+<a id="repeats-mobile-elements"></a>
+<details>
+<summary><b>Repeats & mobile elements</b> · 1 tools · `https://cadett.vercel.app/mcp/repeats-mobile-elements`</summary>
+
+_Find what a sequence repeats and where a mobile element ends: tandem arrays, inverted repeats and palindromes, direct repeats, transposon ends with their target-site duplication, whether reads show the element present or excised, and telomeric ends._
+
+| Tool | Use it to answer |
+|---|---|
+| **Find repeats** <br><sub>[`find_repeats`](docs/tools/analyze.md#find_repeats)</sub> | Where does this sequence repeat itself: which stems can fold back, which stretches are palindromic across a loop, which are tandem arrays of a period, which stretches occur again elsewhere in the same orientation, whe… |
 
 </details>
 
@@ -492,6 +511,18 @@ _From a VCF and a population map: per-site statistics, linkage disequilibrium, F
 | **Population diversity** <br><sub>[`population_diversity`](docs/tools/variants.md#population_diversity)</sub> | How diverse is each population along this region, does its site-frequency spectrum depart from neutral equilibrium (Tajima's D), and how divergent are the populations from each other? |
 | **Population Fst** <br><sub>[`population_fst`](docs/tools/variants.md#population_fst)</sub> | How differentiated are these populations, per site and averaged, with a jackknife standard error? |
 | **Population site stats** <br><sub>[`population_site_stats`](docs/tools/variants.md#population_site_stats)</sub> | What are this call set's per-site and per-sample genotype statistics, including heterozygosity, F and the exact Hardy-Weinberg test? |
+
+</details>
+
+<a id="codon-patterns"></a>
+<details>
+<summary><b>Codon pattern test</b> · 1 tools</summary>
+
+_Before reading meaning into CpG content, a motif or a run of rare codons in a gene: is it beyond what the gene's own protein and codon usage already explain?_
+
+| Tool | Use it to answer |
+|---|---|
+| **Codon pattern null** <br><sub>[`codon_pattern_null`](docs/tools/design.md#codon_pattern_null)</sub> | Is this arrangement of codons beyond chance, given the protein it spells and the codons it spells it with? |
 
 </details>
 
@@ -842,14 +873,15 @@ _Turn a protein into DNA for a chosen host._
 
 <a id="rbs-operon"></a>
 <details>
-<summary><b>RBS & operons</b> · 3 tools · `https://cadett.vercel.app/mcp/rbs-operon`</summary>
+<summary><b>RBS & operons</b> · 4 tools · `https://cadett.vercel.app/mcp/rbs-operon`</summary>
 
-_Score the RBS in front of a start codon, design a 5'UTR for a target strength, and lay out an operon._
+_Score the RBS in front of a start codon, design a 5'UTR for a target strength, lay out an operon, and find G-quadruplexes in a promoter or UTR._
 
 | Tool | Use it to answer |
 |---|---|
 | **Assemble operon** <br><sub>[`assemble_operon`](docs/tools/cloning.md#assemble_operon)</sub> | What does an operon of these CDSs look like with a fresh RBS in front of each, designed against its real upstream context? |
 | **Design RBS** <br><sub>[`design_rbs`](docs/tools/design.md#design_rbs)</sub> | Which 5'UTR puts a CDS's translation initiation at a target strength? |
+| **Scan g quadruplexes** <br><sub>[`scan_g_quadruplexes`](docs/tools/analyze.md#scan_g_quadruplexes)</sub> | Where can one strand of this sequence fold into a G-quadruplex, how good is each candidate, and which gene does it sit by? |
 | **Score RBS** <br><sub>[`score_rbs`](docs/tools/design.md#score_rbs)</sub> | How strong is the ribosome-binding site already in front of this start codon, and what sets that strength? |
 
 </details>
@@ -967,9 +999,9 @@ _Verify a clone against its design read by read, tell a bad clone from a bad run
 
 <a id="msa-and-sanger-compare"></a>
 <details>
-<summary><b>Alignment</b> · 8 tools · `https://cadett.vercel.app/mcp/msa-and-sanger-compare`</summary>
+<summary><b>Alignment</b> · 9 tools · `https://cadett.vercel.app/mcp/msa-and-sanger-compare`</summary>
 
-_Pairwise and multiple alignment, reads against a reference, redundancy and PCA of an alignment, and profile HMMs built and searched._
+_Pairwise and multiple alignment, reads against a reference, redundancy and PCA of an alignment, profile HMMs built and searched, and whether an RNA alignment's covariation supports its structure._
 
 | Tool | Use it to answer |
 |---|---|
@@ -981,6 +1013,7 @@ _Pairwise and multiple alignment, reads against a reference, redundancy and PCA 
 | **HMM build** <br><sub>[`hmm_build`](docs/tools/analyze.md#hmm_build)</sub> | What profile HMM does hmmbuild make of this alignment, and with what E-value statistics? |
 | **HMM search** <br><sub>[`hmm_search`](docs/tools/analyze.md#hmm_search)</sub> | How well does each sequence score against this profile HMM, where does the model match, and does it clear the family’s own gathering cutoff? |
 | **Read structure consensus** <br><sub>[`read_structure_consensus`](docs/tools/sequencing.md#read_structure_consensus)</sub> | Which base pairs does a Stockholm alignment's consensus structure state, and how many aligned rows actually form each one? |
+| **Test RNA covariation** <br><sub>[`test_rna_covariation`](docs/tools/analyze.md#test_rna_covariation)</sub> | Which column pairs of this RNA alignment covary beyond what the phylogeny explains, and which base pairs of its structure do they support? |
 
 </details>
 
@@ -1448,11 +1481,11 @@ _Bring records into a call: the bundled samples, the files you sent, and what ea
 
 <!-- TOOLS:END -->
 
-## 🚧 Coming next
+## 🚀 Newly live
 
-Eight of the nine domains announced last release are now served (genetic code, base modification,
-structure comparison, dN/dS selection, splice junctions, ribosome profiling, RNA editing and gene
-finding). Still being built: **repeats and mobile elements**. Status and what each will answer:
+All nine domains announced last release are now served: genetic code, base modification, repeats and
+mobile elements, dN/dS selection, structure comparison, splice junctions, ribosome profiling, gene
+finding and RNA editing. What each answers and why it was chosen:
 [**docs/roadmap.md**](docs/roadmap.md).
 
 ## 📚 Reference
@@ -1462,7 +1495,7 @@ finding). Still being built: **repeats and mobile elements**. Status and what ea
 | [**Protocol guide**](docs/protocol.md) | The endpoint and handshake; naming the molecule with `_subject` (sequence, accession, bundled sample or your own file) and passing more records with `_files`; what a result holds (`structuredContent`, the synthesis block, figures); the three kinds of error; every metadata field; `describe_tools`, long answers and workflows |
 | [**Tool reference**](docs/tools/README.md) | Every tool the server lists, by section and A–Z: full description, every argument with type, default, range and allowed values, output schema with units, contract, and a minimal call |
 | [**For AI agents**](llms-install.md) | The install steps an agent can follow on its own |
-| [**Roadmap**](docs/roadmap.md) | The domains being built and how far along each is |
+| [**Roadmap**](docs/roadmap.md) | The nine newest domains: what each answers and where it stands |
 | [**Publishing**](docs/publishing.md) | How Cadet is listed in Claude's directory and as a plugin, and how it is updated and removed |
 
 The catalogue and the tool reference are generated from the live server by

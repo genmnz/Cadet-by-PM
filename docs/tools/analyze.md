@@ -2,7 +2,7 @@
 
 _Everything else a bench scientist asks of a sequence._
 
-75 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+79 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -40,6 +40,7 @@ _Everything else a bench scientist asks of a sequence._
 | [`find_genes`](#find_genes) | Where are the protein-coding, tRNA, tmRNA and other non-coding RNA genes on this unannotated prokaryotic sequence? |
 | [`find_orfs`](#find_orfs) | Which open reading frames does this molecule carry, on both strands? |
 | [`find_primer_snps`](#find_primer_snps) | Which known dbSNP variants sit under these primers, and how far is each from the 3' end? |
+| [`find_repeats`](#find_repeats) | Where does this sequence repeat itself: which stems can fold back, which stretches are palindromic across a loop, which are tandem arrays of a period, which stretches occur again elsewhere in the same orientation, whe… |
 | [`fit_flow_cytometry_cell_cycle`](#fit_flow_cytometry_cell_cycle) | What share of these DNA-stained cells is in G1, S and G2/M? |
 | [`fit_flow_cytometry_compass`](#fit_flow_cytometry_compass) | Which cytokine combinations respond to stimulation in each subject, and how polyfunctional is the response? |
 | [`fit_flow_cytometry_proliferation`](#fit_flow_cytometry_proliferation) | How many divisions have these dye-labeled cells gone through, and what share sits in each generation? |
@@ -61,6 +62,7 @@ _Everything else a bench scientist asks of a sequence._
 | [`load_trace`](#load_trace) | What bases, qualities and trim bounds does this Sanger trace carry? |
 | [`mask_sequence`](#mask_sequence) | Which stretches of this sequence should a similarity search not seed on? |
 | [`match_part_by_sequence`](#match_part_by_sequence) | Which published iGEM part carries exactly these bases? |
+| [`mcdonald_kreitman_test`](#mcdonald_kreitman_test) | Is the ratio of amino-acid-changing to silent change the same within a species as between species, or has selection moved it? |
 | [`miqe_checklist`](#miqe_checklist) | Which MIQE 2.0 items does a qPCR paper provide, and where, or why are they omitted? |
 | [`normalize_cytof_beads`](#normalize_cytof_beads) | How much did the instrument's sensitivity drift over these acquisitions, and what are the counts with that drift taken out? |
 | [`normalize_flow_cytometry_batch`](#normalize_flow_cytometry_batch) | Do the same populations sit at the same place on each channel across these samples, and if not, by how much must each be moved? |
@@ -73,6 +75,7 @@ _Everything else a bench scientist asks of a sequence._
 | [`record_composition`](#record_composition) | What is this record made of: molecular weight under its own topology, GC and AT, and the per-symbol census? |
 | [`relative_expression`](#relative_expression) | How much does a gene's expression change between groups, by delta-delta-Ct, delta-Ct or the standard-curve model, with a significance test on request? |
 | [`reverse_complement`](#reverse_complement) | What is the reverse complement of this sequence, with its annotations carried over? |
+| [`scan_g_quadruplexes`](#scan_g_quadruplexes) | Where can one strand of this sequence fold into a G-quadruplex, how good is each candidate, and which gene does it sit by? |
 | [`scan_intrinsic_terminators`](#scan_intrinsic_terminators) | Which rho-independent terminators does this bacterial sequence carry, and how good is each hairpin and tail? |
 | [`scan_sigma70_promoters`](#scan_sigma70_promoters) | Which sigma70 promoters does this bacterial sequence carry, and how strong is each by the La Fleur-Hossain-Salis biophysical model? |
 | [`scan_splice_sites`](#scan_splice_sites) | Which splice donors and acceptors does this sequence spell, by maximum-entropy strength and by typicality against measured Arabidopsis sites? |
@@ -82,6 +85,7 @@ _Everything else a bench scientist asks of a sequence._
 | [`synthesize_flow_cytometry`](#synthesize_flow_cytometry) | What does this file support, read before any question is asked? |
 | [`target_decoy_qvalues`](#target_decoy_qvalues) | What q-value does each peptide-spectrum match get by target-decoy competition, and how many pass a threshold? |
 | [`test_cytometry_spatial_interactions`](#test_cytometry_spatial_interactions) | Which cell types sit next to each other more, or less, often than a random arrangement of the same cells? |
+| [`test_rna_covariation`](#test_rna_covariation) | Which column pairs of this RNA alignment covary beyond what the phylogeny explains, and which base pairs of its structure do they support? |
 | [`translate_sequence`](#translate_sequence) | What protein does this DNA encode, under the genetic code chosen? |
 
 ---
@@ -2220,7 +2224,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Find genes**: _Where are the protein-coding, tRNA, tmRNA and other non-coding RNA genes on this unannotated prokaryotic sequence?_
 
-Find the genes on a raw prokaryotic contig or genome: protein-coding genes by Prodigal (start codon, RBS motif, partial ends, confidence and score), trained on the sequence itself or, for a short contig, scored with the best of Prodigal's 50 pre-trained metagenomic models; and tRNA and tmRNA genes by ARAGORN (amino acid, anticodon, intron, tmRNA tag peptide), with a metazoan mitochondrial tRNA model for animal mtDNA, or the tRNAs by tRNAscan-SE's bacterial, archaeal, mitochondrial or other-organellar covariance models (bit score, HMM and secondary-structure scores, isotype-specific model, possible pseudogenes and truncations, archaeal non-canonical introns). Optionally, rRNA and other non-coding RNA genes by every Rfam family (Rfam's genome-annotation protocol through Infernal cmscan), on up to 100,000 bases. Returns every call with its coordinates, Prodigal's GFF and protein FASTA, and ARAGORN's and tRNAscan-SE's reports.
+Find the genes on a raw prokaryotic contig or genome: protein-coding genes by Prodigal (start codon, RBS motif, partial ends, confidence and score), trained on the sequence itself or, for a short contig, scored with the best of Prodigal's 50 pre-trained metagenomic models, or of prodigal-gv's 62, which add giant-virus and phage models under the standard code and under table 15 (TAG read as Gln) so that the winning model names the record's genetic code; and tRNA and tmRNA genes by ARAGORN (amino acid, anticodon, intron, tmRNA tag peptide), with a metazoan mitochondrial tRNA model for animal mtDNA, or the tRNAs by tRNAscan-SE's bacterial, archaeal, mitochondrial or other-organellar covariance models (bit score, HMM and secondary-structure scores, isotype-specific model, possible pseudogenes and truncations, archaeal non-canonical introns). Optionally, rRNA and other non-coding RNA genes by every Rfam family (Rfam's genome-annotation protocol through Infernal cmscan), on up to 100,000 bases. Returns every call with its coordinates, Prodigal's GFF and protein FASTA, and ARAGORN's and tRNAscan-SE's reports.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -2235,8 +2239,9 @@ Find the genes on a raw prokaryotic contig or genome: protein-coding genes by Pr
 - tRNAscan-SE runs its bacterial (-B), archaeal (-A), mammalian or vertebrate mitochondrial (-M) and other-organellar (-O) searches and reads every record as linear; its eukaryotic and general (-G) searches are not run. Its bacterial, archaeal and other-organellar searches name anticodons under the standard code, its mitochondrial ones under the vertebrate mitochondrial code.
 - ARAGORN's mitochondrial tRNA model is metazoan (-mt, -mtmam) and tRNAscan-SE's isotype-specific ones are vertebrate; for plant or fungal mitochondria and plastids only tRNAscan-SE's other-organellar search (-O) applies, which scores no isotype and searches no pseudogenes.
 - Metagenomic mode picks one model per record; a chimeric contig gets the model of its larger part.
+- Metagenomic mode can only name a genetic code some pre-trained model uses: tables 11 and 4 among Prodigal's 50, and 11, 4 and 15 among prodigal-gv's 62. A record under any other code is called under the nearest of those, and a phage that switches code along its genome gets one code.
 
-**Validated:** against the reference implementation by 7 golden suites.
+**Validated:** against the reference implementation by 8 golden suites.
 
 **Arguments**
 
@@ -2244,6 +2249,7 @@ Find the genes on a raw prokaryotic contig or genome: protein-coding genes by Pr
 |---|---|---|---|---|---|
 | `sequence_fasta` | string |  |  |  | FASTA of the contigs or genome to search, one or more records from the same organism. Without it the open record is searched. |
 | `mode` | `"auto"` · `"single"` · `"meta"` |  | `"auto"` |  | how Prodigal models the genes: train on these records (single-genome, needs 20,000 bp and does best from 100,000), score with its 50 pre-trained models (metagenomic, any length), or pick by length. Values: auto (Auto, by length), single (Single genome (train)), meta (Metagenomic (pre-trained)). |
+| `meta_models` | `"prodigal"` · `"prodigal-gv"` |  | `"prodigal"` |  | which pre-trained models compete in metagenomic mode: Prodigal's 50 (bacteria and archaea, tables 11 and 4), or prodigal-gv's 62, which add giant viruses and gut phages, three of them reading TAG as Gln (table 15). The winning model's table is the record's genetic code, reported with how far the best model under the next table fell behind. Values: prodigal (Prodigal (50)), prodigal-gv (prodigal-gv (62, viruses and table 15)). Only applies when mode is auto or meta. |
 | `translation_table` | `1` · `2` · `3` · `4` · `5` · `6` · `9` · `10` · `11` · `12` · `13` · `14` · `15` · `16` · `21` · `22` · `23` · `24` · `25` |  | `11` |  | NCBI translation table for single-genome mode (Prodigal -g); metagenomic models carry their own. Values: 1 (1 · Standard), 2 (2 · Vertebrate Mitochondrial), 3 (3 · Yeast Mitochondrial), 4 (4 · Mold Mitochondrial, Protozoan Mitochondrial, Coelenterate Mitochondrial, Mycoplasma, Spiroplasma), 5 (5 · Invertebrate Mitochondrial), 6 (6 · Ciliate Nuclear, Dasycladacean Nuclear, Hexamita Nuclear), 9 (9 · Echinoderm Mitochondrial, Flatworm Mitochondrial), 10 (10 · Euplotid Nuclear), 11 (11 · Bacterial, Archaeal and Plant Plastid), 12 (12 · Alternative Yeast Nuclear), 13 (13 · Ascidian Mitochondrial), 14 (14 · Alternative Flatworm Mitochondrial), 15 (15 · Blepharisma Macronuclear), 16 (16 · Chlorophycean Mitochondrial), 21 (21 · Trematode Mitochondrial), 22 (22 · Scenedesmus obliquus Mitochondrial), 23 (23 · Thraustochytrium Mitochondrial), 24 (24 · Rhabdopleuridae Mitochondrial), 25 (25 · Candidate Division SR1 and Gracilibacteria). Only applies when mode is auto or single. |
 | `use_record_code` | boolean |  | `true` |  | when the record carries a genetic code read off its own sequence (Genetic code, Use this code) or one is given as record_code, call genes under the Prodigal table that agrees with every codon it called, in place of the translation table; single-genome mode only. Only applies when mode is auto or single. |
 | `record_code` | object |  |  |  | a genetic code read off the record: infer_genetic_code's recordCode output. Without it the open record's own inferred code is used, if it has one. Only applies when mode is auto or single. Advanced. |
@@ -2278,7 +2284,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `aragorn` | string or null |  | ARAGORN's batch report with each call's secondary structure |
 | `trnascan` | string or null |  | tRNAscan-SE's tabular output (--detail -H): bounds, isotype, anticodon, introns, bit, HMM and secondary-structure scores, isotype model, notes; empty when ARAGORN called the tRNAs |
 | `trnascanStructures` | string or null |  | tRNAscan-SE's secondary structures (-f), one block per tRNA |
-| `records` | any |  | per record: length, gene counts, and the metagenomic model that won |
+| `records` | any |  | per record: length, gene counts, the metagenomic model that won, and the best model's path score under each translation table that competed (best first: the first table is the record's genetic code) |
+| `geneticCode` | number or null |  | the translation table the genes were called under: the trained table, or in metagenomic mode the first record's winning model's table (a record's genetic code, with prodigal-gv's models) |
 | `codeHandOff` | any |  | the record's inferred genetic code and the Prodigal table the genes were called under, with why; null when no inferred code was used |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 
@@ -2409,6 +2416,143 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "assembly": "<string>",
     "position": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### find_repeats
+
+**Find repeats**: _Where does this sequence repeat itself: which stems can fold back, which stretches are palindromic across a loop, which are tandem arrays of a period, which stretches occur again elsewhere in the same orientation, where a transposon's two inverted ends and the duplication beside them lie, and whether the sequenced molecules carry each annotated mobile element or have lost it, and does each end of the sequence reach a telomere?_
+
+Find the repeated structure of the open DNA record: inverted repeats (stems that can fold back, with mismatches and gaps scored by dynamic programming), gapped palindromes (an exact or near-exact stem, a loop, and its reverse complement) tandem arrays twice over (Tandem Repeats Finder, whose copies may differ by insertions and deletions, with period, copy number, consensus, percent matches and indels, and score; and EMBOSS etandem, substitutions only) and direct repeats (every maximal pair of identical copies at least a given length, near or far apart, such as the copies of an insertion sequence, optionally extended by X-drop or greedy edit-distance alignment into near-exact pairs whose copies differ by substitutions and indels, and optionally limited to copies within a distance of each other). The EMBOSS finders run with EMBOSS's own parameters and match its programs hit for hit; Tandem Repeats Finder runs at Benson's recommended parameters (2 7 7 80 10 50 500) and matches TRF 4.09.1 field for field; the direct repeats match GenomeTools gt repfind (-f, and -extendxdrop or -extendgreedy for near-exact pairs) line for line; and, when asked, transposon ends: pairs of terminal inverted repeats with the target-site duplication beside them, matching GenomeTools gt tirvish line for line; and, given the run's reads, whether each annotated mobile element is present or excised in the sequenced molecules: reads across its two ends against reads across the empty site its removal would leave, counted as exact k-mers on both strands and matching Jellyfish 2.3.1 count for count; and, given the telomeric repeat unit, whether each end of a linear sequence is capped by a telomere on the strand a chromosome end carries it, matching tidk 0.5.1 ends line for line.
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
+
+**Assumes:**
+- The record is DNA read on the given strand; an inverted repeat or palindrome is reported once, on this strand.
+- Scores are EMBOSS's: +match per complementary pair and the mismatch and gap costs given, not a free energy; a high score is a candidate hairpin, not a predicted fold.
+
+**Does not:**
+- Tandem Repeats Finder's detection criteria exist for match probability 80 % and 75 % only, and periods up to 2,000 bp; the etandem finder allows substitutions only.
+- An inverted repeat whose arms lie further apart than the span is not looked for.
+- A near-exact direct repeat is found only around an exact seed at least the minimum copy length long, and reaches no further than the extension does; under X-drop, identity is gt's estimate from the alignment score.
+- A transposon end is found only from an exact inverted seed of the seed length whose two copies lie within the distance window; its TSD is the nearest exact match beside the ends, and a short one (2–3 bp) is found by chance nearly always.
+- Excision evidence counts k-mers, not alignments: a read reaches a junction only through an exact k-mer, so a junction whose reads carry an error within every spanning k-mer is under-counted, and a removed span must be given exactly, to the base.
+- A telomere is looked for only as the unit given, at the two ends of the whole record whatever the region; the unit is not discovered, and a telomere of another unit reads as absent.
+- No repeat library is searched: transposon families (Dfam, RepeatMasker) are not identified, only the repeated structure itself.
+- Low-complexity masking (DUST) is the Contamination screen's, through mask_sequence.
+
+**Validated:** against the reference implementation by 10 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `inverted` | boolean |  | `true` |  | find stems that can fold back on themselves (EMBOSS einverted). |
+| `inverted_threshold` | number |  | `50` | ≥ 0 | report a stem scoring at least this (einverted -threshold). Only applies when inverted is true. |
+| `inverted_match` | number |  | `3` | ≥ 0 | score of a complementary pair (einverted -match). Only applies when inverted is true. Advanced. |
+| `inverted_mismatch` | number |  | `-4` | ≤ 0 | score of a non-complementary pair, zero or negative (einverted -mismatch). Only applies when inverted is true. Advanced. |
+| `inverted_gap` | number |  | `12` | ≥ 0 | cost of a gap in either arm (einverted -gap). Only applies when inverted is true. Advanced. |
+| `inverted_span` | number |  | `2000` | ≥ 2 | furthest a stem's right arm may end from its left arm's start (einverted -maxrepeat). In bp. Only applies when inverted is true. |
+| `palindromes` | boolean |  | `true` |  | find stems and their reverse complement across a loop (EMBOSS palindrome). |
+| `palindrome_min_length` | number |  | `10` | ≥ 1 | shortest stem reported (palindrome -minpallen). In bp. Only applies when palindromes is true. |
+| `palindrome_max_length` | number |  | `100` | ≥ 1 | longest stem reported (palindrome -maxpallen); longer stems are still found and still hide the shorter ones inside them. In bp. Only applies when palindromes is true. Advanced. |
+| `palindrome_max_loop` | number |  | `100` | ≥ 0 | longest loop between the two arms (palindrome -gaplimit). In bp. Only applies when palindromes is true. |
+| `palindrome_mismatches` | number |  | `0` | ≥ 0 | mismatched pairs allowed in a stem (palindrome -nummismatches). Only applies when palindromes is true. |
+| `palindrome_nested` | boolean |  | `true` |  | keep a stem that overlaps a longer one on both arms (palindrome -overlap); off keeps only the longest. Only applies when palindromes is true. Advanced. |
+| `tandem` | boolean |  | `true` |  | find tandem arrays with substituted copies (EMBOSS etandem). |
+| `tandem_min_period` | number |  | `10` | ≥ 2 | shortest repeat unit looked for (etandem -minrepeat). In bp. Only applies when tandem is true. |
+| `tandem_max_period` | number |  |  | ≥ 2 | longest repeat unit looked for (etandem -maxrepeat); unset = the shortest period only. In bp. Only applies when tandem is true. |
+| `tandem_threshold` | number |  | `20` |  | report an array scoring at least this: +1 per base agreeing with the consensus, −1 otherwise (etandem -threshold). Only applies when tandem is true. |
+| `tandem_n_mismatch` | boolean |  | `false` |  | count an N (or any non-ACGT base) against the array instead of letting it join the consensus columns (etandem -mismatch). Only applies when tandem is true. Advanced. |
+| `tandem_uniform` | boolean |  | `false` |  | report arrays whose consensus is one repeated letter, such as poly(A) (etandem -uniform). Only applies when tandem is true. Advanced. |
+| `trf` | boolean |  | `true` |  | find tandem arrays whose copies may differ by substitutions, insertions and deletions (Benson's TRF). |
+| `trf_min_score` | number |  | `50` | ≥ 1 | report an array whose alignment scores at least this (TRF Minscore). Only applies when trf is true. |
+| `trf_max_period` | number |  | `500` | 1–2000 | longest period reported, at most 2,000 (TRF MaxPeriod). In bp. Only applies when trf is true. |
+| `trf_match` | number |  | `2` | ≥ 1 | alignment score of a match (TRF Match). Only applies when trf is true. Advanced. |
+| `trf_mismatch` | number |  | `7` | ≥ 0 | cost of a mismatch, positive (TRF Mismatch). Only applies when trf is true. Advanced. |
+| `trf_indel` | number |  | `7` | ≥ 0 | cost of an inserted or deleted base, positive (TRF Delta). Only applies when trf is true. Advanced. |
+| `trf_match_probability` | `"80"` · `"75"` |  | `"80"` |  | expected identity between adjacent copies that sets the detection criteria (TRF PM); TRF ships criteria for 80 % and 75 % only. Values: 80 (80 %), 75 (75 %). Only applies when trf is true. Advanced. |
+| `trf_indel_probability` | number |  | `10` | 1–100 | expected rate of indels between copies, which widens the period range a candidate is compared against (TRF PI). In %. Only applies when trf is true. Advanced. |
+| `trf_keep_redundant` | boolean |  | `false` |  | keep an array that is a multiple of a better-scoring array it overlaps by 90 % or more (TRF -r). Only applies when trf is true. Advanced. |
+| `trf_max_array` | number |  | `2000000` | ≥ 1 | longest tandem array the alignment may extend over (TRF -l, in bases here). In bp. Only applies when trf is true. Advanced. |
+| `direct` | boolean |  | `true` |  | find every maximal pair of identical copies in the same orientation (GenomeTools gt repfind -f). |
+| `direct_min_length` | number |  | `20` | ≥ 1 | shortest exact copy reported, and the shortest seed a near-exact pair grows from (gt repfind -l). In bp. Only applies when direct is true. |
+| `direct_max_apart` | number |  | `0` | ≥ 0 | keep only pairs whose copies lie at most this many bases apart, such as target-site duplications; 0 keeps every distance. In bp. Only applies when direct is true. |
+| `direct_near_exact` | boolean |  | `false` |  | extend every exact pair to both sides by X-drop alignment, so copies that differ by substitutions, insertions and deletions are reported whole (gt repfind -extendxdrop). Only applies when direct is true. |
+| `direct_min_identity` | number |  | `80` | 70–99 | keep a near-exact pair at least this identical; also picks the X-drop cutoff and the polishing strictness, or the greedy trimming (gt repfind -minidentity). In %. Only applies when direct_near_exact is true. |
+| `direct_extension` | `"xdrop"` · `"greedy"` |  | `"xdrop"` |  | how each exact pair grows: X-drop alignment, scored (gt repfind -extendxdrop), or greedy edit-distance alignment with front trimming (gt repfind -extendgreedy). Values: xdrop (X-drop), greedy (Greedy). Only applies when direct_near_exact is true. Advanced. |
+| `direct_sensitivity` | number |  | `97` | 90–100 | how far the extension may run through poorer stretches: picks X, or the greedy trimming pair, from GenomeTools' table for the identity (the argument of gt repfind -extendxdrop or -extendgreedy). In %. Only applies when direct_near_exact is true. Advanced. |
+| `direct_xdrop` | number |  | `0` | 0–10 | stop extending once the score falls this far below the best seen; 0 takes GenomeTools' table value, 3–7 (gt repfind -xdropbelow). Above the table's range one extension can run through a whole repeat-rich genome: gt itself did not finish a 2.4 Mb genome at 8. Only applies when direct_extension is xdrop. Advanced. |
+| `direct_polish` | boolean |  | `true` |  | re-align each extended pair and cut it back to its last end whose recent columns still match well; off reports the raw X-drop extent (gt repfind -noxpolish). Only applies when direct_extension is xdrop. Advanced. |
+| `direct_history` | number |  | `60` | 0–64 | how many recent alignment columns each greedy front entry remembers when judging whether to trim it (gt repfind -history). In columns. Only applies when direct_extension is greedy. Advanced. |
+| `direct_match_history` | number |  | `0` | 0–100 | trim a front entry whose remembered columns hold fewer matches than this; 0 takes GenomeTools' table value (gt repfind -percmathistory). In %. Only applies when direct_extension is greedy. Advanced. |
+| `direct_max_length_lag` | number |  | `0` | ≥ 0 | trim a front entry whose aligned length falls this far behind the longest; 0 takes GenomeTools' table value. Set without matches in history, gt trims on length alone and an extension can run for minutes (gt repfind -maxalilendiff). In bp. Only applies when direct_extension is greedy. Advanced. |
+| `tir` | boolean |  | `false` |  | find pairs of terminal inverted repeats with a target-site duplication outside them, the signature of a DNA transposon or insertion sequence (GenomeTools gt tirvish). |
+| `tir_min_length` | number |  | `100` | ≥ 1 | shortest terminal inverted repeat kept (gt tirvish -mintirlen); bacterial insertion sequences carry 10–40 bp TIRs, eukaryotic DNA transposons longer ones. In bp. Only applies when tir is true. |
+| `tir_max_length` | number |  | `1000` | ≥ 1 | longest terminal inverted repeat, and how far an extension may run (gt tirvish -maxtirlen). In bp. Only applies when tir is true. |
+| `tir_min_distance` | number |  | `500` | ≥ 1 | smallest distance between the seeds of the two ends (gt tirvish -mintirdist). In bp. Only applies when tir is true. |
+| `tir_max_distance` | number |  | `10000` | ≥ 1 | largest distance between the seeds of the two ends, about the longest element looked for (gt tirvish -maxtirdist). In bp. Only applies when tir is true. |
+| `tir_similarity` | number |  | `85` | 0–100 | keep an element whose two TIRs are at least this similar: 100 × (1 − edit distance ÷ the longer TIR) (gt tirvish -similar). In %. Only applies when tir is true. |
+| `tir_overlaps` | `"best"` · `"longest"` · `"no"` · `"all"` |  | `"best"` |  | what to keep when candidate elements overlap (gt tirvish -overlaps). Values: best (Most similar), longest (Longest), no (None of them), all (All). Only applies when tir is true. |
+| `tir_seed` | number |  | `20` | ≥ 5 | shortest exact inverted match an element grows from (gt tirvish -seed). In bp. Only applies when tir is true. Advanced. |
+| `tir_min_tsd` | number |  | `2` | ≥ 2 | shortest target-site duplication accepted (gt tirvish -mintsd). In bp. Only applies when tir is true. Advanced. |
+| `tir_max_tsd` | number |  | `11` | ≥ 3 | a target-site duplication this long or longer is ignored (gt tirvish -maxtsd). In bp. Only applies when tir is true. Advanced. |
+| `tir_vicinity` | number |  | `60` | 1–500 | bases searched for the duplication on each side of each outer end (gt tirvish -vic). In bp. Only applies when tir is true. Advanced. |
+| `tir_xdrop` | number |  | `5` | ≥ 0 | stop extending a TIR once its score falls this far below the best seen (gt tirvish -xdrop). Only applies when tir is true. Advanced. |
+| `tir_match` | number |  | `2` | ≥ 1 | extension score of a matching pair (gt tirvish -mat). Only applies when tir is true. Advanced. |
+| `tir_mismatch` | number |  | `-2` | ≤ -1 | extension score of a mismatch, negative (gt tirvish -mis). Only applies when tir is true. Advanced. |
+| `tir_insertion` | number |  | `-3` | ≤ -1 | extension score of an inserted base, negative (gt tirvish -ins). Only applies when tir is true. Advanced. |
+| `tir_deletion` | number |  | `-3` | ≤ -1 | extension score of a deleted base, negative (gt tirvish -del). Only applies when tir is true. Advanced. |
+| `excision` | boolean |  | `false` |  | count the reads that span each mobile_element feature's ends (the element present) and the junction its removal would leave (the element excised), from k-mers in the reads. |
+| `excision_reads` | string |  |  |  | every read of the run, both mates, as FASTQ or FASTA. Only applies when excision is true. |
+| `excision_k` | number |  | `25` | 15–26 | length of the k-mers that must span a junction to count it, 15–26; the junction is read through k − 1 bases on each side. In bp. Only applies when excision is true. Advanced. |
+| `excision_with_tsd` | boolean |  | `true` |  | remove one copy of the direct repeat flanking the element along with it, as a precise excision between target-site duplications does; off removes the annotated span only. Only applies when excision is true. |
+| `excision_max_tsd` | number |  | `20` | 1–50 | longest flanking direct repeat looked for. In bp. Only applies when excision_with_tsd is true. Advanced. |
+| `telomere` | boolean |  | `false` |  | check whether each end of a linear sequence is capped by a run of the telomeric repeat, on the right strand (tidk ends). |
+| `telomere_unit` | string |  |  |  | the organism's telomeric repeat, in any rotation and on either strand, A, C, G and T only (tidk --string). Only applies when telomere is true. |
+| `telomere_min_length` | number |  | `200` | ≥ 1 | shortest block called a telomere (tidk --min-length). In bp. Only applies when telomere is true. |
+| `telomere_max_offset` | number |  | `1000` | ≥ 0 | a block further than this from its end does not cap it (tidk --max-offset). In bp. Only applies when telomere is true. |
+| `telomere_window` | number |  | `10000` | ≥ 1 | bases searched at each end (tidk --window). In bp. Only applies when telomere is true. Advanced. |
+| `telomere_error_tolerant` | boolean |  | `true` |  | extend a run through substitutions and indels; off counts exact copies only (tidk --exact). Only applies when telomere is true. Advanced. |
+| `region_start` | number |  |  | ≥ 0 | 0-based inclusive start of the region to scan for repeats. Unset = the whole sequence; pass the selection's start to scope to it. Advanced. |
+| `region_end` | number |  |  | ≥ 0 | 0-based inclusive end. Unset = the whole sequence. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `inverted` | any |  | one row per inverted repeat: score, matches, pairs, percent, gaps, both arms (1-based inclusive; the right arm descending) and the alignment |
+| `palindromes` | any |  | one row per gapped palindrome: both arms (1-based inclusive; the right arm descending), the stem and the match line |
+| `tandem` | any |  | one row per tandem array, highest score first: score, start, end (1-based inclusive), period, copies, percent identity and consensus |
+| `trf` | any |  | one row per Tandem Repeats Finder array, in TRF's order: start, end (1-based inclusive), period, copies, consensus size, percent matches and indels, score, percent A/C/G/T, entropy, consensus and the array's bases |
+| `direct` | any |  | one row per direct repeat pair, by position: each copy's length, start and end (1-based inclusive), and for a near-exact pair the alignment score, edit distance and percent identity (an exact pair: score null, 0 edits, 100 %) |
+| `tir` | any |  | one row per transposon-end candidate, by position: both terminal inverted repeats (1-based inclusive), the target-site duplication's length and bases, and the TIR similarity |
+| `excision` | any |  | one row per mobile_element feature: the element (1-based inclusive), the flanking direct repeat and the last base removed with it, the read support (median count over the diagnostic k-mers) across the empty site and across each end, the excised fraction, and every junction k-mer with its counts in the record and in the reads |
+| `telomere` | any |  | two rows, the start then the end of the record: status (present, absent, wrong_strand or not_terminal), the block's span (1-based inclusive), its distance from the end, the strand it reads, and whether it runs to the edge of the search window |
+| `repeatCount` | number |  | hits across every finder that ran (a direct pair and a TIR element count once) |
+| `reports` | any |  | each finder's report as its program writes it (einverted .inv, palindrome, etandem -origfile, TRF -ngs .dat, gt repfind lines, one per seed, gt tirvish GFF3, tidk .ends.tsv), over the scanned stretch |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "find_repeats",
+  "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -3487,7 +3631,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `nearestCaption` | string |  | that table with what is left over, as one sentence: “NCBI table 2 (Vertebrate Mitochondrial), plus AGA → R” |
 | `codons` | any |  | all 64, in codon order: codon, standard, inferred, bestModel, probability, consensusColumns, alignedColumns, reassigned |
 | `sites` | any |  | per reassigned codon, every place it was observed: record index, 0-based start, strand, and the profile whose column stood over it |
-| `recordCode` | any |  | this record's code in the shape every consumer of a genetic code takes (translation, optimisation, mutagenesis, primer design, variant consequence): the 64-character string, the published code uncalled codons are read from, and how much was read off the record |
+| `recordCode` | any |  | this record's code in the shape every consumer of a genetic code takes (translation, optimization, mutagenesis, primer design, variant consequence): the 64-character string, the published code uncalled codons are read from, and how much was read off the record |
 | `called` | number |  | how many of the 64 codons were called at all |
 | `observations` | number |  | consensus columns aligned over a codon anywhere in the record |
 
@@ -3876,6 +4020,75 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "match_part_by_sequence",
   "arguments": {
     "sequence": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### mcdonald_kreitman_test
+
+**McDonald Kreitman test**: _Is the ratio of amino-acid-changing to silent change the same within a species as between species, or has selection moved it?_
+
+The McDonald-Kreitman test of neutrality on a codon alignment whose sequences are labelled by species or population. Counts amino-acid-changing and silent differences and splits them into those FIXED between the labelled groups and those POLYMORPHIC within one, then reports the 2 x 2 table, the neutrality index, the adaptive fraction α, Fisher's exact p-value and the G statistic with Williams' correction. Every codon column is reported with the codons it held and the history counted for it.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The sequences are in frame, aligned codon to codon, and homologous along their length.
+- Each sequence carries the species or population it was sampled from; a group of one sequence contributes divergence but no polymorphism.
+- A column where no group holds more than one codon is counted as fixed divergence, otherwise as polymorphism (which is the test's definition, and which makes it sensitive to how the groups were drawn).
+
+**Does not:**
+- It names no site: the table is the whole gene, and a single strongly selected codon is diluted by the rest.
+- A codon column holding a gap or an ambiguous base is reported and left out, never counted as silent.
+- Where a column holds three or more distinct codons the split into replacement and silent depends on which minimal history is chosen; one is taken (fewest amino-acid changes first) and the count is a minimum.
+- No polymorphism-frequency correction: this is the original 1991 count, not an asymptotic or frequency-binned α.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequences` | string[] |  |  |  | the aligned coding sequences, gaps kept as '-': a library file of aligned records named as a whole, wired alignment rows ({ name, sequence } or { name, aligned }), or gapped sequence strings. |
+| `alignment_fasta` | string |  |  |  | an aligned coding-sequence FASTA, when there is no upstream alignment to wire; every record the same length, a multiple of 3. |
+| `groups` | string[] |  |  |  | the species or population each sequence belongs to, one label per sequence in the same order; groups are formed in the order the labels are first seen. |
+| `group_from_name` | string |  | `"_"` |  | instead of labels: a separator, and the group is the part of each record name before its first occurrence (`_` turns Dmel_1 and Dmel_2 into Dmel). |
+| `exclude_groups` | string[] |  |  |  | group labels to drop from the test entirely, sequences and all: an outgroup you do not want pooled with the rest, or a species whose sample is too small to carry polymorphism. At least two groups must remain. |
+| `genetic_code_id` | number |  | `1` | 1–33 | NCBI `transl_table` id the codons are read with. |
+| `alternative` | `"two.sided"` · `"less"` · `"greater"` |  | `"two.sided"` |  | which departure from neutrality Fisher's exact test is asked about. Values: two.sided (Two-sided), less (Fewer fixed replacements), greater (More fixed replacements). |
+| `correct` | `"williams"` · `"none"` |  | `"williams"` |  | Williams' correction to the G statistic, which McDonald and Kreitman applied, or none. Values: williams (Williams), none (None). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `table` | any |  | the 2 x 2 table: Dn and Ds fixed between groups, Pn and Ps polymorphic within one |
+| `neutralityIndex` | number or null |  | (Pn/Ps) / (Dn/Ds); below 1 is the direction adaptive protein evolution leaves |
+| `alpha` | number or null |  | 1 − (Ds·Pn)/(Dn·Ps), the fraction of replacement substitutions fixed by positive selection |
+| `fisherP` | number or null |  | Fisher's exact p-value on the table |
+| `gP` | number or null |  | p-value of the G statistic, Williams-corrected unless told otherwise |
+| `columns` | any |  | every counted codon column: its offset, the distinct codons seen, whether it was fixed, and the replacement and silent changes counted for it |
+| `unreadable` | any |  | codon columns holding a gap or an ambiguous base, left out of the table |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "mcdonald_kreitman_test",
+  "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -4640,6 +4853,103 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### scan_g_quadruplexes
+
+**Scan g quadruplexes**: _Where can one strand of this sequence fold into a G-quadruplex, how good is each candidate, and which gene does it sit by?_
+
+Find G-quadruplex-forming sequences in DNA or RNA: four G-runs that can stack into tetrads, with bulges and mismatches allowed. Each candidate is scored by pqsfinder's model (tetrads stacked, less penalties for defects and loop length), read again by G4Hunter's G-richness and G-skew, and placed against the record's genes: inside one or upstream of its start, on the coding or the template strand. Use it for promoter and telomere quadruplexes, for RNA G4s in a UTR, or for a G-rich stretch that stalls a polymerase. The score is the model's own unit, not an energy, and says a stretch can fold, not that it does.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- pqsfinder's published scoring, whose defaults were trained on the human G4-seq map.
+- G4Hunter's published per-base propensity and window average.
+
+**Does not:**
+- Intramolecular quadruplexes only: two- and four-stranded ones are not found.
+- The score ranks candidates and is not a folding energy or a probability.
+- A circular record is read as a line, so a candidate across its origin is missed.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequence` | string |  |  |  | the DNA or RNA to scan - leave unset to use the open record. |
+| `region_start` | number |  |  | ≥ 0 | 0-based inclusive start of the region to scan. Unset = the whole sequence; pass the selection's start to scope to it. Advanced. |
+| `region_end` | number |  |  | ≥ 0 | 0-based inclusive end. Unset = the whole sequence. Advanced. |
+| `strands` | `"both"` · `"forward"` · `"reverse"` |  | `"both"` |  | which strand may carry the G-runs. A C-rich stretch of the forward strand is a candidate on the reverse. |
+| `min_score` | number |  | `47` | 1–400 | least pqsfinder score reported. 47 is the program's default; its documentation names 52 as the best balance on G4-seq data. |
+| `max_defects` | number |  | `3` | 0–3 | most runs that may carry a bulge or a mismatch. 0 asks for four perfect G-runs. |
+| `loop_max` | number |  | `30` | 0–50 | longest loop between two runs. 7 is the classical G3+N1-7 pattern's limit. |
+| `run_min` | number |  | `2` | 2–11 | shortest G-run. 3 drops the two-tetrad candidates. |
+| `g4hunter_threshold` | number |  | `1.5` | 1–4 | G4Hunter window mean a region must exceed. 1.2 finds more, 1.5 and above is stricter. |
+| `max_length` | number |  | `50` | 10–150 | most bases from the first run to the last. Advanced. |
+| `run_max` | number |  | `11` | 2–30 | longest run, bulge included. Advanced. |
+| `loop_min` | number |  | `0` | 0–30 | shortest loop. At 0, one loop of the three may be empty. Advanced. |
+| `max_bulges` | number |  | `3` | 0–3 | most runs that may carry a bulge. Advanced. |
+| `max_mismatches` | number |  | `3` | 0–3 | most runs that may carry a mismatch. Advanced. |
+| `overlapping` | boolean |  | `false` |  | list every overlapping candidate instead of the best of each cluster. Takes at most 5,000 bases. Advanced. |
+| `deep` | boolean |  | `false` |  | examine every candidate, which also draws how many cover each base and the best score covering it. Takes at most 5,000 bases. Advanced. |
+| `tetrad_bonus` | number |  | `40` | 1–200 | score for each stack between two tetrads. Advanced. |
+| `mismatch_penalty` | number |  | `28` | 0–200 | score lost per mismatched run. Advanced. |
+| `bulge_penalty` | number |  | `20` | 0–200 | score lost per bulged run. Advanced. |
+| `bulge_length_factor` | number |  | `0.2` | 0–20 | factor of the bulge-length penalty. Advanced. |
+| `bulge_length_exponent` | number |  | `1` | 0–5 | exponent of the bulge-length penalty. Advanced. |
+| `loop_mean_factor` | number |  | `6.6` | 0–50 | factor of the mean-loop-length penalty. Advanced. |
+| `loop_mean_exponent` | number |  | `0.8` | 0–5 | exponent of the mean-loop-length penalty. Advanced. |
+| `g4hunter_window` | number |  | `25` | 10–50 | bases G4Hunter averages over. Advanced. |
+| `upstream_window` | number |  | `1000` | 0–100000 | how many bases before a gene's start count as upstream of it. Advanced. |
+| `max_results` | number |  | `500` | 1–5000 | how many candidates to return, best score first. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `quadruplexes` | any |  | the candidates, best score first: 0-based inclusive position on the sequence, strand, score, tetrads, bulged and mismatched runs, run and loop lengths, bases, G4Hunter mean, whether a G4Hunter region supports it, and the gene it lies in or upstream of |
+| `count` | number |  | how many candidates were found, before `max_results` |
+| `strongest` | any |  | the best-scoring candidate, or null when none cleared the minimum score |
+| `strongestScore` | number or null |  | that candidate's score, for a threshold downstream. null when there is none |
+| `g4HunterRegions` | any |  | G4Hunter's regions in sequence order: 0-based inclusive position, strand, mean score, most extreme window, and whether a candidate above overlaps it |
+| `record` | object or null |  | the open record with every returned candidate written on as a misc_structure feature, what the panel's Annotate writes. Empty when none was found or when a sequence was given instead |
+| `scorePlot` | object or null |  | the best score covering each base and how many candidates cover it (1-based positions). Only when `deep` or `overlapping` is on |
+| `scorePlot.x` | number[] |  |  |
+| `scorePlot.series` | object[] |  |  |
+| `scorePlot.series[].name` | string |  |  |
+| `scorePlot.series[].y` | (number or null)[] |  |  |
+| `scorePlot.xLabel` | string |  |  |
+| `scorePlot.yLabel` | string |  |  |
+| `scorePlot.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `scorePlot.title` | string |  |  |
+| `scorePlot.rules` | object[] |  |  |
+| `scorePlot.rules[].y` | number |  |  |
+| `scorePlot.rules[].label` | string |  |  |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation, cautions and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "scan_g_quadruplexes",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### scan_intrinsic_terminators
 
 **Scan intrinsic terminators**: _Which rho-independent terminators does this bacterial sequence carry, and how good is each hairpin and tail?_
@@ -5215,6 +5525,87 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 ```json
 {
   "name": "test_cytometry_spatial_interactions",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### test_rna_covariation
+
+**Test RNA covariation**: _Which column pairs of this RNA alignment covary beyond what the phylogeny explains, and which base pairs of its structure do they support?_
+
+Test whether an RNA alignment supports a secondary structure: which pairs of columns change together more than their shared ancestry explains. Compensatory changes (G·C to A·U) are evidence that two positions pair, but related sequences share changes by descent, so each score is compared with alignments simulated along the tree without any pairing. Give a Stockholm file with an SS_cons line to test that structure base pair by base pair and look for covarying pairs outside it; without a structure every column pair is tested. Use it to judge a proposed riboswitch, ribozyme or lncRNA structure, or to find tertiary contacts and pseudoknots. It does not fold or predict a structure.
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
+
+**Assumes:**
+- The alignment is right: homologous bases share a column.
+- Substitutions follow the tree, inferred by BIONJ from the alignment unless one is given.
+
+**Does not:**
+- A pair with few substitutions cannot be tested; its counts are reported, its statistical power is not.
+- Reads aligned sequences. It does not align, fold or improve the structure.
+- Takes at most 1,000 sequences.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `text` | string |  |  |  | the alignment file's contents: Stockholm (its SS_cons line is the structure tested), aligned FASTA, CLUSTAL, PHYLIP or MSF. Or wire `rows`. |
+| `rows` | object[] |  |  |  | the ALIGNED rows, each {name, aligned}, in place of `text`. Wire `alignedSequences` from align_sequences. |
+| `structure` | string |  |  |  | consensus structure to test, one character per column (dot-bracket or WUSS; letters mark pseudoknots). Leave unset to use the file's own SS_cons line. |
+| `use_structure` | boolean |  | `true` |  | test the structure's pairs as a set of their own, which gives them a far lighter correction. Off, every column pair is tested alike. |
+| `e_value` | number |  | `0.05` | 1e-06–10 | expected false positives a reported pair may carry. |
+| `max_gap_percent` | number |  | `75` | 1–100 | a column with more gaps than this is left out. In %. |
+| `classes` | `"auto"` · `"sixteen"` · `"two"` |  | `"auto"` |  | how two columns are compared. Automatic uses the 16 combinations, or canonical against other pairs when there are at most 8 sequences or 50 columns. Values: auto (Automatic), sixteen (16 base combinations), two (Canonical or not). Advanced. |
+| `null_alignments` | number |  | `0` | 0–1000 | simulated alignments without pairing. 0 picks enough for the alignment's width. Advanced. |
+| `seed` | number |  | `42` | 0–4294967295 | seed of the simulation. The same seed gives the same answer. Advanced. |
+| `tree` | string |  |  |  | a Newick tree whose tips are the row names, in place of the inferred one. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `covarying` | any |  | column pairs at or under the E-value cutoff, best score first: 0-based columns, score, p-value, E-value, substitutions, how often the two bases can pair, the pairs seen, and how each sits beside the structure |
+| `count` | number |  | how many pairs covary |
+| `structurePairs` | any |  | every tested base pair of the structure in column order, with the same fields. Empty without a structure |
+| `structureSupported` | number |  | how many base pairs of the structure covary |
+| `stems` | any |  | the structure's stems: outer and inner columns, pairs, how many covary and how many never changed |
+| `strongest` | any |  | the best-scoring covarying pair, or null when none passed |
+| `substitutionPlot` | object or null |  | substitutions the tree needs in each compared column (1-based). A pair of quiet columns could not have covaried |
+| `substitutionPlot.x` | number[] |  |  |
+| `substitutionPlot.series` | object[] |  |  |
+| `substitutionPlot.series[].name` | string |  |  |
+| `substitutionPlot.series[].y` | (number or null)[] |  |  |
+| `substitutionPlot.xLabel` | string |  |  |
+| `substitutionPlot.yLabel` | string |  |  |
+| `substitutionPlot.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `substitutionPlot.title` | string |  |  |
+| `substitutionPlot.rules` | object[] |  |  |
+| `substitutionPlot.rules[].y` | number |  |  |
+| `substitutionPlot.rules[].label` | string |  |  |
+| `explanation` | any |  | the reading of this run: conclusion, what it means, what to check next, interpretation, cautions and machinery |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "test_rna_covariation",
   "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"

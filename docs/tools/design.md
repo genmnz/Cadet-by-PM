@@ -2,7 +2,7 @@
 
 _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and annotation._
 
-49 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+51 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -23,6 +23,8 @@ _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and ann
 | [`check_manufacturability`](#check_manufacturability) | Does this sequence meet what a named synthesis vendor publishes it can make: length, GC, homopolymers and repeats? |
 | [`check_scorpion_stem`](#check_scorpion_stem) | Does a Scorpion probe's stem melt below the loop-target duplex by the margin the design needs? |
 | [`codon_optimality`](#codon_optimality) | What share of this CDS's codons are the optimal ones for this host (Fop)? |
+| [`codon_pattern_null`](#codon_pattern_null) | Is this arrangement of codons beyond chance, given the protein it spells and the codons it spells it with? |
+| [`codon_site_models`](#codon_site_models) | Does any site, or any site on one lineage, show more amino-acid-changing change than silent change, and which codons are they? |
 | [`codon_table_fetch`](#codon_table_fetch) | What is this organism's codon usage, counted from its annotated CDS or as a published table? |
 | [`codon_usage_analysis`](#codon_usage_analysis) | How does this CDS's codon usage compare with an organism's: CAI, GC, rare codons, and the two reference-free bias measures? |
 | [`codon_usage_distance`](#codon_usage_distance) | How far is this region's codon usage from the record's other genes (CUFS)? |
@@ -1128,6 +1130,145 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 ```json
 {
   "name": "codon_optimality",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### codon_pattern_null
+
+**Codon pattern null**: _Is this arrangement of codons beyond chance, given the protein it spells and the codons it spells it with?_
+
+Test whether a POSITIONAL pattern in a coding sequence -- CpG dinucleotides, a motif, a cluster or run of rare codons -- is beyond what the gene's own protein and codon usage already explain. The null is the synonymous codon shuffle: the codons are permuted among the positions coding the same amino acid, so the amino-acid sequence and every codon count are preserved exactly and only the arrangement changes. Reports the observed statistic, the shuffled distribution, the Monte-Carlo p-value and whether the null said anything at all.
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
+
+**Assumes:**
+- The sequence is one in-frame coding sequence; trailing bases past the last whole codon are ignored.
+- Codons are grouped by what they translate to under the chosen genetic code, so all stops are one group and may swap with each other.
+- A codon outside the 64 (a gap, an ambiguity) stays where it is: moving it would be a guess about a codon nothing read.
+
+**Does not:**
+- Any statistic that is a function of the codon COUNTS is invariant under this null -- GC3, CAI, ENC, a single codon's frequency -- and returns p = 1 whatever the sequence says. Only positional statistics are offered here for that reason.
+- Dinucleotide composition is not preserved, so a dinucleotide result is read against a null that lets that dinucleotide drift (Altschul & Erickson 1985 is the null that fixes both; SELECTION_DNDS.md DN-10b).
+- A p-value from n shuffles cannot go below 1/(n + 1), and `smallest_possible` reports that floor.
+- `informative` is false when every shuffle returned the same value; the p-value is then 1 by construction and is not a negative result.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequence` | string |  |  |  | one in-frame coding sequence; left empty, the open record is used. |
+| `statistic` | `"cpg"` · `"motif"` · `"rare_runs"` · `"rare_window"` |  | `"cpg"` |  | which positional statistic to read against the null: cpg (A codon's neighbour changes, so the dinucleotides spanning each junction change with it. Within-codon CpGs are fixed by the codon counts; the junctions are what this measures.); motif (A motif that spans a codon junction, or sits at a particular place, is made and unmade by moving codons around it.); rare_runs (How many rare codons there are is fixed; whether they sit together, which is what slows a ribosome, is not. It needs a sequence dense enough for runs to form: with ten rare codons in 257 the longest run is 1 in the real gene and in every shuffle of it, and the result says so through `informative` rather than returning p = 1 as if it were a finding.); rare_window (The tightest cluster rather than the longest unbroken run, which is the shape a translational pause usually has.). Values: cpg (CpG dinucleotides), motif (Occurrences of a motif), rare_runs (Longest run of rare codons), rare_window (Most rare codons in any window). |
+| `motif` | string |  | `""` |  | the motif to count, for the motif statistic: plain A, C, G and T, counted literally and overlapping. Only applies when statistic is motif. |
+| `organism` | `"sce"` · `"eco"` |  | `"sce"` |  | whose rare-codon set defines a rare codon, for the two rare-codon statistics (Zhang, Zubay and Goldman 1991). Only applies when statistic is rare_runs or rare_window. |
+| `window` | number |  | `10` | 2–200 | how many consecutive codons the window spans, for the rare-codon window statistic. In codons. Only applies when statistic is rare_window. |
+| `genetic_code_id` | number |  | `1` | 1–33 | NCBI genetic code table, which decides which codons are synonymous and which are stops. |
+| `shuffles` | number |  | `999` | 19–9999 | how many synonymous shuffles the null is built from; the smallest reachable p-value is 1/(shuffles + 1). |
+| `seed` | number |  | `1` | ≥ 1 | R's seed, so a run reproduces exactly. |
+| `direction` | `"greater"` · `"less"` |  | `"greater"` |  | whether the question is about the statistic being larger than chance or smaller. Values: greater (More than chance), less (Less than chance). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `p_value` | number or null |  | the Monte-Carlo p-value, (r + 1)/(n + 1) |
+| `observed` | number or null |  | the statistic on the real sequence |
+| `informative` | boolean or null |  | false when every shuffle returned the same value, so the p-value carries no evidence |
+| `smallest_possible` | number or null |  | the p-value floor this many shuffles can reach |
+| `null_values` | any |  | the statistic on each shuffle, in draw order |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "codon_pattern_null",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### codon_site_models
+
+**Codon site models**: _Does any site, or any site on one lineage, show more amino-acid-changing change than silent change, and which codons are they?_
+
+Fit PAML codeml's codon models on a phylogeny and test for positive selection: the site models M0 (one ratio), M1a (nearly neutral), M2a (positive selection), M3 (discrete), M7 (beta) and M8 (beta and omega), their likelihood-ratio tests M1a-M2a and M7-M8, the Bayes empirical-Bayes posterior that names which codons carry a class with omega > 1, and -- given a foreground clade -- branch-site model A with test 2 of Zhang, Nielsen and Yang 2005. Reports every class's proportion and omega, kappa, the fitted branch lengths and the tree they were fitted on.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The sequences are in frame, aligned codon to codon, and homologous along their length.
+- A codon spelled with a gap or an ambiguous base is MISSING DATA for that sequence (codeml `cleandata = 0`), not a reason to drop the column; a column holding a stop codon is dropped and named.
+- The topology is taken as given. Without a tree one is built by BIONJ from the same alignment, and every conclusion is conditional on it.
+- Branch lengths are expected nucleotide substitutions per codon at the mixture's mean omega, which is codeml's unit.
+
+**Does not:**
+- Under M2a and M8 the named codons carry Bayes empirical-Bayes posteriors, which integrate over the uncertainty in the fitted omega distribution (Yang, Wong and Nielsen 2005). Under M3 there is no such prior, so its codons are named from the naive posteriors and read as candidates. The naive posteriors are reported for every model.
+- The M1a-M2a and M7-M8 nulls sit on the boundary of the parameter space, so their chi-square p-values are conservative; each test says so.
+- A fit takes minutes: a 61-state pruning over every site class is the cost, refitted from several starting points. Seven sequences of 130 codons under all six models and the branch-site pair took twelve minutes.
+- A clade model (C or D) and the HMM site models are not implemented.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequences` | string[] |  |  |  | the aligned coding sequences, gaps kept as '-': a library file of aligned records named as a whole, wired alignment rows ({ name, sequence } or { name, aligned }), or gapped sequence strings. |
+| `alignment_fasta` | string |  |  |  | an aligned coding-sequence FASTA, when there is no upstream alignment to wire; every record the same length, a multiple of 3. |
+| `tree` | string |  |  |  | Newick tree over the record names the models are fitted on; left empty, a BIONJ tree is built from this alignment and the result says so. |
+| `models` | (`"M0"` · `"M1a"` · `"M2a"` · `"M3"` · `"M7"` · `"M8"`)[] |  | `["M1a", "M2a", "M7", "M8"]` |  | which site models to fit; the two LRTs need M1a with M2a and M7 with M8. |
+| `foreground` | string[] |  | `[]` |  | record names whose most recent common ancestor's branch is the foreground of branch-site model A; one name marks that terminal branch. Left empty, no branch-site test is run. |
+| `genetic_code_id` | number |  | `1` | 1–33 | NCBI `transl_table` id the codons are read with. |
+| `codon_frequencies` | `"F3x4"` · `"F1x4"` · `"F61"` · `"equal"` |  | `"F3x4"` |  | the codon equilibrium frequencies the model assumes, as codeml's CodonFreq. Values: F3x4 (F3x4 (per codon position)), F1x4 (F1x4 (pooled bases)), F61 (F61 (per codon)), equal (Equal). |
+| `ncatG` | number |  | `10` | 3–20 | how many equal-probability classes the beta distribution of omega is cut into for M7 and M8; M8 carries this many plus its one class above 1, and each class costs an eigendecomposition. |
+| `posterior_threshold` | number |  | `0.95` | 0.5–0.999 | the posterior probability above which a codon is reported as positively selected. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `models` | any |  | every fitted site model: log-likelihood, kappa, each class's proportion and omega, the mean omega, tree length and the parameter count |
+| `tests` | any |  | each likelihood-ratio test: the models paired, 2 delta-lnL, its degrees of freedom, the p-value and why it is conservative |
+| `sites` | any |  | the codon columns the winning model puts above the posterior threshold, 1-based, with their posterior, which calculation produced it (BEB or NEB) and, under BEB, the posterior mean omega and its standard error |
+| `columns` | any |  | every codon column with its posterior on each class of the winning model, for a canvas track: Bayes empirical Bayes where the model has it, naive otherwise |
+| `tree` | string |  | the Newick tree the models were fitted on, with the branch lengths of the richest site model fitted |
+| `omega` | number or null |  | the mean omega of the richest fitted model: what a one-ratio model would report |
+| `branchSite` | any |  | branch-site model A when a foreground was given: the alternative, the null with omega2 = 1, test 2 and the foreground-selected sites |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "codon_site_models",
   "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"

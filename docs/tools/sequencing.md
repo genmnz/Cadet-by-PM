@@ -458,21 +458,23 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Call RNA editing**: _Which positions does the RNA read differently from the genome, and what does each change do to the protein?_
 
-Find RNA editing sites (C-to-U, A-to-I and any other change) from aligned RNA-seq reads: each position where the RNA carries another base is scored with JACUSA2's Dirichlet-multinomial test against DNA reads of the same sample (call-2) or, without DNA, against the reference (call-1). A site is an edit when enough RNA reads carry the base, it is a large enough share of the RNA, the DNA does not carry it (so it is not a SNP) and the score clears the cut-off. Each edit is read on its gene's strand and framed in its CDS: the codon and residue before and after, and whether it is synonymous, missense, creates a start codon (ACG to AUG) or a stop.
+Find RNA editing sites (C-to-U, A-to-I and any other change, and inserted or deleted bases such as kinetoplastid U insertion) from aligned RNA-seq reads: each position where the RNA carries another base is scored with JACUSA2's Dirichlet-multinomial test against DNA reads of the same sample (call-2) or, without DNA, against the reference (call-1). A site is an edit when enough RNA reads carry the base, it is a large enough share of the RNA, the DNA does not carry it (so it is not a SNP), the score clears the cut-off and the library's own miscall rate does not explain it. Each edit is read on its gene's strand and framed in its CDS: the codon and residue before and after, and whether it is synonymous, missense, creates a start codon (ACG to AUG) or a stop. Also gives the library strand, the bases around the edits, and for messages with insertions or deletions the edited sequence and its reading frame.
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
 - The RNA and DNA reads were aligned to this reference, and RNAME names the contig the reference is or a window of it.
 - Base qualities are Phred scores the sequencer calibrated: JACUSA2 spreads each base's error over the other three.
-- Without stranded reads, an edit is read on the strand of the CDS it falls in; outside every CDS it is read on the + strand.
+- With unstranded reads, an edit is read on the strand of the CDS or gene it falls in; outside every gene it is read on the + strand.
+- The miscall rate is counted over positions of this window that nobody edits, by three-base context, so a window of a few hundred bases gives a rough one.
 
 **Does not:**
-- Substitutions only: insertion and deletion editing is not called.
-- JACUSA2's feature filters (read ends, splice sites, homopolymers, INDEL proximity) are not applied, and no p-value is given.
+- Insertions and deletions are looked for only when indel_mode asks. As the aligner wrote them, heavily edited reads are missing; with the base left out, only one base's insertion and deletion is read.
+- The edited message takes each gap's commonest change, so it is a consensus, not a molecule that was read end to end.
+- JACUSA2's score is a likelihood gain, not a p-value. The false-discovery rate tests against sequencing miscalls only, not against mapping errors.
 - A CDS clipped at its 5′ end by the reference cannot be framed: its edits carry no codon.
 
-**Validated:** against the reference implementation by 3 golden suites.
+**Validated:** against the reference implementation by 5 golden suites.
 
 **Arguments**
 
@@ -480,12 +482,30 @@ Find RNA editing sites (C-to-U, A-to-I and any other change) from aligned RNA-se
 |---|---|---|---|---|---|
 | `rna_sam` | string | **yes** |  |  | the RNA-seq reads as SAM (samtools view -h of the region), aligned to the reference. |
 | `dna_sam` | string |  |  |  | DNA reads of the same sample as SAM, aligned the same way. Without them the RNA is compared with the reference, and a SNP cannot be told from an edit. |
-| `reference` | string |  |  |  | the reference as FASTA, or as GenBank so its CDS frame the edits. Without it the open record is the reference, with its CDS. |
+| `reference` | string |  |  |  | the reference as FASTA, or as GenBank so its CDS frame the edits and its genes give their strand. Without it the open record is the reference, with its features. |
 | `contig` | string |  |  |  | the contig the reads name (SAM RNAME). Read from the reference's name, a chr:start-end header, or the one SAM contig as long as the reference. Advanced. |
 | `origin` | number |  |  | ≥ 1 | contig coordinate of the reference's first base, when the reference is a window of the contig. Read from a chr:start-end header. Advanced. |
 | `min_edited_reads` | number |  | `3` | ≥ 1 | fewest RNA reads that must carry the edited base. |
 | `min_rna_fraction` | number |  | `0.1` | 0–1 | least share of the RNA reads carrying it (0–1). |
 | `max_dna_fraction` | number |  | `0.05` | 0–1 | most share of the DNA reads that may carry it before the site reads as a genomic variant (0–1). |
+| `library` | `"auto"` · `"unstranded"` · `"first_strand"` · `"second_strand"` |  | `"auto"` |  | which strand the RNA reads report. Auto works it out from the reads over annotated genes, as RSeQC infer_experiment does, and falls back to unstranded when they do not settle it. Values: auto (Work it out from the reads), unstranded (Unstranded), first_strand (First-strand (dUTP, RF)), second_strand (Second-strand (FR)). |
+| `indel_mode` | `"off"` · `"aligned"` · `"tract"` |  | `"off"` |  | how inserted and deleted bases are looked for: not at all, as the aligner wrote them, or with one base left out of reads and genome and counted back at every gap, for U-insertion editing in kinetoplastids. Values: off (Do not look), aligned (As aligned), tract (One base left out (U editing)). |
+| `tract_base` | `"U"` · `"A"` · `"C"` · `"G"` |  | `"U"` |  | the base the enzyme adds and removes, on the transcript. Only applies when indel_mode is tract. |
+| `min_message_share` | number |  | `0.5` | 0–1 | an edit is written into the edited message when at least this share of the reads carries it (0–1). Only applies when indel_mode is aligned or tract. |
+| `max_error_q` | number |  | `0.05` | 0–1 | largest false-discovery rate against this library's own miscall rate in the same three-base context; 1 turns the rule off. |
+| `near_filters` | (`"read_ends"` · `"indels"` · `"splice_sites"`)[] |  | `[]` |  | JACUSA2 feature filters: drop a site when its variant calls lie mostly near read ends (B), indels (I) or splice sites (S). |
+| `filter_distance` | number |  | `6` | ≥ 1 | aligned bases counted on each side by those filters. In nt. Advanced. |
+| `filter_min_ratio` | number |  | `0.5` | 0–1 | a site is dropped when at most this share of its variant calls lies away from the feature (0–1). Advanced. |
+| `homopolymer_length` | number |  | `0` | ≥ 0 | drop a site inside a run of this many equal bases or more (JACUSA2 filter Y, whose default is 7); 0 keeps them. Advanced. |
+| `max_alleles` | number |  | `0` | 0–4 | drop a site showing more different bases than this (JACUSA2 filter M, whose default is 2); 0 sets no limit. Advanced. |
+| `homozygous_dna` | boolean |  | `false` |  | drop a site whose DNA reads show more than one base (JACUSA2 filter H). Advanced. |
+| `known_sites` | string |  |  |  | positions never to call, such as known SNPs, as BED text: contig, 0-based start, end. Advanced. |
+| `context_flank` | number |  | `5` | 1–20 | how many bases on each side of the edits are compared with unedited positions. In nt. Advanced. |
+| `indel_margin` | number |  | `10` | ≥ 1 | bases a read must span on each side of an aligned indel; a substitution this close to an indel edit is not believed. In nt. Only applies when indel_mode is aligned or tract. Advanced. |
+| `tract_min_aligned` | number |  | `30` | ≥ 12 | aligned bases a read needs with the edited base left out. In nt. Only applies when indel_mode is tract. Advanced. |
+| `tract_max_mismatches` | number |  | `2` | 0–5 | mismatches allowed among them. Only applies when indel_mode is tract. Advanced. |
+| `tract_min_bits` | number |  | `50` | ≥ 0 | least information in the aligned bases, so a purine-only stretch cannot place a read by chance. In bits. Only applies when indel_mode is tract. Advanced. |
+| `tract_anchor` | number |  | `5` | ≥ 1 | aligned bases a read needs on each side of a gap before it counts there. In nt. Only applies when indel_mode is tract. Advanced. |
 | `min_score` | number |  | `0` | ≥ 0 | least JACUSA2 DirMult score (log-likelihood gained by fitting RNA and DNA apart). |
 | `min_mapq` | number |  | `20` | 0–255 | reads below this mapping quality are dropped (JACUSA2 -m). Advanced. |
 | `min_base_quality` | number |  | `20` | 0–93 | base calls below this Phred quality do not count (JACUSA2 -q); 0 counts every call. Advanced. |
@@ -493,7 +513,7 @@ Find RNA editing sites (C-to-U, A-to-I and any other change) from aligned RNA-se
 | `max_depth` | number |  | `-1` | ≥ -1 | stop counting at a position once it holds this many calls (JACUSA2 -d); −1 counts all. Advanced. |
 | `filter_flags` | number |  | `0` | ≥ 0 | drop reads with any of these SAM FLAG bits (JACUSA2 -F), e.g. 1024 for duplicates. Advanced. |
 | `max_nm` | number |  |  | ≥ 0 | drop reads whose NM tag (edit distance) exceeds this (JACUSA2 -filterNM); empty keeps all. Advanced. |
-| `genetic_code` | number |  | `11` | 1–33 | NCBI genetic code for a CDS that names none (/transl_table): 11 for plastids and bacteria, 1 for the standard nuclear code. Advanced. |
+| `genetic_code` | number |  | `11` | 1–33 | NCBI genetic code for a CDS that names none (/transl_table) and for genes without a CDS: 11 for plastids and bacteria, 4 for kinetoplastid mitochondria, 1 for the standard nuclear code. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -503,10 +523,15 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `edits` | any |  | every site meeting the rules: position (0-based on the contig), reference and edited base, edit type on the transcribed strand, RNA and DNA reads and shares, score, and the codon change |
 | `editCount` | number |  | edits found |
+| `indelEdits` | any |  | every insertion or deletion meeting the rules: position (0-based on the contig: the first base after an insertion, the first one deleted), change on the transcribed strand, gene, RNA and DNA reads and shares, every allele, JACUSA2's indel score and p-value |
+| `messages` | any |  | per message with an indel edit: bases inserted, deleted and substituted, the genomic and the edited sequence, and the longest reading frame of each |
+| `contexts` | any |  | per edit type, the bases at each offset around the edits against unedited positions of the same base: counts, log2 enrichment, Fisher p and false-discovery rate, and the matrix in JASPAR text |
+| `library` | any |  | the strand rule used, and what the reads over annotated genes say of it |
+| `indelSites` | any |  | every gap or indel site some RNA read changes, with the first rule each failed |
 | `types` | any |  | edit type → how many edits (C>U, A>G …) |
 | `sites` | any |  | every site JACUSA2 reported, with the first rule each failed |
 | `bed` | string |  | JACUSA2's own BED6 result, header first |
-| `record` | object or null |  | the reference (the open record, or the GenBank or FASTA given) with every edit written on as a one-base misc_difference feature named by its gene, edit type, residue change and RNA share, what the panel's Annotate edits writes. Empty when no edit was found |
+| `record` | object or null |  | the reference (the open record, or the GenBank or FASTA given) with every edit written on as misc_difference features: a substitution is one base named by its gene, edit type, residue change and RNA share, and a gene's insertions and deletions are one feature joined over their sites, what the panel's Annotate edits writes. Empty when no edit was found |
 | `tally` | any |  | where every read went, per alignment: counted, or dropped by mapping quality, flag, tag, contig or missing qualities |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 

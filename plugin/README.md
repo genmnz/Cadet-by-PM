@@ -3,8 +3,8 @@
 **A research and discovery engine for the life sciences, inside Claude. Free and private.**
 
 Claude reasons well, but a melting temperature, a Gibson overlap or a ΔΔCq recalled from memory can be
-fluent, confident and wrong. Cadet gives Claude <!-- COUNT:START -->385<!-- COUNT:END --> validated
-scientific tools across <!-- DOMAINS:START -->60<!-- DOMAINS:END --> domains, so it computes the answer,
+fluent, confident and wrong. Cadet gives Claude <!-- COUNT:START -->394<!-- COUNT:END --> validated
+scientific tools across <!-- DOMAINS:START -->61<!-- DOMAINS:END --> domains, so it computes the answer,
 shows how it got there, and helps you find the question worth asking next.
 
 ## Discovery first
@@ -41,16 +41,18 @@ name instead of returning an empty result that reads as an answer.
 - **Novelty discovery** (`/mcp/novelty-discovery`): Turn a hunch into a pre-registered test: flag what is unusual (restriction sites a genome avoids, codon-usage outliers, discordant gene trees, assay oligos drifting away from circulating genomes, annotations a predictor contradicts), run falsification programmes with the false discovery rate controlled, rank the next experiment by what it would teach, and check whether a paper already reported the finding.
 - **Experimental design** (`/mcp/experimental-design`): Before the experiment: how many samples a t-test, ANOVA, proportion or RNA-seq design needs for the power you want, the effect size a pilot supports, and which candidates are best across competing objectives.
 - **Public data & literature** (`/mcp/bio-connectors`): Pull the evidence in: search and fetch records from NCBI, EMBL-EBI, UCSC and UniProt; look up genes, variants, proteins, compounds, trials, ontologies and expression; search and screen the literature; extract the accessions and values a paper reports, verbatim.
-- **BLAST & EMBL-EBI services** (`/mcp/ebi-remote-services`): BLAST your sequences or run EMBL-EBI aligners, then turn the hits into a tree or a similarity network.
+- **BLAST & EMBL-EBI services** (`/mcp/ebi-remote-services`): BLAST your sequences or run EMBL-EBI aligners, then turn the hits into a tree or a similarity network; search and cluster your own protein set with no remote service.
 - **Planning & decision support**: Decide what to do next: whether a target is worth pursuing and on whose evidence, which assembly chemistry to use and at what cost and risk, a complete knockout or knock-in package, the variants an expression trial needs, and a memory of the polymerase, primer window and host your lab uses.
 
 **🌳 Evolution & genome biology**
 
-- **Phylogenetics** (`/mcp/phylogenetics`): Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, then compare, reroot, annotate and export them.
-- **Selection (dN/dS)** (`/mcp/selection-dnds`): Measure selection on coding sequences: dN/dS to tell purifying from positive selection.
+- **Phylogenetics** (`/mcp/phylogenetics`): Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, test which candidate topologies the data reject, then compare, reroot, annotate and export them.
+- **Selection (dN/dS)** (`/mcp/selection-dnds`): Measure selection on coding sequences: pairwise dN/dS, codon site and branch-site models that name the codons under positive selection, and the McDonald-Kreitman test within and between species.
+- **Repeats & mobile elements** (`/mcp/repeats-mobile-elements`): Find what a sequence repeats and where a mobile element ends: tandem arrays, inverted repeats and palindromes, direct repeats, transposon ends with their target-site duplication, whether reads show the element present or excised, and telomeric ends.
 - **Genetic code inference** (`/mcp/genetic-code`): Read which genetic code a genome really uses off its own sequence (mitochondria, ciliates, Mycoplasma, metagenomes) before translating, optimising or calling variant effects with the wrong one.
 - **Gene finding** (`/mcp/gene-finding`): Annotate a raw prokaryotic or viral contig: protein-coding, tRNA, tmRNA and other non-coding RNA genes, ready for every other tool.
 - **Population genetics** (`/mcp/population-genetics`): From a VCF and a population map: per-site statistics, linkage disequilibrium, Fst, nucleotide diversity, genotype PCA and ancestry proportions.
+- **Codon pattern test**: Before reading meaning into CpG content, a motif or a run of rare codons in a gene: is it beyond what the gene's own protein and codon usage already explain?
 
 **🧬 Cloning & construct design**
 
@@ -84,7 +86,7 @@ name instead of returning an empty result that reads as an answer.
 - **Sequence optimisation** (`/mcp/optimize`): Make a gene synthesizable and expressible: optimise under constraints, scrub restriction sites and cryptic splice sites, check every invariant still holds, and plan the gene-fragment order.
 - **Codon usage** (`/mcp/codon-usage`): Score CAI and rare codons against a host, compare codon usage, fetch or build a codon table from your own CDSs.
 - **Back-translation** (`/mcp/back-translate`): Turn a protein into DNA for a chosen host.
-- **RBS & operons** (`/mcp/rbs-operon`): Score the RBS in front of a start codon, design a 5'UTR for a target strength, and lay out an operon.
+- **RBS & operons** (`/mcp/rbs-operon`): Score the RBS in front of a start codon, design a 5'UTR for a target strength, lay out an operon, and find G-quadruplexes in a promoter or UTR.
 - **Genetic circuits** (`/mcp/circuits`): Compile a logic function (named gate, truth table or Verilog) into characterised repressor gates with predicted dynamics.
 - **DNA origami & nanotech** (`/mcp/dna-origami`): Route scaffolds and staples for rectangles and wireframes, export to oxDNA and simulate, and model strand equilibria and strand-displacement networks.
 - **Barcodes & indexes** (`/mcp/barcode-design`): Design index sets with guaranteed error correction, check color balance and hopping risk, demultiplex reads, and export the order sheet or SampleSheet.
@@ -94,7 +96,7 @@ name instead of returning an empty result that reads as an answer.
 
 - **Sanger traces** (`/mcp/chromatogram`): Read the chromatogram: trim, re-call bases and mixed bases, build a contig or consensus, find indels, and measure base editing.
 - **Verification & lab notebook** (`/mcp/splicecraft`): Verify a clone against its design read by read, tell a bad clone from a bad run, classify grammar parts, and keep the notebook and enzyme collections.
-- **Alignment** (`/mcp/msa-and-sanger-compare`): Pairwise and multiple alignment, reads against a reference, redundancy and PCA of an alignment, and profile HMMs built and searched.
+- **Alignment** (`/mcp/msa-and-sanger-compare`): Pairwise and multiple alignment, reads against a reference, redundancy and PCA of an alignment, profile HMMs built and searched, and whether an RNA alignment's covariation supports its structure.
 - **Read mapping** (`/mcp/read-mapping`): Trim reads, map them to a reference, or assemble them with no reference.
 - **BAM & SAM** (`/mcp/alignment-bam`): Open a window of a BAM or SAM: reads, depth, pairing, and how well they agree with the reference.
 - **Contamination screen** (`/mcp/contamination-screen`): Screen for vector, adapter and primer contamination against UniVec, and mask what a search should not seed on.

@@ -20,9 +20,9 @@ the same URL, so users don't see two copies of the tools.
 
 ## 0. Before you submit
 
-**Already true (checked 2026-12-19):**
+**Already true (tool counts checked 2026-12-22, the rest 2026-12-19):**
 
-- [x] All 359 tools carry a `title` and a `readOnlyHint`. The directory requires this. 40 of the 41
+- [x] All 407 tools the endpoint lists carry a `title` and a `readOnlyHint`. The directory requires this. 40 of the 41
   tools that are not read-only also declare `destructiveHint: false`.
 - [x] No catch-all tool takes an HTTP method. Reads and writes are separate tools.
 - [x] Privacy policy is live: https://cadet.by-pm.workers.dev/privacy
@@ -81,19 +81,19 @@ Cadet
 **One-liner** (max 200; this one is 175)
 
 ```
-A free, private research and discovery engine for the life sciences: 380+ validated tools in 60 domains that flag what is unusual, test hypotheses, and proofread every answer.
+A free, private research and discovery engine for the life sciences: 390+ validated tools in 61 domains that flag what is unusual, test hypotheses, and proofread every answer.
 ```
 
-**Description** (max 2,000; this one is 1,884). It names every domain the server serves.
+**Description** (max 2,000; this one is 1,913). It names every domain the server serves.
 
 ```
-Cadet is a free, private research and discovery engine for the life sciences. Claude computes with 380+ tools across 60 domains, each validated against its field's reference software, instead of recalling numbers that can be fluent and wrong.
+Cadet is a free, private research and discovery engine for the life sciences. Claude computes with 390+ tools across 61 domains, each validated against its field's reference software, instead of recalling numbers that can be fluent and wrong.
 
 Discovery first: Cadet flags what is unusual (restriction sites a genome avoids, codon-usage outliers, gene trees that reject the species tree, assays drifting from circulating genomes), tests each finding by falsification with the false discovery rate controlled, and ranks the next experiment by what it would teach.
 
 Proofreading built in: every answer is an expert-designed synthesis block (the conclusion, what would undermine it, how it was derived), and every tool declares its assumptions, limits and validation, so Claude checks its story against the engine's. Requests it cannot answer are refused by name, never guessed.
 
-Domains: novelty discovery, experimental design, public data and literature (NCBI, EMBL-EBI, UCSC, UniProt), BLAST; phylogenetics, dN/dS, genetic code, gene finding, population genetics; digests and gels, ligation, Gibson, Golden Gate, recombination, assembly plans, annotation, provenance, GenBank, ENA and Addgene export; primer design, PCR, Tm, qPCR and ddPCR, fragment analysis; CRISPR, mutagenesis; codon optimisation, RBS and operons, genetic circuits, DNA origami, barcodes, in-situ probes; Sanger traces, alignment, read mapping, BAM, contamination, methylation (long-read and bisulfite), cgMLST; variants, copy number, RNA-seq and enrichment, splicing, RNA editing, ribosome profiling; protein properties, domains, proteomics, antibodies, structure and fold comparison; cheminformatics; flow and mass cytometry; bench calculations.
+Domains: novelty discovery, experimental design, public data and literature (NCBI, EMBL-EBI, UCSC, UniProt), BLAST; phylogenetics, dN/dS, genetic code, gene finding, repeats and mobile elements, population genetics; digests and gels, ligation, Gibson, Golden Gate, recombination, assembly plans, annotation, provenance, GenBank, ENA and Addgene export; primer design, PCR, Tm, qPCR and ddPCR, fragment analysis; CRISPR, mutagenesis; codon optimisation, RBS and operons, genetic circuits, DNA origami, barcodes, in-situ probes; Sanger traces, alignment, read mapping, BAM, contamination, methylation (long-read and bisulfite), cgMLST; variants, copy number, RNA-seq and enrichment, splicing, RNA editing, ribosome profiling; protein properties, domains, proteomics, antibodies, structure and fold comparison; cheminformatics; flow and mass cytometry; bench calculations.
 
 Free and private: no account or key. What you send is used for that answer and not kept; tool arguments and results are never logged; no ads, data sales or training.
 ```
@@ -265,7 +265,7 @@ reference* → Run workflow. When a domain from [`roadmap.md`](roadmap.md) ships
 
 The router is already live. `https://cadett.vercel.app/mcp/discover` lists 6 tools (`find_tools`
 searches the catalogue, `call_tool` runs a match), and `https://cadett.vercel.app/mcp/<section>` lists
-one section, for example `/mcp/cloning`. The full endpoint lists all 359 tools, which costs every chat
+one section, for example `/mcp/cloning`. The full endpoint lists all 407 tools, which costs every chat
 a lot of context.
 
 - **Tell people about it** (no resubmission): add the URL to the README and the docs page, and to the

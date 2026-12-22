@@ -1,9 +1,8 @@
 # The nine domains opened on 2026-12-18
 
-Opened on 2026-12-18; updated 2026-12-21. **Eight of the nine are now served by
+Opened on 2026-12-18; updated 2026-12-22. **All nine are now served by
 `https://cadett.vercel.app/mcp`**, each with its own endpoint (`/mcp/<domain>`) and its tools in the
-[tool reference](tools/README.md). One is still being built. This page says what each answers, why it
-was chosen, and where it stands.
+[tool reference](tools/README.md). This page says what each answers and why it was chosen.
 
 ## Why these nine
 
@@ -19,16 +18,15 @@ own output before it ships.
 |---|---|---|---|---|
 | [Genetic code inference](#genetic-code-inference) | Which amino acid does each codon actually encode in this organism? | 64 of 270 | 🟢 Live · `/mcp/genetic-code` | `infer_genetic_code` |
 | [Base modification](#base-modification) | What fraction of reads carry a modified base at each position? | 57 of 270 | 🟢 Live · `/mcp/base-modification` | `call_base_modifications`, `call_bisulfite_methylation`, `detect_kinetic_modifications`, `discover_methylation_motifs` and more |
-| [Repeats & mobile elements](#repeats--mobile-elements) | What repeats does this sequence carry, and where does a mobile element begin and end? | 48 of 270 | 🟡 Being built | — |
-| [Selection (dN/dS)](#selection-dnds) | Is this gene under purifying, neutral or positive selection? | 45 of 270 | 🟢 Live · `/mcp/selection-dnds` | `estimate_dn_ds` |
+| [Repeats & mobile elements](#repeats--mobile-elements) | What repeats does this sequence carry, and where does a mobile element begin and end? | 48 of 270 | 🟢 Live · `/mcp/repeats-mobile-elements` | `find_repeats` |
+| [Selection (dN/dS)](#selection-dnds) | Is this gene under purifying, neutral or positive selection? | 45 of 270 | 🟢 Live · `/mcp/selection-dnds` | `estimate_dn_ds`, `codon_site_models`, `mcdonald_kreitman_test` |
 | [Structure comparison](#structure-comparison) | Do two structures share a fold, how much of it, and which residues correspond? | 44 of 270 | 🟢 Live · `/mcp/structure-comparison` | `align_structures`, `align_structure_family`, `compare_interfaces`, `search_fold_databases` |
 | [Splice junctions](#splice-junctions) | Which introns are spliced out, how often, and joined to what? | 37 of 270 | 🟢 Live · `/mcp/splice-junctions` | `analyze_splice_junctions`, `test_differential_splicing` |
 | [Ribosome profiling](#ribosome-profiling) | Where are ribosomes on this transcript, and in which frame? | 30 of 270 | 🟢 Live · `/mcp/ribosome-profiling` | `profile_ribosome_footprints`, `scan_noncanonical_translation`, `scan_small_rna_signature` |
 | [Gene finding](#gene-finding) | Where are the protein and tRNA genes on this unannotated contig? | 20+ of 270 | 🟢 Live · `/mcp/gene-finding` (Prodigal and ARAGORN ports) | `find_genes` |
 | [RNA editing](#rna-editing) | Where does the RNA differ from the DNA that encodes it? | 17 of 270 | 🟢 Live · `/mcp/rna-editing` | `call_rna_editing` |
 
-🟢 served now · 🟡 being built, not served yet. A domain appears in the [tool reference](tools/README.md)
-on the first daily refresh after it deploys.
+🟢 served now, with its tools in the [tool reference](tools/README.md).
 
 ## Genetic code inference
 
@@ -77,6 +75,11 @@ and fold search are served.
 
 This estimates the ratio of non-synonymous to synonymous substitution rates (ω = dN/dS, also
 called Ka/Ks) between aligned protein-coding sequences, for one pair or every pair of a codon alignment.
+On a phylogeny it also fits the codon site models and branch-site model A, with their likelihood-ratio
+tests and the codons each one names, and it runs the McDonald-Kreitman test on sequences labelled by
+species.
+
+**Graded against:** PAML's codeml for the codon models.
 
 ## Repeats & mobile elements
 
@@ -85,7 +88,12 @@ and end?
 
 This finds tandem arrays, inverted repeats and palindromes, and direct repeats flanking an insertion. It
 also marks transposon ends: terminal inverted repeats and the target-site duplication they left behind.
+Given sequencing reads, it counts those that show each annotated element present against those that show
+it excised. Given a telomeric repeat unit, it says whether each end of a linear sequence is capped.
 Genome-wide masking against large repeat libraries is out of scope for now.
+
+**Graded against:** Tandem Repeats Finder 4.09.1, EMBOSS, GenomeTools (`repfind` and `tirvish`),
+Jellyfish 2.3.1 and tidk 0.5.1.
 
 ## Splice junctions
 

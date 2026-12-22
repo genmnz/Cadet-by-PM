@@ -2,7 +2,7 @@
 
 _Domains and motifs, residue sites, protein properties and peptide evidence._
 
-27 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+29 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -15,6 +15,7 @@ _Domains and motifs, residue sites, protein properties and peptide evidence._
 | [`antibody_molecule`](#antibody_molecule) | What are an assembled Fab's or IgG's mass, isoelectric point, charge at a pH, and extinction coefficient reduced and oxidised? |
 | [`antibody_position_frequencies`](#antibody_position_frequencies) | Which residues of this variable domain are unusual at their IMGT position, measured against the species' germline alleles or an expressed repertoire? |
 | [`bayesian_protein_inference`](#bayesian_protein_inference) | What is the posterior probability that each protein, group and match is present? |
+| [`cluster_proteins`](#cluster_proteins) | Which of these proteins belong together at this identity and coverage, and which one stands for each group? |
 | [`delta_blast_smart`](#delta_blast_smart) | Which of these subject proteins resemble this one, by a profile built from its SMART domains? |
 | [`discover_methylation_motifs`](#discover_methylation_motifs) | Which sequence motifs are methylated in this genome, on which base, and which known methyltransferase specificities do they match? |
 | [`find_linear_motifs`](#find_linear_motifs) | Which short linear motifs from ELM does this protein carry, after ELM's own filters? |
@@ -35,6 +36,7 @@ _Domains and motifs, residue sites, protein properties and peptide evidence._
 | [`rpstblastn_smart`](#rpstblastn_smart) | Which SMART domains does this DNA encode in any of its six frames? |
 | [`scan_motif_sites`](#scan_motif_sites) | Where does a transcription-factor matrix match this sequence, on either strand, and how likely is each match by chance? |
 | [`scan_protein_domains`](#scan_protein_domains) | Which domains and families does InterProScan find in this protein? |
+| [`search_proteins`](#search_proteins) | Does this set of proteins hold a homologue of the query, how alike are they, and which residues align? |
 
 ---
 
@@ -463,6 +465,76 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "psms": "<string>",
     "database": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### cluster_proteins
+
+**Cluster proteins**: _Which of these proteins belong together at this identity and coverage, and which one stands for each group?_
+
+Group a set of proteins into families at an identity and coverage threshold, with one representative each (the MMseqs2 clustering method). Reads the proteins encoded by the open record's genes, or a FASTA. Use it to find the paralogues, repeated transposases and duplicated genes of a plasmid or genome, to make a protein set non-redundant before a tree or a training split, or to pick representatives. Runs locally: nothing is sent to a server.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Similarity over most of the length means one family; identity is counted over alignment columns.
+- A record's CDS features are its genes, read with the genetic code given.
+
+**Does not:**
+- A cluster depends on its threshold and grouping rule: it is not a gene family by descent.
+- At most 6,000 proteins. Linear-time and cascaded clustering, for sets of millions, are not run.
+- One pass: no profile is built from the matches, so homologues below about 25% identity are often missed.
+- An E-value depends on the size of the set searched, so it is not comparable with one from a public database.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `proteins` | string |  |  |  | the proteins, as FASTA or as the name of a protein file of the project, at most 6,000. Leave unset to use every protein the open record's CDS features encode. |
+| `min_identity` | number |  | `0.3` | 0–1 | least fraction of alignment columns that are identical. 0.3 groups families, 0.9 removes near-duplicates. |
+| `min_coverage` | number |  | `0.8` | 0–1 | least fraction of the length that the alignment covers. |
+| `coverage_mode` | `"bidirectional"` · `"target"` · `"query"` |  | `"bidirectional"` |  | whose length must be covered. The member alone lets fragments join a full-length protein. Values: bidirectional (Both sequences), target (The member), query (The representative). |
+| `grouping` | `"auto"` · `"set-cover"` · `"connected"` · `"longest-first"` |  | `"auto"` |  | how matches become clusters. Set cover takes the protein with most matches first; connected joins every chain of matches; longest first keeps the longest protein as representative, as CD-HIT does. Values: auto (Auto, by coverage), set-cover (Set cover), connected (Connected), longest-first (Longest first). |
+| `max_evalue` | number |  | `0.001` | 0–10 | largest E-value of an accepted match. Advanced. |
+| `sensitivity` | number |  |  | 1–7.5 | 1 is fastest, 7.5 finds the most distant pairs. Leave unset to follow the identity: 1 above 80%, rising to 6 as it falls. Advanced. |
+| `max_hits` | number |  | `20` | 1–1000 | candidates kept per protein before alignment. Raise it for families larger than this. Advanced. |
+| `mask_repeats` | boolean |  | `true` |  | ignore tandem and low-complexity repeats when looking for candidates. Advanced. |
+| `genetic_code` | `1` · `2` · `3` · `4` · `5` · `6` · `9` · `10` · `11` · `12` · `13` · `14` · `15` · `16` · `21` · `22` · `23` · `24` · `25` · `26` · `27` · `28` · `29` · `30` · `31` · `32` · `33` |  | `11` |  | NCBI genetic code the open record's genes are read with: 11 for bacteria, plasmids and plastids, 1 for nuclear genes. Values: 1 (1 · Standard), 2 (2 · Vertebrate Mitochondrial), 3 (3 · Yeast Mitochondrial), 4 (4 · Mold Mitochondrial, Protozoan Mitochondrial, Coelenterate Mitochondrial, Mycoplasma, Spiroplasma), 5 (5 · Invertebrate Mitochondrial), 6 (6 · Ciliate Nuclear, Dasycladacean Nuclear, Hexamita Nuclear), 9 (9 · Echinoderm Mitochondrial, Flatworm Mitochondrial), 10 (10 · Euplotid Nuclear), 11 (11 · Bacterial, Archaeal and Plant Plastid), 12 (12 · Alternative Yeast Nuclear), 13 (13 · Ascidian Mitochondrial), 14 (14 · Alternative Flatworm Mitochondrial), 15 (15 · Blepharisma Macronuclear), 16 (16 · Chlorophycean Mitochondrial), 21 (21 · Trematode Mitochondrial), 22 (22 · Scenedesmus obliquus Mitochondrial), 23 (23 · Thraustochytrium Mitochondrial), 24 (24 · Rhabdopleuridae Mitochondrial), 25 (25 · Candidate Division SR1 and Gracilibacteria), 26 (26 · Pachysolen tannophilus Nuclear), 27 (27 · Karyorelict Nuclear), 28 (28 · Condylostoma Nuclear), 29 (29 · Mesodinium Nuclear), 30 (30 · Peritrich Nuclear), 31 (31 · Blastocrithidia Nuclear), 32 (32 · Balanophoraceae Plastid), 33 (33 · Cephalodiscidae Mitochondrial). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `families` | any |  | clusters of two or more, largest first: representative and members, each with its length, identity to the representative and E-value (null when no direct alignment ties them) |
+| `clusterCount` | number |  | clusters in all, proteins that stand alone included |
+| `alone` | any |  | the proteins that joined nothing |
+| `assignments` | string |  | representative and member, tab-separated, one line per protein: the two-column cluster table other programs read |
+| `representatives` | string |  | FASTA of one protein per cluster: the non-redundant set |
+| `record` | object or null |  | the open record with every family member written on as a misc_feature, what the panel's Annotate writes. Empty when the proteins came as FASTA or no family was found |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation, cautions and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "cluster_proteins",
+  "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1784,6 +1856,76 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "scan_protein_domains",
   "arguments": {
     "protein": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### search_proteins
+
+**Search proteins**: _Does this set of proteins hold a homologue of the query, how alike are they, and which residues align?_
+
+Search a protein against a set of your own: the proteins encoded by the open record's genes, or a FASTA (the MMseqs2 search method). Reports every match with identity, coverage, E-value and the residues aligned. Use it to ask whether a plasmid or genome carries a homologue of a protein, or to look a sequence up in an unpublished set. Runs locally: nothing is sent to a server. For public databases use a BLAST or EMBL-EBI search.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- BLOSUM62 with gap costs 11 and 1, whose E-value statistics are published constants.
+- A record's CDS features are its genes, read with the genetic code given.
+
+**Does not:**
+- One pass: no profile is built from the matches, so homologues below about 25% identity are often missed.
+- An E-value depends on the size of the set searched, so it is not comparable with one from a public database.
+- One alignment per protein: a domain repeated in it is reported once, at its best.
+- At most 6,000 proteins in the set.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `query` | string | **yes** |  |  | what to look for: a protein sequence, a FASTA of several, or the name of a protein in the set, such as a gene of the open record. |
+| `proteins` | string |  |  |  | the proteins, as FASTA or as the name of a protein file of the project, at most 6,000. Leave unset to use every protein the open record's CDS features encode. |
+| `max_evalue` | number |  | `0.001` | 0–1000 | largest E-value reported: the matches this good expected by chance in a set of this size. |
+| `min_identity` | number |  | `0` | 0–1 | least fraction of alignment columns that are identical. |
+| `min_coverage` | number |  | `0` | 0–1 | least fraction of the length that the alignment covers. |
+| `coverage_mode` | `"bidirectional"` · `"target"` · `"query"` |  | `"bidirectional"` |  | whose length must be covered. Values: bidirectional (Both sequences), target (The protein found), query (The query). |
+| `sensitivity` | number |  | `5.7` | 1–7.5 | 1 is fastest, 7.5 finds the most distant matches. Advanced. |
+| `max_hits` | number |  | `300` | 1–6000 | candidates kept per query before alignment. Advanced. |
+| `composition_correction` | boolean |  | `true` |  | lower the score of stretches rich in one kind of residue, which match by chance. Advanced. |
+| `mask_repeats` | boolean |  | `true` |  | ignore tandem and low-complexity repeats of the set when looking for candidates. Advanced. |
+| `genetic_code` | `1` · `2` · `3` · `4` · `5` · `6` · `9` · `10` · `11` · `12` · `13` · `14` · `15` · `16` · `21` · `22` · `23` · `24` · `25` · `26` · `27` · `28` · `29` · `30` · `31` · `32` · `33` |  | `11` |  | NCBI genetic code the open record's genes are read with: 11 for bacteria, plasmids and plastids, 1 for nuclear genes. Values: 1 (1 · Standard), 2 (2 · Vertebrate Mitochondrial), 3 (3 · Yeast Mitochondrial), 4 (4 · Mold Mitochondrial, Protozoan Mitochondrial, Coelenterate Mitochondrial, Mycoplasma, Spiroplasma), 5 (5 · Invertebrate Mitochondrial), 6 (6 · Ciliate Nuclear, Dasycladacean Nuclear, Hexamita Nuclear), 9 (9 · Echinoderm Mitochondrial, Flatworm Mitochondrial), 10 (10 · Euplotid Nuclear), 11 (11 · Bacterial, Archaeal and Plant Plastid), 12 (12 · Alternative Yeast Nuclear), 13 (13 · Ascidian Mitochondrial), 14 (14 · Alternative Flatworm Mitochondrial), 15 (15 · Blepharisma Macronuclear), 16 (16 · Chlorophycean Mitochondrial), 21 (21 · Trematode Mitochondrial), 22 (22 · Scenedesmus obliquus Mitochondrial), 23 (23 · Thraustochytrium Mitochondrial), 24 (24 · Rhabdopleuridae Mitochondrial), 25 (25 · Candidate Division SR1 and Gracilibacteria), 26 (26 · Pachysolen tannophilus Nuclear), 27 (27 · Karyorelict Nuclear), 28 (28 · Condylostoma Nuclear), 29 (29 · Mesodinium Nuclear), 30 (30 · Peritrich Nuclear), 31 (31 · Blastocrithidia Nuclear), 32 (32 · Balanophoraceae Plastid), 33 (33 · Cephalodiscidae Mitochondrial). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `queries` | any |  | per query, its matches best first: protein, identity, alignment columns, mismatches, gap openings, E-value, bit score, 0-based inclusive residues in both, coverage of both, and the alignment path (M aligned, I query residue against a gap, D the reverse) |
+| `matchCount` | number |  | matches in all, the query itself not counted |
+| `table` | string |  | the 12-column tab-separated table BLAST and MMseqs2 write: query, target, identity, columns, mismatches, gap openings, start and end in each, E-value, bits |
+| `record` | object or null |  | the open record with the bases that encode each match written on as a misc_feature, what the panel's Annotate writes. Empty when the proteins came as FASTA or nothing matched |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation, cautions and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "search_proteins",
+  "arguments": {
+    "query": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
