@@ -236,6 +236,12 @@ on the sample above:
 resolved: {"subject":{"id":"sample:data/DnaChisel/tests/data/10_emma_genbanks/p8_Linker1.gb","name":"p8_Linker1","length":1864,"circular":false,"features":11,"unit":"bp","from":"the bundled sample data/DnaChisel/tests/data/10_emma_genbanks/p8_Linker1.gb"}}
 ```
 
+**Not every tool takes `_subject`.** A tool whose input is not a record takes the molecule as its
+own named argument instead, and giving `_subject` alone is not enough: `melting_temperature`
+takes `oligo`, `protein_properties` takes `protein`, `relative_expression` takes `ct_table`, and the
+`lookup_*` and `search_*` tools take `query` with a `source`. The refusal names the properties the
+tool does take, so one wrong call tells you the right shape.
+
 To find a subject:
 
 - `search_records` searches NCBI, ENA, UniProtKB and iGEM by free text and returns accessions.
@@ -283,6 +289,13 @@ There are three kinds, and only the first is a JSON-RPC error:
 A refusal is a real answer. It names the missing or contradictory input rather than returning an
 empty list that reads as "nothing found". Over MCP, "no record is open" means `_subject` was not
 given.
+
+One gap in the validation errors: a value outside an **enumerated** set is refused with
+`data/source must be equal to one of the allowed values` and no list of them, where a misspelled
+property name is refused with the properties the tool does take. The values are in the tool's own
+input schema, so read them from `tools/list`, from `find_tools` on that tool's name, or from its
+entry in [tools/](tools/README.md), rather than guessing a second time. The spelling is exact:
+`lookup_gene` takes `ncbi-gene`, not `ncbi_gene`.
 
 ## Tool metadata
 
