@@ -635,7 +635,7 @@ Read one window of a BAM or SAM in this project: its reads, the depth across it,
 | `hide_secondary` | boolean |  | `false` |  | drop secondary alignments (FLAG 0x100). |
 | `hide_supplementary` | boolean |  | `false` |  | drop supplementary alignments (FLAG 0x800). |
 | `hide_duplicates` | boolean |  | `false` |  | drop reads marked as PCR or optical duplicates (FLAG 0x400). |
-| `max_reads` | number |  | `3000` | 1–20000 | the record cap. More reads than this overlap the window and the result is an even SAMPLE of them, with `sampled` saying so — the pane’s own cap is the default. |
+| `max_reads` | number |  | `3000` | 1–20000 | the record cap. More reads than this overlap the window and the result is an even sample of them, with `sampled` saying so — the pane’s own cap is the default. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 

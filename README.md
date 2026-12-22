@@ -1481,11 +1481,11 @@ _Bring records into a call: the bundled samples, the files you sent, and what ea
 
 <!-- TOOLS:END -->
 
-## 🚀 Newly live
+## 🚧 Coming next
 
-All nine domains announced last release are now served: genetic code, base modification, repeats and
-mobile elements, dN/dS selection, structure comparison, splice junctions, ribosome profiling, gene
-finding and RNA editing. What each answers and why it was chosen:
+Eight of the nine domains announced last release are now served (genetic code, base modification,
+structure comparison, dN/dS selection, splice junctions, ribosome profiling, RNA editing and gene
+finding). Still being built: **repeats and mobile elements**. Status and what each will answer:
 [**docs/roadmap.md**](docs/roadmap.md).
 
 ## 📚 Reference
@@ -1495,7 +1495,7 @@ finding and RNA editing. What each answers and why it was chosen:
 | [**Protocol guide**](docs/protocol.md) | The endpoint and handshake; naming the molecule with `_subject` (sequence, accession, bundled sample or your own file) and passing more records with `_files`; what a result holds (`structuredContent`, the synthesis block, figures); the three kinds of error; every metadata field; `describe_tools`, long answers and workflows |
 | [**Tool reference**](docs/tools/README.md) | Every tool the server lists, by section and A–Z: full description, every argument with type, default, range and allowed values, output schema with units, contract, and a minimal call |
 | [**For AI agents**](llms-install.md) | The install steps an agent can follow on its own |
-| [**Roadmap**](docs/roadmap.md) | The nine newest domains: what each answers and where it stands |
+| [**Roadmap**](docs/roadmap.md) | The domains being built and how far along each is |
 | [**Publishing**](docs/publishing.md) | How Cadet is listed in Claude's directory and as a plugin, and how it is updated and removed |
 
 The catalogue and the tool reference are generated from the live server by
