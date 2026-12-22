@@ -2,7 +2,7 @@
 
 _Pairwise and multiple alignment, dot plots, model selection, trees and tree comparison._
 
-23 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+24 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -29,6 +29,7 @@ _Pairwise and multiple alignment, dot plots, model selection, trees and tree com
 | [`ebi_align`](#ebi_align) | What does the EMBL-EBI reference tool named return for these sequences? |
 | [`export_tree`](#export_tree) | What does this tree look like in Newick, NEXUS, PhyloXML or NeXML? |
 | [`select_substitution_model`](#select_substitution_model) | Which substitution model do these data prefer, by AIC, AICc or BIC with Akaike weights? |
+| [`test_tree_topologies`](#test_tree_topologies) | Of these candidate trees, which does the alignment reject, by the AU test and its companions? |
 | [`transform_tree`](#transform_tree) | What does this tree look like re-rooted, pruned, ladderized, or with weak branches collapsed? |
 | [`tree_statistics`](#tree_statistics) | What shape does this tree have: tips, height, balance, the gamma statistic, lineages through time, and the patristic distances? |
 
@@ -776,8 +777,9 @@ Build a phylogeny from aligned nucleotide or protein sequences — distance meth
 | `method` | `"nj"` · `"bionj"` · `"fastme-bal"` · `"fastme-ols"` · `"upgma"` · `"wpgma"` · `"parsimony"` · `"ml"` · `"bayesian"` |  | `"nj"` |  | tree-building method; distance methods are fast, ML is the slowest and best-justified. Values: nj (Neighbor-Joining), bionj (BIONJ), fastme-bal (FastME (balanced)), fastme-ols (FastME (OLS)), upgma (UPGMA), wpgma (WPGMA), parsimony (Maximum Parsimony), ml (Maximum Likelihood), bayesian (Bayesian (MCMC)). |
 | `model` | `"raw"` · `"N"` · `"TS"` · `"TV"` · `"JC69"` · `"K80"` · `"F81"` · `"K81"` · `"F84"` · `"T92"` · `"TN93"` · `"logdet"` · `"indel"` · `"indelblock"` |  | `"K80"` |  | distance/substitution model (ape's names). K80 is the engine's default; very divergent sequences need raw or JC69. |
 | `sequence_type` | `"auto"` · `"DNA"` · `"AA"` |  | `"auto"` |  | the alphabet: `auto` reads it (a clear share of amino-acid letters that are not IUPAC nucleotides makes it protein), or force `DNA` or `AA`. Protein trees take `protein_model` instead of `model` for distances and ML, and the Bayesian method is nucleotide-only. Values: auto (Auto), DNA (Nucleotide), AA (Protein). |
-| `protein_model` | `"JC69"` · `"WAG"` · `"JTT"` · `"LG"` · `"Dayhoff"` · `"cpREV"` · `"mtmam"` · `"mtArt"` · `"MtZoa"` · `"mtREV24"` · `"VT"` · `"RtREV"` · `"HIVw"` · `"HIVb"` · `"FLU"` · `"Blosum62"` · `"Dayhoff_DCMut"` · `"JTT_DCMut"` |  | `"LG"` |  | empirical amino-acid substitution model for protein distances (phangorn's dist.ml) and protein ML: LG (Le & Gascuel 2008) is the usual default; WAG, JTT and the rest are named by their papers; JC69 is the equal-rates Poisson model. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. |
+| `protein_model` | `"JC69"` · `"WAG"` · `"JTT"` · `"LG"` · `"Dayhoff"` · `"cpREV"` · `"mtmam"` · `"mtArt"` · `"MtZoa"` · `"mtREV24"` · `"VT"` · `"RtREV"` · `"HIVw"` · `"HIVb"` · `"FLU"` · `"Blosum62"` · `"Dayhoff_DCMut"` · `"JTT_DCMut"` · `"Q.pfam"` · `"Q.LG"` · `"Q.bird"` · `"Q.mammal"` · `"Q.insect"` · `"Q.plant"` · `"Q.yeast"` |  | `"LG"` |  | empirical amino-acid substitution model for protein distances (phangorn's dist.ml) and protein ML: LG (Le & Gascuel 2008) is the usual default; WAG, JTT and the rest are named by their papers; JC69 is the equal-rates Poisson model. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. |
 | `protein_frequencies` | `"model"` · `"empirical"` |  | `"model"` |  | equilibrium amino-acid frequencies: the model's own, or the alignment's (`empirical`, the +F of LG+F). Used only when the sequences are protein. Values: model (Model's own), empirical (From the alignment (+F)). Only applies when sequence_type is AA or auto. Advanced. |
+| `protein_mixture` | `"none"` · `"C10"` · `"C20"` · `"C30"` · `"C40"` · `"C50"` · `"C60"` |  | `"none"` |  | a CAT-Ck profile mixture for protein ML (Le, Gascuel & Lartillot 2008): the protein model's exchangeabilities under C10 … C60 site classes, each with its own residue profile, as IQ-TREE's LG+C20. Not with +F, which a mixture replaces. Memory grows with the class count, so a large alignment is refused up front naming the largest mixture that fits. Values: none (None (one matrix)), C10 (C10 (10 classes)), C20 (C20 (20 classes)), C30 (C30 (30 classes)), C40 (C40 (40 classes)), C50 (C50 (50 classes)), C60 (C60 (60 classes)). Only applies when sequence_type is AA or auto. Advanced. |
 | `protein_distance_gamma_categories` | number |  | `1` | 1–16 | discrete-Γ categories for protein DISTANCES (phangorn's dist.ml `k`); 1 is no rate correction, 4 is the usual choice. Without it a protein distance assumes every site evolves at the same rate, which shortens the long distances. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. Advanced. |
 | `protein_distance_shape` | number |  | `1` | ≥ 0.02 | α of the discrete-Γ distribution over site rates for protein DISTANCES — lower means more rate variation between sites. Inert while `protein_distance_gamma_categories` is 1, because one category has no spread. Only applies when sequence_type is AA or auto. Advanced. |
 | `pairwise_deletion` | boolean |  | `false` |  | exclude a gapped site only from the pairs it is missing in, rather than from every pair. ape's default is off (complete deletion), which keeps distances mutually comparable but discards a column if ANY sequence has a gap there — turn this on for gappy alignments. |
@@ -1470,7 +1472,7 @@ Choose the substitution model for a maximum-likelihood phylogeny by fitting ever
 | `sequences` | string[] | **yes** |  |  | aligned sequences — wire align_sequences' rows here, or name library documents. |
 | `include_subject` | boolean |  | `false` |  | also include the node's subject. |
 | `sequence_type` | `"auto"` · `"DNA"` · `"AA"` |  | `"auto"` |  | the alphabet: `auto` reads it off the sequences (a clear share of amino-acid letters that are not IUPAC nucleotides makes it protein), or force `DNA` or `AA`. A protein sweep ranks `protein_models` instead of `models`. Values: auto (Auto), DNA (Nucleotide), AA (Protein). |
-| `protein_models` | (`"JC69"` · `"WAG"` · `"JTT"` · `"LG"` · `"Dayhoff"` · `"cpREV"` · `"mtmam"` · `"mtArt"` · `"MtZoa"` · `"mtREV24"` · `"VT"` · `"RtREV"` · `"HIVw"` · `"HIVb"` · `"FLU"` · `"Blosum62"` · `"Dayhoff_DCMut"` · `"JTT_DCMut"`)[] |  | `["JC69", "WAG", "JTT", "LG", "Dayhoff", "cpREV", "mtmam", "mtArt", "MtZoa", "mtREV24", "VT", "RtREV", "HIVw", "HIVb", "FLU", "Blosum62", "Dayhoff_DCMut", "JTT_DCMut"]` |  | candidate amino-acid models, ranked the same way: each is an empirical matrix whose exchangeabilities are fixed, so only the Γ shape, +I and the branch lengths are fitted. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. |
+| `protein_models` | (`"JC69"` · `"WAG"` · `"JTT"` · `"LG"` · `"Dayhoff"` · `"cpREV"` · `"mtmam"` · `"mtArt"` · `"MtZoa"` · `"mtREV24"` · `"VT"` · `"RtREV"` · `"HIVw"` · `"HIVb"` · `"FLU"` · `"Blosum62"` · `"Dayhoff_DCMut"` · `"JTT_DCMut"` · `"Q.pfam"` · `"Q.LG"` · `"Q.bird"` · `"Q.mammal"` · `"Q.insect"` · `"Q.plant"` · `"Q.yeast"`)[] |  | `["JC69", "WAG", "JTT", "LG", "Dayhoff", "cpREV", "mtmam", "mtArt", "MtZoa", "mtREV24", "VT", "RtREV", "HIVw", "HIVb", "FLU", "Blosum62", "Dayhoff_DCMut", "JTT_DCMut", "Q.pfam", "Q.LG", "Q.bird", "Q.mammal", "Q.insect", "Q.plant", "Q.yeast"]` |  | candidate amino-acid models, ranked the same way: each is an empirical matrix whose exchangeabilities are fixed, so only the Γ shape, +I and the branch lengths are fitted. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. |
 | `include_empirical_frequencies` | boolean |  | `false` |  | protein only: also rank each model with the alignment's own residue frequencies (+F), doubling the candidate count. Those 19 frequencies are counted as free parameters, so +F has to earn its place in the ranking. Only applies when sequence_type is AA or auto. Advanced. |
 | `models` | (`"JC69"` · `"F81"` · `"K80"` · `"HKY"` · `"TN93"` · `"GTR"`)[] |  | `["JC69", "F81", "K80", "HKY", "TN93", "GTR"]` |  | candidate substitution models. Every one is fitted; the sweep costs one ML optimisation per candidate. |
 | `gamma_categories` | number[] |  | `[1, 4]` |  | discrete-Γ category counts to try. `[1]` is no rate heterogeneity; `[1, 4]` is the usual sweep and is the panel's default. |
@@ -1499,6 +1501,82 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "select_substitution_model",
   "arguments": {
     "sequences": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### test_tree_topologies
+
+**Test tree topologies**: _Of these candidate trees, which does the alignment reject, by the AU test and its companions?_
+
+Which of these trees does the alignment reject? Fits every candidate tree under ONE substitution model and runs the approximately unbiased (AU) test of Shimodaira (2002) on the per-site log-likelihoods, with the Kishino-Hasegawa, Shimodaira-Hasegawa and weighted KH/SH tests, the bootstrap probability and the posterior probability beside it (CONSEL's full table). Nucleotide or protein. A tree with AU < 0.05 is rejected: the data are significantly worse explained by it than by the best of the set. Use it to ask whether a published or hypothesised topology is compatible with your alignment.
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
+
+**Assumes:**
+- Every tree is fitted under the same substitution model; only its branch lengths are refitted.
+- Sites are independent: the RELL bootstrap resamples alignment columns.
+- The candidate set is fixed in advance; the AU test corrects for selecting the best tree of THAT set.
+
+**Does not:**
+- A p-value is about the trees supplied; a topology not in the set is not tested.
+- RELL reuses each tree's fitted site likelihoods instead of refitting on every replicate.
+- When a tree wins no replicate at any scale, its AU regression has nothing to fit and the p-value is reported as 0.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequences` | string[] | **yes** |  |  | aligned sequences — wire align_sequences' rows here, or name library documents. |
+| `trees` | string[] | **yes** |  |  | two or more candidate trees in Newick, each carrying every taxon of the alignment — wire `newick` outputs here. |
+| `tree_labels` | string[] |  |  |  | a name for each tree in the table, in the same order (default tree 1, tree 2, …). Advanced. |
+| `sequence_type` | `"auto"` · `"DNA"` · `"AA"` |  | `"auto"` |  | the alphabet: `auto` reads it off the sequences, or force `DNA` or `AA`. Values: auto (Auto), DNA (Nucleotide), AA (Protein). |
+| `ml_model` | `"JC69"` · `"F81"` · `"K80"` · `"HKY"` · `"TN93"` · `"GTR"` |  | `"GTR"` |  | the nucleotide substitution model every tree is fitted under. Values: JC69 (JC69), F81 (F81), K80 (K80), HKY (HKY), TN93 (TN93), GTR (GTR). Only applies when sequence_type is DNA or auto. |
+| `protein_model` | `"JC69"` · `"WAG"` · `"JTT"` · `"LG"` · `"Dayhoff"` · `"cpREV"` · `"mtmam"` · `"mtArt"` · `"MtZoa"` · `"mtREV24"` · `"VT"` · `"RtREV"` · `"HIVw"` · `"HIVb"` · `"FLU"` · `"Blosum62"` · `"Dayhoff_DCMut"` · `"JTT_DCMut"` · `"Q.pfam"` · `"Q.LG"` · `"Q.bird"` · `"Q.mammal"` · `"Q.insect"` · `"Q.plant"` · `"Q.yeast"` |  | `"LG"` |  | the amino-acid model every tree is fitted under, when the sequences are protein. Only applies when sequence_type is AA or auto. |
+| `protein_frequencies` | `"model"` · `"empirical"` |  | `"model"` |  | protein only: the model's published residue frequencies, or the alignment's own (+F). Values: model (Model), empirical (Alignment (+F)). Only applies when sequence_type is AA or auto. |
+| `protein_mixture` | `"none"` · `"C10"` · `"C20"` · `"C30"` · `"C40"` · `"C50"` · `"C60"` |  | `"none"` |  | protein only: a CAT-Ck profile mixture (C10 … C60) on the protein model's exchangeabilities, as IQ-TREE's LG+C20; not with +F. Values: none (None), C10 (C10 (10 classes)), C20 (C20 (20 classes)), C30 (C30 (30 classes)), C40 (C40 (40 classes)), C50 (C50 (50 classes)), C60 (C60 (60 classes)). Only applies when sequence_type is AA or auto. |
+| `gamma_categories` | number |  | `1` | 1–16 | discrete-Γ rate categories; 1 is no rate heterogeneity. |
+| `shape` | number |  | `1` | 0.01–100 | the Γ shape, held fixed across trees. |
+| `invariant` | number |  | `0` | 0–0.99 | proportion of invariant sites, held fixed across trees. |
+| `prune_to_alignment` | boolean |  | `true` |  | a tree carrying every aligned sequence plus taxa the alignment lacks (a published tree over a wider sample) is pruned to the alignment's taxa and tested, with a warning. Off refuses it. A tree missing a sequence is always refused. |
+| `optimise_branch_lengths` | boolean |  | `true` |  | refit each tree's branch lengths under the model before testing. Off tests the trees with the branch lengths they carry, which understates every tree not already at its optimum. |
+| `replicates` | number |  | `10000` | 100–100000 | RELL bootstrap replicates at EACH of the ten scales (CONSEL's default 10,000); the p-values' standard errors shrink with its square root. |
+| `seed` | number |  | `1` | ≥ 0 | seed of the MT19937 generator behind the resampling; the same seed reproduces the same p-values. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `table` | any |  | every tree in rank order with its log-likelihood, its deficit to the best tree, and the AU, NP, BP, PP, KH, SH, wKH and wSH p-values with their standard errors and the AU fit's diagnostics |
+| `best` | string |  | the label of the tree with the highest log-likelihood |
+| `rejected` | any |  | the labels of the trees with AU < 0.05 |
+| `model` | string |  | the model every tree was fitted under, in the conventional shorthand |
+| `sites` | number |  | alignment columns resampled |
+| `warnings` | any |  | what the run could not do as asked, with the trees it concerns |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "test_tree_topologies",
+  "arguments": {
+    "sequences": [],
+    "trees": [],
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
