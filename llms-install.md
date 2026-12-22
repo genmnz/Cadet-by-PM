@@ -23,5 +23,6 @@ Cadet is a **remote** MCP server. There is nothing to download, build or run, an
 
 Tools take the molecule to act on as `_subject`: exactly one of `sequence`, `accession` (+ `source`),
 `sample` (an id from `list_samples`) or `file` (`{name, text}` or `{name, base64}`). The server is
-stateless, so pass it with every call. The calling contract, results and errors:
+stateless, so pass it with every call. Three worked examples that run against the live server, written for a bench scientist:
+[docs/quickstart.md](docs/quickstart.md). The calling contract, results and errors:
 [docs/protocol.md](docs/protocol.md). Every tool's arguments and outputs: [docs/tools/](docs/tools/README.md).
