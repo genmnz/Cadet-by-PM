@@ -17,7 +17,7 @@
 ![Privacy](https://img.shields.io/badge/arguments%20%26%20results-never%20logged-5f3dc4)
 [![Docs](https://img.shields.io/badge/docs-cadet.by--pm.workers.dev-1971c2)](https://cadet.by-pm.workers.dev/docs/api/mcp)
 
-[Quickstart](docs/quickstart.md) · [Connect](#-connect-in-thirty-seconds) · [Discovery first](#-discovery-first) · [Proofreading built in](#-built-in-intelligence-that-proofreads-the-ai) · [Free & private](#-free-and-private) · [What to ask](#-what-you-can-ask) · [Every domain](#-every-domain-every-tool) · [FAQ](#-faq)
+[Quickstart](docs/quickstart.md) · [What do you want to do?](docs/task-index.md) · [Connect](#-connect-in-thirty-seconds) · [Discovery first](#-discovery-first) · [Proofreading built in](#-built-in-intelligence-that-proofreads-the-ai) · [Free & private](#-free-and-private) · [What to ask](#-what-you-can-ask) · [Every domain](#-every-domain-every-tool) · [FAQ](#-faq)
 
 </div>
 

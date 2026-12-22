@@ -1,0 +1,233 @@
+# What do you want to do? A task-to-tool index
+
+Every row is something a scientist says at the bench, the tool that answers it, and what that tool
+needs from you. The tool names are the ones the live server serves, checked against its own
+`tools/list` on 2026-12-22; nothing here was written from memory.
+
+Tools take the molecule as `_subject` (one of `sequence`, `accession` + `source`, `sample` or
+`file`), except where the row says otherwise. The calling contract is in
+[protocol.md](protocol.md); every argument and output is in [tools/](tools/README.md); three worked
+examples are in [quickstart.md](quickstart.md).
+
+## Look something up
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Get a plasmid or gene by its accession | `fetch_record` | `accession` plus the archive in `source` |
+| Find an accession when I only know the name | `search_records` | `query` as free text |
+| Look up a gene record, its coordinates or its expression | `lookup_gene` | `query` and a `source` such as `ncbi-gene` or `ensembl` |
+| Look up a protein, its domains or its structure | `lookup_protein` | `query` and a `source` such as `uniprot` |
+| Look up a variant's frequency or clinical call | `lookup_variant` | `query` and a `source` such as `clinvar` or `gnomad` |
+| Find papers on a question | `search_literature` | `query` and a `source` such as `pubmed` |
+| Read a paper's full text | `fetch_article` | `id`, a PMCID or PMID; Europe PMC's open-access subset only |
+| See which databases are reachable | `list_databases` | nothing |
+
+## Read a sequence
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Reverse-complement it | `reverse_complement` | the record in `_subject` |
+| Translate it to protein | `translate_sequence` | the record; `feature` or a selection scopes it |
+| Get its GC content, whole or in a window | `gc_content` | the record |
+| See what it is made of, base by base | `record_composition` | the record |
+| Find its open reading frames | `find_orfs` | the record; both strands, origin-spanning when circular |
+| Find genes on a raw contig | `find_genes` | the record; prokaryotic, Prodigal plus tRNA models |
+| Name the known features on it | `auto_annotate` | the record; exact match, local alignment or both |
+| Find its repeats, inverted repeats and tandem arrays | `find_repeats` | the record |
+| Compare it with itself or another as a dot plot | `dot_plot` | the record |
+| Work out which genetic code it uses | `infer_genetic_code` | the record |
+
+## Cut and clone
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Find where my enzymes cut | `find_restriction_sites` | the record and `enzymes` |
+| Count cuts per enzyme, to find the single cutters | `enzyme_cut_counts` | the record and `enzymes` |
+| Get the real fragments, with their overhangs | `digest_fragments` | the record and `enzymes` |
+| Check the host's methylation will not block the cut | `check_methylation_block` | the record and `enzymes` |
+| Check for star-activity sites under the wrong buffer | `find_star_sites` | the record and `enzymes` |
+| Pick the buffer and temperature for the digest | `digest_reaction_conditions` | `enzymes` |
+| Run the fragments out on a gel | `run_gel_plate` | `lanes`, each one a list of `[bp, form]` bands |
+| Ligate fragments by their overhangs | `ligate_fragments` | the fragments in `_files` |
+| Assemble by Gibson, NEBuilder or In-Fusion | `gibson_assemble` | fragments that already share terminal homology |
+| Design the primers that create that homology | `design_gibson_primers` | the `fragments`, in assembly order |
+| Assemble with a Type-IIS enzyme (Golden Gate, MoClo) | `golden_gate_assemble` | the parts in `_files` |
+| Check my parts for internal Type-IIS sites first | `check_golden_gate_parts` | the parts and the enzyme |
+| Remove an internal site without changing the protein | `domesticate_part` | `cds_start`, `cds_end`, and a codon table as `table_tsv` (a host name is refused here) |
+| Design a high-fidelity overhang set | `design_overhang_set` | `size`, and a `dataset` such as `BsaI-HFv2` |
+| Score the overhang set I already have | `score_overhang_fidelity` | `overhangs` |
+| Recombine by Gateway, Cre/loxP or an integrase | `recombine` | the molecules and the method |
+| Cut and ligate in one pot | `restriction_ligate` | the inputs and the enzymes |
+| Compare every assembly chemistry against my parts | `rank_strategies` | the parts |
+
+## Primers and PCR
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Design a primer pair to amplify this | `design_primers` | the record; `target_tm` optional |
+| Search the record for the best pairs in a window | `design_primer_pairs` | the record and the size, Tm and GC windows |
+| Get an oligo's melting temperature, with the working | `melting_temperature` | `oligo`; set `conditions` to your buffer |
+| Check where a primer anneals on my plasmid | `primer_check` | the record and `primer` |
+| Check my primers do not bind elsewhere | `check_primer_specificity` | the primer pair; searches a database at EMBL-EBI |
+| Check for SNPs under my primers | `find_primer_snps` | the primers and the region |
+| Simulate the PCR | `pcr_amplify` | the template record, `forward` and `reverse` |
+| Join fragments by overlap-extension PCR | `fusion_pcr` | fragments sharing terminal homology |
+| Plan the cycling programme for a named enzyme | `plan_thermocycler_program` | `amplicon_bp`, `gc_percent`, `anneal_c` |
+| Scale one reaction into a master mix | `plan_master_mix` | `reactions` and `reaction_volume` |
+| Fold my oligos and check them against each other | `screen_oligo_structure` | `oligos` |
+| Screen a whole primer pool for dimers and off-products | `multiplex_pcr` | the pool and the templates |
+| Design primers for a point mutation | `design_mutagenesis_primers` | `cds` and `mutation`, such as `K3A` |
+| Design primers that delete, insert or replace residues | `design_indel_primers` | the CDS and the edit |
+| Design a walk of sequencing primers over a region | `design_sequencing_primers` | the record and the region |
+| Design degenerate primers from an alignment | `design_degenerate_primers` | an alignment, not a single sequence |
+| Design LAMP primer sets | `design_lamp_primers` | the record |
+
+## Design a construct
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Optimise a sequence under real constraints | `optimize_sequence` | the record and the constraints or objectives |
+| Give me expression variants of one protein | `design_expression_variants` | `cds`, `postures` (`max_cai`, `match_usage`, `harmonize` …) and a table as `host_table_tsv` |
+| Back-translate a protein for a host | `back_translate` | `protein` and a `host` |
+| Score the codon usage of a CDS | `codon_usage_analysis` | the record, in frame |
+| Fetch a real codon-usage table for an organism | `codon_table_fetch` | the organism |
+| Remove forbidden sites by silent edits | `scrub_restriction_sites` | `dna` and `protein` |
+| Design a ribosome-binding site to a target strength | `design_rbs` | the CDS and `target_strength` |
+| Score the RBS already in front of my start codon | `score_rbs` | the record and `start_pos` |
+| Stack several CDSs into an operon | `assemble_operon` | the CDSs, each scored against its real upstream context |
+| Check a cryptic promoter has not appeared | `scan_sigma70_promoters` | the record |
+| Check I have not spelled a splice site | `scan_splice_sites` | the record |
+| Check a vendor can actually synthesise it | `check_manufacturability` | the record and the vendor |
+| Design a genetic circuit from a logic function | `design_genetic_circuit` | the function, as a gate, truth table or Verilog |
+
+## CRISPR
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Design and score guides | `crispr_design_guides` | the record; `nuclease` defaults to SpCas9 |
+| Count every guide's off-targets in one pass | `survey_off_targets` | the spacers and the sequence |
+| Look at one guide's off-target sites | `search_off_targets` | the spacer and the sequence |
+| Screen spacers before accepting them | `screen_guides` | the spacers |
+| Fold the guide against its scaffold | `fold_guide` | the spacer and the scaffold |
+| Build the whole knockout package | `design_knockout_package` | the target record |
+| Turn targets into an orderable oligo pool | `crispr_design_library` | the annotated record and the vector overhangs |
+| Quantify an edit from Sanger traces | `crispr_quantify_edits` | the edited and control traces |
+| Quantify base editing from one trace | `quantify_base_editing` | the trace |
+| Call hits from a pooled screen | `crispr_analyze_screen` | the per-guide read counts |
+
+## Sanger and reads
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Call the bases from a trace | `call_bases_from_trace` | the trace in `_subject` |
+| Call mixed bases, for a second allele | `call_mixed_bases_from_trace` | the trace |
+| Trim the low-quality ends | `trim_trace` | a trace in an open project: not reachable over the stateless endpoint |
+| Merge reads into a consensus | `consensus_from_traces` | one or two traces |
+| Assemble a contig from several reads | `assemble_sanger_contig` | the reads and their directions |
+| Check a sequencing result against my design | `verify_construct` | `design` and `result` |
+| Draw the trace as a figure | `draw_trace` | the trace and the window |
+| Check reads for an indel | `detect_trace_indel` | the trace |
+| Map reads to a reference | `map_reads` | the reads and the reference |
+| Trim adapters off FASTQ reads | `trim_reads` | the FASTQ |
+| Run FastQC on my reads | `fastq_qc` | the FASTQ |
+
+## qPCR and dPCR
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Fold change between treated and control | `relative_expression` | `ct_table`, `groups`, `reference_group` |
+| Read Cq off the amplification curves | `call_cq` | `curves`, one row per reaction |
+| Which reference gene is actually stable | `rank_reference_genes` | `cq_table` of the candidates |
+| Absolute concentration from a dPCR run | `quantify_dpcr` | `wells` as a table of text, one row per well |
+| Classify ddPCR droplets myself | `classify_droplets` | the droplet amplitudes |
+| Melt curves to a melting temperature | `analyze_melt_curves` | the curves |
+| Design a qPCR assay with a probe | `design_qpcr_assay` | the record |
+| Can these assays share a tube | `check_qpcr_multiplex` | the assays |
+| Read my instrument's RDML or EDS export | `read_rdml_run` | the file |
+| Propagate the uncertainty properly | `propagate_uncertainty` | `expression`, and `variables` as text, each with its mean and SD |
+| Fill in the MIQE checklist | `miqe_checklist` | your answers |
+
+## Protein
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Molecular weight, pI and stability | `protein_properties` | `protein` |
+| Digest it in silico | `protein_digest` | `protein` and the protease |
+| Mass and m/z of a peptide | `peptide_mass` | `sequence` |
+| Transmembrane topology | `protein_topology` | `protein` |
+| Domains and families | `scan_protein_domains` | `protein`, and your own `email`, which EBI requires as an abuse contact |
+| Signal peptide cleavage site | `protein_signal_peptide` | `protein` |
+| Disorder along the sequence | `protein_disorder_metapredict` | `protein` |
+| Number an antibody and name its CDRs | `number_antibody` | the variable-domain sequence |
+| Humanise an antibody | `humanize_antibody` | the variable domain |
+| Score a substitution with a protein language model | `score_variant_effect` | the protein and the substitutions |
+
+## Trees and populations
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Align several sequences | `align_sequences` | `sequences`, two or more |
+| Build a tree from the alignment | `build_tree` | the aligned records |
+| Pick the substitution model first | `select_substitution_model` | the alignment |
+| Compare two trees, or make a consensus | `compare_trees` | the trees |
+| Draw the tree | `draw_tree` | the tree |
+| Re-root, prune or ladderize it | `transform_tree` | the tree |
+| Estimate dN/dS | `estimate_dn_ds` | `sequences`, already aligned in frame, or `alignment_fasta` |
+| Test for positive selection at sites | `codon_site_models` | the codon alignment and the tree |
+| Diversity and Tajima's D along a chromosome | `population_diversity` | the call set |
+| Differentiation between populations | `population_fst` | the call set and the populations |
+
+## Barcodes and pools
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Design a barcode set with a distance guarantee | `design_barcodes` | `length` and `min_distance` |
+| Check the set I already have | `audit_barcodes` | `barcodes` |
+| Will this pool actually sequence | `check_index_pool` | `pool`, and the `instrument` or `kit` |
+| Will the sequencer see these indexes | `check_color_balance` | the indexes and the chemistry |
+| Assign reads to their index | `demultiplex_reads` | the reads and the index set |
+| Write the set out as an order sheet | `export_barcodes` | the set and the format |
+
+## At the bench
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Solve C1V1 = C2V2 | `solve_dilution` | leave the unknown of the four empty |
+| Plan a serial dilution | `plan_serial_dilution` | `stock_concentration` and `tube_volume` |
+| Nanograms to femtomoles, or back | `convert_mass_moles` | the record and either `mass` or `amount` |
+| Make a buffer at the pH it will be used at | `plan_buffer` | the buffer, pH and temperature |
+
+## Show it and hand it on
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Export the map as an SVG | `export_map_svg` | the record |
+| Draw the gel as a photograph | `draw_gel` | `lanes` |
+| Draw a block of the alignment | `draw_alignment` | the alignment and the block |
+| Convert a tree between formats | `export_tree` | the tree and the target format |
+| Fill in Addgene's deposit sheet | `build_addgene_deposit` | `genbank`, and your `answers` for its drop-downs |
+| Build an ENA or GenBank submission | `build_genbank_submission` | the record and its source modifiers |
+| Chain several tools into one call | `run_workflow` | the graph of nodes and wires |
+| See the starter workflows | `list_workflow_templates` | nothing |
+
+## How much of this was checked by running it
+
+136 rows. **23 of them were called against the live server** — every sixth row, counted down the
+table in the order above, chosen that way before any of them was run so the sample could not be
+picked for being easy.
+
+**Twelve ran and returned a real answer.** The other eleven are more useful, because each one
+corrected a row:
+
+| what happened | rows | what was changed |
+|---|---|---|
+| the row named the wrong argument | 6 | `align_sequences` and `estimate_dn_ds` take `sequences`, not files; `quantify_dpcr` and `propagate_uncertainty` take their tables as text; `check_index_pool` takes `pool`; `build_addgene_deposit` takes `genbank` and `answers`; `run_gel_plate` takes lists of bands, not objects |
+| the tool needs an open project | 3 | `trim_trace`, `domesticate_part` and `design_expression_variants` say so now: the last two need their codon table passed as text over this endpoint |
+| the tool needs something only you can give | 1 | `scan_protein_domains` needs a contact email, which EBI requires as an abuse contact; the row says so rather than leaving you to discover it |
+| my test input was wrong, not the row | 1 | `fetch_article` refused a PMCID outside Europe PMC's open-access subset, which the row now mentions |
+
+**What that does and does not tell you.** Every tool name in the table resolves against the live
+catalogue, so none of them is invented. The 23 checked rows have had their arguments verified by
+running them. The other 113 rows have had their tool names checked and their notes written from each
+tool's own input schema, which is the same source the server validates against — but they have not
+been run, and the eleven corrections above are a fair estimate of how often a note needs one.
