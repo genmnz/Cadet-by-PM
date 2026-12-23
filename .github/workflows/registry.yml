@@ -15,6 +15,17 @@ env:
   ENDPOINT: https://cadett.vercel.app/mcp
 
 jobs:
+  # Does a workflow still give the right answer when one tool's output is fed into the next? Every
+  # tool is validated on its own; what breaks is the handoff, and four known mismatches are recorded
+  # in the script. It exits 0 while reality matches that record, so a red run here is real news:
+  # either a handoff that worked has broken, or one of the four has been fixed.
+  handoffs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install --quiet biopython
+      - run: python3 scripts/handoffs.py --verbose
+
   sync:
     runs-on: ubuntu-latest
     permissions:

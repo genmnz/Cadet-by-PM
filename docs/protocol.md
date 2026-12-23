@@ -363,6 +363,17 @@ The second fragment runs the other way round the circle, which is what `end < st
 | `quantify_dpcr` | `lambda` is copies per partition, `copiesPerUl` copies per µl of the analysed volume | — |
 | `protein_properties` | `mw` in Da, `pI` dimensionless | — |
 
+### The handoffs are tested
+
+`scripts/handoffs.py` runs thirteen of these workflows against the live server on every scheduled
+run and asserts what a scientist would check: that a digest's fragments add up to the plasmid, that
+a coding feature cut out at its own coordinates translates to the protein it is named for, that
+every guide's spacer really sits where the guide says. Four checks are expected to fail today —
+each recorded in the file with the reason and the fix — and the script exits non-zero if one of
+them starts passing, so a fix is reported as loudly as a regression. The worst of the four is worth
+knowing before you chain anything: a fragment length computed as `end - start` is negative for the
+fragment that crosses the origin, and `draw_gel` accepts it and silently draws one band fewer.
+
 ### Checking one of these yourself
 
 Pick a tool, give it an input whose answer you can count, and compare. The sequence above is the
