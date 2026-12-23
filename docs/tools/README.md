@@ -1,6 +1,6 @@
 # Tool reference
 
-Every tool on `https://cadett.vercel.app/mcp`: **406** in all. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
+`tools/list` serves **407** tools; this reference documents **406** of them, all but `describe_tools`, which the [protocol guide](../protocol.md) covers instead. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
 
 ## Sections
 

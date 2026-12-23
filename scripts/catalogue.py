@@ -34,6 +34,7 @@ PLUGIN_README = ROOT / "plugin" / "README.md"
 DOCS = ROOT / "docs"
 TOOLS_DIR = DOCS / "tools"
 PROTOCOL = DOCS / "protocol.md"
+PUBLISHING = DOCS / "publishing.md"
 
 # Shown in this order. A tool lands in the first section whose rule matches; anything unmatched
 # falls into its server-declared capability, so a new tool is never dropped from the list.
@@ -469,9 +470,12 @@ def render_section_page(key, heading, blurb, items, full):
     return "\n".join(head) + "\n" + "\n".join(render_tool(t, full) for t in items)
 
 
-def render_index(groups, total):
+def render_index(groups, total, listed_total):
+    skipped = ", ".join(f"`{n}`" for n in sorted(SKIP_NAMES))
     out = ["# Tool reference", "",
-           f"Every tool on `{ENDPOINT}`: **{total}** in all. Generated from the live server by `scripts/catalogue.py`; "
+           f"`tools/list` serves **{listed_total}** tools; this reference documents **{total}** of them, "
+           f"all but {skipped}, which the [protocol guide](../protocol.md) covers instead. "
+           "Generated from the live server by `scripts/catalogue.py`; "
            "do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.", "",
            "## Sections", "", "| Section | Tools | Covers |", "|---|---|---|"]
     for key, heading, blurb in all_sections():
@@ -619,7 +623,11 @@ def main():
     init = server.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                                      "clientInfo": {"name": "catalogue", "version": "1"}})
     resources = server.rpc("resources/list")
-    tools = [t for t in server.rpc("tools/list")["tools"] if t["name"] not in SKIP_NAMES]
+    # `listed` is what the door serves; `tools` is what this reference documents. They differ by
+    # SKIP_NAMES, and the difference is stated wherever a number is printed, so no reader has to
+    # reconcile two totals that count different things.
+    listed = server.rpc("tools/list")["tools"]
+    tools = [t for t in listed if t["name"] not in SKIP_NAMES]
     full = server.full_descriptions([t["name"] for t in tools])
 
     groups = defaultdict(list)
@@ -643,20 +651,25 @@ def main():
     for stale in TOOLS_DIR.glob("*.md"):
         if stale.name not in keep | {"README.md"}:
             stale.unlink()
-    (TOOLS_DIR / "README.md").write_text(render_index(groups, len(tools)), encoding="utf-8", newline="\n")
+    (TOOLS_DIR / "README.md").write_text(render_index(groups, len(tools), len(listed)), encoding="utf-8", newline="\n")
 
     card = server.card()
     readme_groups = domain_groups(server, card, tools)
     domains = sum(1 for g in readme_groups if g[4])
     rewrite(README, [("COUNT", str(shown)), ("VALIDATED", str(validated)), ("DOMAINS", str(domains)),
+                     ("TOTAL", str(len(listed))),
                      ("TOOLS", "\n" + render_readme_catalogue(readme_groups) + "\n")])
     rewrite(PLUGIN_README, [("COUNT", str(shown)), ("VALIDATED", str(validated)), ("DOMAINS", str(domains)),
                             ("PLUGIN", render_plugin_domains(readme_groups))])
     rewrite(PROTOCOL, [("SERVER", render_server(init, resources)),
+                       ("SCIENTIFIC", str(shown)), ("VALIDATED", str(validated)),
+                       ("WORKSPACE", str(len(groups.get("workspace") or []))),
+                       ("DOMAINCOUNT", str(domains)),
                        ("INSTRUCTIONS", "\n" + "\n".join(f"> {l}" if l else ">" for l in init.get("instructions", "").splitlines()) + "\n"),
                        ("SOURCES", render_sources(tools)),
                        ("DOMAINS", render_domains(server, card, {t["name"]: t for t in tools})),
-                       ("TOTAL", str(len(tools)))])
+                       ("TOTAL", str(len(listed)))])
+    rewrite(PUBLISHING, [("TOTAL", str(len(listed)))])
     print(f"{shown} tools in the README; {len(tools)} in docs/tools/")
 
 

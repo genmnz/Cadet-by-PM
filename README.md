@@ -242,6 +242,12 @@ has one line on the work it does in a normal day; each tool, the question it ans
 reference entry (every argument with its type, default, range and allowed values, every output field
 with its unit, and what the tool assumes and deliberately does not do).
 
+`tools/list` on the full endpoint returns <!-- TOTAL:START -->407<!-- TOTAL:END --> tools. The
+<!-- COUNT:START -->394<!-- COUNT:END --> in the line under the title is that number without the
+workspace tools — the record, library and workflow plumbing — because those answer no scientific
+question. Which figure answers which question:
+[the protocol guide](docs/protocol.md#how-many-tools-and-which-number-answers-which-question).
+
 <!-- TOOLS:START -->
 ### Every domain at a glance
 

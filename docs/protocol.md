@@ -211,9 +211,27 @@ The `data:` line of the reply carries the result:
 }
 ```
 
-`tools/list` returns <!-- TOTAL:START -->406<!-- TOTAL:END --> tools, each with an `inputSchema`, an
-`outputSchema`, `annotations` and `_meta`. `resources/list` returns the result view. The server
+`tools/list` returns <!-- TOTAL:START -->407<!-- TOTAL:END --> tools, each with an `inputSchema`,
+`annotations` and `_meta`, and all but five with an `outputSchema`: the three workflow tools,
+`read_answer_window` and `describe_tools`, whose output shape depends on what they are asked to run
+or read. `resources/list` returns the result view. The server
 has no prompts or resource templates.
+
+### How many tools, and which number answers which question
+
+Every figure here is read off the live server when this page is generated, so a number written
+anywhere else is either one of these or out of date.
+
+| Figure | Now | What it counts | Use it when |
+|---|---|---|---|
+| **Listed** | <!-- TOTAL:START -->407<!-- TOTAL:END --> | everything `tools/list` returns on the full endpoint | you are saying what a client will hold after connecting. A reader can check it with one call, which no other figure here allows |
+| **Scientific** | <!-- SCIENTIFIC:START -->394<!-- SCIENTIFIC:END --> | the listed tools minus the <!-- WORKSPACE:START -->12<!-- WORKSPACE:END --> workspace tools — the record, library, workflow and introspection plumbing that answers no scientific question | you are describing what the engine can work out, or pairing the number with a claim about science |
+| **Validated** | <!-- VALIDATED:START -->343<!-- VALIDATED:END --> | the scientific tools that declare, in their contract, the reference implementation they are graded against | you are saying "validated". The remainder are database lookups, figures and export tools, which no oracle grades |
+| **Domains** | <!-- DOMAINCOUNT:START -->61<!-- DOMAINCOUNT:END --> | the domain endpoints the server's own card names | you are counting fields rather than tools |
+
+The three tool figures move every time the engine ships, and they do not move together. Any number
+in outside material should be re-read from the server on the day it goes out, and a number kept in a
+dated measurement row should carry its date, because a stale figure reads as a different definition.
 
 ## Naming the molecule: `_subject`
 

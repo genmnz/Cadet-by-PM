@@ -22,7 +22,7 @@ the same URL, so users don't see two copies of the tools.
 
 **Already true (tool counts checked 2026-12-22, the rest 2026-12-19):**
 
-- [x] All 407 tools the endpoint lists carry a `title` and a `readOnlyHint`. The directory requires this. 40 of the 41
+- [x] All <!-- TOTAL:START -->407<!-- TOTAL:END --> tools the endpoint lists carry a `title` and a `readOnlyHint`. The directory requires this. 40 of the 41
   tools that are not read-only also declare `destructiveHint: false`.
 - [x] No catch-all tool takes an HTTP method. Reads and writes are separate tools.
 - [x] Privacy policy is live: https://cadet.by-pm.workers.dev/privacy
@@ -265,7 +265,7 @@ reference* → Run workflow. When a domain from [`roadmap.md`](roadmap.md) ships
 
 The router is already live. `https://cadett.vercel.app/mcp/discover` lists 6 tools (`find_tools`
 searches the catalogue, `call_tool` runs a match), and `https://cadett.vercel.app/mcp/<section>` lists
-one section, for example `/mcp/cloning`. The full endpoint lists all 407 tools, which costs every chat
+one section, for example `/mcp/cloning`. The full endpoint lists every tool, which costs every chat
 a lot of context.
 
 - **Tell people about it** (no resubmission): add the URL to the README and the docs page, and to the
