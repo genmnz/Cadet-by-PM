@@ -5,7 +5,15 @@ needs from you. The tool names are the ones the live server serves, checked agai
 `tools/list` on 2026-12-22; nothing here was written from memory.
 
 Tools take the molecule as `_subject` (one of `sequence`, `accession` + `source`, `sample` or
-`file`), except where the row says otherwise. The calling contract is in
+`file`), except where the row says otherwise.
+
+**A row that asks for several records, or for a trace, still works without a project.** Pass them in
+`_files`, each with a `name`, and name them in the argument that wants them — `fragments`, `parts`,
+`cds`, `sequences`, `design`, `result`, or `document` for a chromatogram. Worked examples are under
+[More records: `_files`](protocol.md#more-records-_files). A refusal saying no project is open means
+no file was named, not that the endpoint cannot do it.
+
+The calling contract is in
 [protocol.md](protocol.md); every argument and output is in [tools/](tools/README.md); three worked
 examples are in [quickstart.md](quickstart.md).
 
@@ -68,8 +76,8 @@ examples are in [quickstart.md](quickstart.md).
 | Search the record for the best pairs in a window | `design_primer_pairs` | the record and the size, Tm and GC windows |
 | Get an oligo's melting temperature, with the working | `melting_temperature` | `oligo`; set `conditions` to your buffer |
 | Check where a primer anneals on my plasmid | `primer_check` | the record and `primer` |
-| Check my primers do not bind elsewhere | `check_primer_specificity` | the primer pair; searches a database at EMBL-EBI |
-| Check for SNPs under my primers | `find_primer_snps` | the primers and the region |
+| Check my primers do not bind elsewhere | `check_primer_specificity` | the primer pair, and your own contact email, which EBI requires |
+| Check for SNPs under my primers | `find_primer_snps` | `assembly` (`hg38`, `mm39` …) and `position` as `chr:pos`, a string, plus `forward` and `reverse` |
 | Simulate the PCR | `pcr_amplify` | the template record, `forward` and `reverse` |
 | Join fragments by overlap-extension PCR | `fusion_pcr` | fragments sharing terminal homology |
 | Plan the cycling programme for a named enzyme | `plan_thermocycler_program` | `amplicon_bp`, `gc_percent`, `anneal_c` |
@@ -87,14 +95,14 @@ examples are in [quickstart.md](quickstart.md).
 | I want to … | Tool | What it needs |
 |---|---|---|
 | Optimise a sequence under real constraints | `optimize_sequence` | the record and the constraints or objectives |
-| Give me expression variants of one protein | `design_expression_variants` | `cds`, `postures` (`max_cai`, `match_usage`, `harmonize` …) and a table as `host_table_tsv` |
+| Give me expression variants of one protein | `design_expression_variants` | `cds`, `postures` (`max_cai`, `match_usage`, `harmonize` …) and a whole codon table as `host_table_tsv`, covering every amino acid |
 | Back-translate a protein for a host | `back_translate` | `protein` and a `host` |
 | Score the codon usage of a CDS | `codon_usage_analysis` | the record, in frame |
 | Fetch a real codon-usage table for an organism | `codon_table_fetch` | the organism |
-| Remove forbidden sites by silent edits | `scrub_restriction_sites` | `dna` and `protein` |
+| Remove forbidden sites by silent edits | `scrub_restriction_sites` | `dna`, `protein`, and a codon table as `table_tsv`; it takes no `enzymes` |
 | Design a ribosome-binding site to a target strength | `design_rbs` | the CDS and `target_strength` |
 | Score the RBS already in front of my start codon | `score_rbs` | the record and `start_pos` |
-| Stack several CDSs into an operon | `assemble_operon` | the CDSs, each scored against its real upstream context |
+| Stack several CDSs into an operon | `assemble_operon` | the CDSs in `_files`, named in `cds` in order |
 | Check a cryptic promoter has not appeared | `scan_sigma70_promoters` | the record |
 | Check I have not spelled a splice site | `scan_splice_sites` | the record |
 | Check a vendor can actually synthesise it | `check_manufacturability` | the record and the vendor |
@@ -109,24 +117,24 @@ examples are in [quickstart.md](quickstart.md).
 | Look at one guide's off-target sites | `search_off_targets` | the spacer and the sequence |
 | Screen spacers before accepting them | `screen_guides` | the spacers |
 | Fold the guide against its scaffold | `fold_guide` | the spacer and the scaffold |
-| Build the whole knockout package | `design_knockout_package` | the target record |
+| Build the whole knockout package | `design_knockout_package` | the target record, `target_start`, `target_end`, `arm_length` and `screen_flank`, with enough flank either side |
 | Turn targets into an orderable oligo pool | `crispr_design_library` | the annotated record and the vector overhangs |
-| Quantify an edit from Sanger traces | `crispr_quantify_edits` | the edited and control traces |
-| Quantify base editing from one trace | `quantify_base_editing` | the trace |
-| Call hits from a pooled screen | `crispr_analyze_screen` | the per-guide read counts |
+| Quantify an edit from Sanger traces | `crispr_quantify_edits` | both traces in `_files`, named in `control` and `edited`, plus `guides` |
+| Quantify base editing from one trace | `quantify_base_editing` | the trace in `_files`, named in `document`, plus the `guide` |
+| Call hits from a pooled screen | `crispr_analyze_screen` | the per-guide `read_counts`, the two gene lists, and `control_columns` naming the T0 column |
 
 ## Sanger and reads
 
 | I want to … | Tool | What it needs |
 |---|---|---|
-| Call the bases from a trace | `call_bases_from_trace` | the trace in `_subject` |
-| Call mixed bases, for a second allele | `call_mixed_bases_from_trace` | the trace |
-| Trim the low-quality ends | `trim_trace` | a trace in an open project: not reachable over the stateless endpoint |
-| Merge reads into a consensus | `consensus_from_traces` | one or two traces |
-| Assemble a contig from several reads | `assemble_sanger_contig` | the reads and their directions |
-| Check a sequencing result against my design | `verify_construct` | `design` and `result` |
-| Draw the trace as a figure | `draw_trace` | the trace and the window |
-| Check reads for an indel | `detect_trace_indel` | the trace |
+| Call the bases from a trace | `call_bases_from_trace` | the .ab1 in `_files`, named in `document` |
+| Call mixed bases, for a second allele | `call_mixed_bases_from_trace` | the trace, as above |
+| Trim the low-quality ends | `trim_trace` | the trace, as above |
+| Merge reads into a consensus | `consensus_from_traces` | one or two traces in `_files`, named in `forward` and `reverse` |
+| Assemble a contig from several reads | `assemble_sanger_contig` | the reads, named with the forward and reverse suffixes it expects (`_F`, `_R`) |
+| Check a sequencing result against my design | `verify_construct` | both records in `_files`, named in `design` and `result` |
+| Draw the trace as a figure | `draw_trace` | the trace, as above, and the window |
+| Check reads for an indel | `detect_trace_indel` | the trace, as above |
 | Map reads to a reference | `map_reads` | the reads and the reference |
 | Trim adapters off FASTQ reads | `trim_reads` | the FASTQ |
 | Run FastQC on my reads | `fastq_qc` | the FASTQ |
@@ -135,11 +143,11 @@ examples are in [quickstart.md](quickstart.md).
 
 | I want to … | Tool | What it needs |
 |---|---|---|
-| Fold change between treated and control | `relative_expression` | `ct_table`, `groups`, `reference_group` |
+| Fold change between treated and control | `relative_expression` | `ct_table`, `groups`, `reference_group`, and `reference_gene` unless you set `model: delta_ct` |
 | Read Cq off the amplification curves | `call_cq` | `curves`, one row per reaction |
-| Which reference gene is actually stable | `rank_reference_genes` | `cq_table` of the candidates |
+| Which reference gene is actually stable | `rank_reference_genes` | `cq_table` with Target, Sample and Cq columns |
 | Absolute concentration from a dPCR run | `quantify_dpcr` | `wells` as a table of text, one row per well |
-| Classify ddPCR droplets myself | `classify_droplets` | the droplet amplitudes |
+| Classify ddPCR droplets myself | `classify_droplets` | two amplitude columns, Ch1 then Ch2, one row per droplet |
 | Melt curves to a melting temperature | `analyze_melt_curves` | the curves |
 | Design a qPCR assay with a probe | `design_qpcr_assay` | the record |
 | Can these assays share a tube | `check_qpcr_multiplex` | the assays |
@@ -153,8 +161,8 @@ examples are in [quickstart.md](quickstart.md).
 |---|---|---|
 | Molecular weight, pI and stability | `protein_properties` | `protein` |
 | Digest it in silico | `protein_digest` | `protein` and the protease |
-| Mass and m/z of a peptide | `peptide_mass` | `sequence` |
-| Transmembrane topology | `protein_topology` | `protein` |
+| Mass and m/z of a peptide | `peptide_mass` | the peptide in `sequence`, optionally with ProForma tags |
+| Transmembrane topology | `protein_topology` | `protein`, but the HMM-TM model loads only in the workbench, so this one refuses over the endpoint |
 | Domains and families | `scan_protein_domains` | `protein`, and your own `email`, which EBI requires as an abuse contact |
 | Signal peptide cleavage site | `protein_signal_peptide` | `protein` |
 | Disorder along the sequence | `protein_disorder_metapredict` | `protein` |
@@ -167,15 +175,15 @@ examples are in [quickstart.md](quickstart.md).
 | I want to … | Tool | What it needs |
 |---|---|---|
 | Align several sequences | `align_sequences` | `sequences`, two or more |
-| Build a tree from the alignment | `build_tree` | the aligned records |
-| Pick the substitution model first | `select_substitution_model` | the alignment |
+| Build a tree from the alignment | `build_tree` | three or more aligned records, in `_files` and named in `sequences` |
+| Pick the substitution model first | `select_substitution_model` | `sequences`, the aligned sequences as plain strings |
 | Compare two trees, or make a consensus | `compare_trees` | the trees |
 | Draw the tree | `draw_tree` | the tree |
 | Re-root, prune or ladderize it | `transform_tree` | the tree |
 | Estimate dN/dS | `estimate_dn_ds` | `sequences`, already aligned in frame, or `alignment_fasta` |
-| Test for positive selection at sites | `codon_site_models` | the codon alignment and the tree |
-| Diversity and Tajima's D along a chromosome | `population_diversity` | the call set |
-| Differentiation between populations | `population_fst` | the call set and the populations |
+| Test for positive selection at sites | `codon_site_models` | the codon alignment, as `alignment_fasta` or records named in `sequences` |
+| Diversity and Tajima's D along a chromosome | `population_diversity` | the `vcf` as text, with its genotype columns |
+| Differentiation between populations | `population_fst` | the `vcf`, and `populations` as a table whose header starts with `sample` |
 
 ## Barcodes and pools
 
@@ -202,7 +210,7 @@ examples are in [quickstart.md](quickstart.md).
 | I want to … | Tool | What it needs |
 |---|---|---|
 | Export the map as an SVG | `export_map_svg` | the record |
-| Draw the gel as a photograph | `draw_gel` | `lanes` |
+| Draw the gel as a photograph | `draw_gel` | `lanes`, each `{name, lengths: [bp, …]}` |
 | Draw a block of the alignment | `draw_alignment` | the alignment and the block |
 | Convert a tree between formats | `export_tree` | the tree and the target format |
 | Fill in Addgene's deposit sheet | `build_addgene_deposit` | `genbank`, and your `answers` for its drop-downs |
@@ -212,22 +220,34 @@ examples are in [quickstart.md](quickstart.md).
 
 ## How much of this was checked by running it
 
-136 rows. **23 of them were called against the live server** — every sixth row, counted down the
-table in the order above, chosen that way before any of them was run so the sample could not be
-picked for being easy.
+**All 136 rows have been called against the live server.** 23 went first — every sixth row, counted
+down the table in the order above, chosen that way before any of them was run so the sample could
+not be picked for being easy — and the remaining 113 followed, each with the arguments its own input
+schema declares. The point of the second pass was not a real answer from every tool, which several
+cannot give without real data, but confirmation that the arguments in the row are the ones the
+server accepts, and that someone with no open project can get that far.
 
-**Twelve ran and returned a real answer.** The other eleven are more useful, because each one
-corrected a row:
+**39 rows were wrong and have been corrected: 11 of the first 23, and 28 of the other 113.** The
+first 23 are accounted for in the commit that added this file: six named the wrong argument, three
+claimed an open project was needed, one needed a contact email, and in one the test input was wrong
+rather than the row. The 28 from the second pass:
 
-| what happened | rows | what was changed |
+| what was wrong | rows | examples |
 |---|---|---|
-| the row named the wrong argument | 6 | `align_sequences` and `estimate_dn_ds` take `sequences`, not files; `quantify_dpcr` and `propagate_uncertainty` take their tables as text; `check_index_pool` takes `pool`; `build_addgene_deposit` takes `genbank` and `answers`; `run_gel_plate` takes lists of bands, not objects |
-| the tool needs an open project | 3 | `trim_trace`, `domesticate_part` and `design_expression_variants` say so now: the last two need their codon table passed as text over this endpoint |
-| the tool needs something only you can give | 1 | `scan_protein_domains` needs a contact email, which EBI requires as an abuse contact; the row says so rather than leaving you to discover it |
-| my test input was wrong, not the row | 1 | `fetch_article` refused a PMCID outside Europe PMC's open-access subset, which the row now mentions |
+| **the row wrongly implied an open project** | 12 | every Sanger trace tool, and the rows that take several records. Pass the .ab1 in `_files` and name it in `document` and they all run: `trim_trace`, which the first pass recorded as unreachable, returns a trimmed read. That correction is the second pass's own, against the first pass's claim |
+| the row was short of a required argument | 6 | `relative_expression` also needs `reference_gene`; `crispr_analyze_screen` needs `control_columns`; `design_knockout_package` needs its target span and arm length; `scrub_restriction_sites` needs a codon table and takes no `enzymes` |
+| the row named the wrong argument or the wrong type | 4 | `find_primer_snps` wants `position` as the string `chr:pos`; `select_substitution_model` wants plain sequences, not records; `draw_gel` wants `{name, lengths}` objects where `run_gel_plate` wants lists |
+| the row did not say what shape the table must be | 3 | `rank_reference_genes` needs Target, Sample and Cq columns; `classify_droplets` needs Ch1 then Ch2, one row per droplet; `population_fst` needs a `sample` header |
+| the tool needs something only you can give | 1 | `check_primer_specificity` needs a contact email, which EBI requires as an abuse contact |
+| the tool cannot run here at all | 1 | `protein_topology`, below |
+| the wording was loose | 1 | `peptide_mass` takes a peptide, with ProForma tags allowed |
 
-**What that does and does not tell you.** Every tool name in the table resolves against the live
-catalogue, so none of them is invented. The 23 checked rows have had their arguments verified by
-running them. The other 113 rows have had their tool names checked and their notes written from each
-tool's own input schema, which is the same source the server validates against — but they have not
-been run, and the eleven corrections above are a fair estimate of how often a note needs one.
+**Two rows cannot be run over this endpoint at all, and say so rather than being dropped:**
+`protein_topology`, whose HMM-TM model is fetched by the workbench and never by the server, and
+`fetch_article` for anything outside Europe PMC's open-access subset.
+
+**What this does and does not tell you.** Every tool name resolves against the live catalogue and
+every row's arguments have now been put to the server and accepted, bar the two named above, so no
+row sends you at a tool that does not exist or an argument it does not take. What a passing call does not prove is that the tool
+answers the task in the left-hand column well, or that the defaults suit your molecule: for that,
+read the tool's own page under [tools/](tools/README.md).

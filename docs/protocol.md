@@ -254,6 +254,21 @@ that `sequences`, `parts` and `document` arguments name, the way a multi-part as
 fragments. A trace or an alignment is found by its file name. `list_library` shows what the files
 held.
 
+**This is how the project-shaped tools are reached without a project**, and their refusals do not
+say so. Give each reference a `name`, then name it in the argument that wants it:
+
+```json
+{"_files": [{"file": {"name": "design.gb", "text": "LOCUS …"}},
+            {"sequence": "ATGAGT…", "name": "result"}],
+ "design": "design.gb", "result": "result"}
+```
+
+A chromatogram is passed the same way and named in `document`:
+`{"_files": [{"file": {"name": "read_F.ab1", "base64": "…"}}], "document": "read_F.ab1"}`. Every
+Sanger tool — base calling, mixed bases, trimming, consensus, indel detection, the trace figure —
+runs on that, although a call without `document` refuses with *no project is open, so there is
+nothing to read a trace from*. Read that message as "no file was named".
+
 ## What a result contains
 
 A successful `tools/call` returns:
