@@ -2,7 +2,7 @@
 
 _Differential expression, gene-set enrichment and falsification-tested discovery programmes._
 
-15 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+16 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -11,6 +11,7 @@ _Differential expression, gene-set enrichment and falsification-tested discovery
 | [`describe_discovery_corpus`](#describe_discovery_corpus) | What does a discovery corpus hold, before any test is run on it? |
 | [`differential_abundance_flow_cytometry`](#differential_abundance_flow_cytometry) | Which cell populations change in abundance between two groups of samples? |
 | [`differential_expression`](#differential_expression) | Differential expression from raw RNA-seq read counts, by one of the three standard count models. |
+| [`discover_defect_rates`](#discover_defect_rates) | How often does a published plasmid map carry each auditable defect, and is any of them as common as the design errors a published survey measured? |
 | [`discover_flag_rates`](#discover_flag_rates) | How often does a corpus of maps carry a cryptic promoter, splice site or synthesis-breaking repeat more extreme than chance? |
 | [`discover_reference_concordance`](#discover_reference_concordance) | Does a reference-gene stability ranking hold across conditions, and which candidates rank well everywhere? |
 | [`discover_reference_stability`](#discover_reference_stability) | Are candidate reference genes more or less variable across human tissues than genes of the same abundance? |
@@ -303,6 +304,67 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "counts": "<string>",
     "samples": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### discover_defect_rates
+
+**Discover defect rates**: _How often does a published plasmid map carry each auditable defect, and is any of them as common as the design errors a published survey measured?_
+
+Report how often a PUBLISHED plasmid map carries each auditable defect, measured over a corpus of real NCBI vector records, and whether any defect is as common there as the design errors a published survey found by reading the maps it was sent. Thirteen defects: the six CDS-level ones audit_cds_annotations decides (a frame that does not close, an internal stop, no start, no stop, a /translation the bases do not give, an annotation that ends without a stop) and the seven composition statistics discover_flag_rates scores against k-let shuffles of each map. Each is a rate with an exact (Clopper-Pearson) interval, the same rate computed on each publication year of the corpus with a two-sided Fisher exact test between them, a one-sided exact binomial test against the published design-error rate, and e-BH across every defect at once, a defect nothing could score included. The corpus is named with its query, checksum, retrieval date and licence, and the survey's other headline rates are reported WITH the reason they cannot be compared to a map, rather than left out. This is a stored measurement: the composition half is about ten CPU-hours of shuffle scanning and no run reproduces it, which is why it is quoted rather than recomputed.
+
+<sub>read-only · runs locally on the engine · long-running</sub>
+
+**Assumes:**
+- The corpus (NCBI vector records titled complete sequence, 2-20 kb) represents published vector maps.
+- The survey's design-error rate was measured the same way in kind: by reading a map, not by sequencing a molecule.
+
+**Does not:**
+- A rate over deposited records is not a rate over lab plasmids: these maps passed NCBI's submission validation and the survey's did not.
+- The survey publishes no per-category count, so each defect is compared to its one overall rate.
+- Its variant and AAV ITR rates cannot be derived from a map at all, and are reported as not comparable.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `defects` | (`"frameshift"` · `"internal-stop"` · `"no-start"` · `"no-stop"` · `"translation-mismatch"` · `"read-through"` · `"sigma70-strongest"` · `"splice-donor"` · `"splice-acceptor"` · `"homopolymer"` · `"tandem-repeat"` · `"long-repeat"` · `"inverted-repeat"`)[] |  |  |  | which defects to report. Empty reports all thirteen. |
+| `maps_carrying` | `""` · `"frameshift"` · `"internal-stop"` · `"no-start"` · `"no-stop"` · `"translation-mismatch"` · `"read-through"` · `"sigma70-strongest"` · `"splice-donor"` · `"splice-acceptor"` · `"homopolymer"` · `"tandem-repeat"` · `"long-repeat"` · `"inverted-repeat"` |  | `""` |  | also list every map of the corpus carrying this defect, by accession. Values:  (none), frameshift (Frameshifted CDS), internal-stop (Internal stop), no-start (No start codon), no-stop (No stop codon), translation-mismatch (Translation mismatch), read-through (Annotation ending without a stop), sigma70-strongest (Strongest σ70 promoter), splice-donor (Strongest splice donor), splice-acceptor (Strongest splice acceptor), homopolymer (Longest homopolymer), tandem-repeat (Longest tandem repeat), long-repeat (Longest repeated stretch), inverted-repeat (Longest hairpin arm). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `rates` | any |  | per defect: maps tested, maps carrying it, the rate with its exact interval, the per-year rates, the replication p, the binomial p against the published rate, and the e-BH verdict |
+| `asCommonAsDesignErrors` | any |  | the defects e-BH calls at least as common as the survey's design errors |
+| `maps` | any |  | the maps carrying the defect named in `maps_carrying`, by accession |
+| `published` | any |  | the survey's rates, each with what it measured and whether it is comparable with a map at all |
+| `corpus` | any |  | the archives measured, with query, authority, retrieval date, checksum and licence |
+| `nullModel` | string |  | the null every p stands on, stated with every answer |
+| `measurement` | any |  | the full stored measurement |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "discover_defect_rates",
+  "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

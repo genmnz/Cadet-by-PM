@@ -2,7 +2,7 @@
 
 _Variant calls, copy-number segmentation, LOH and mosaicism, genome regions._
 
-24 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+25 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -30,6 +30,7 @@ _Variant calls, copy-number segmentation, LOH and mosaicism, genome regions._
 | [`population_site_stats`](#population_site_stats) | What are this call set's per-site and per-sample genotype statistics, including heterozygosity, F and the exact Hardy-Weinberg test? |
 | [`read_variant_calls`](#read_variant_calls) | Which records of this VCF or BCF match this query? |
 | [`score_variant_effect`](#score_variant_effect) | How much less (or more) likely does ESM-2 find each substitution than the wild-type residue? |
+| [`triage_variant_confirmation`](#triage_variant_confirmation) | Which of these calls does the published quality policy clear, which need Sanger, and which need a copy-number method instead? |
 | [`variant_call_summary`](#variant_call_summary) | What does bcftools stats say about this call set? |
 | [`variant_consequences`](#variant_consequences) | What does each call in this VCF do to the transcripts of its reference? |
 
@@ -160,7 +161,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Check invariants**: _Is this designed sequence admissible: protein unchanged, forbidden sites absent, frame intact, length, GC and CAI within bounds?_
 
-Decide whether a sequence is scientifically admissible: protein unchanged, forbidden restriction sites absent, reading frame intact, length/GC/CAI inside stated bounds. Every verdict names what broke, where, and the remedy. Run this after any design or optimisation step, and stop the chain when `admissible` is false — never report a designed sequence without it.
+Decide whether a sequence is scientifically admissible: protein unchanged, forbidden restriction sites absent, reading frame intact, length/GC/CAI inside stated bounds. Every verdict names what broke, where, and the remedy. Run this after any design or optimisation step, and stop the chain when `admissible` is false: never report a designed sequence without it.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -177,7 +178,7 @@ Decide whether a sequence is scientifically admissible: protein unchanged, forbi
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `sequence` | string |  |  |  | the sequence to judge — defaults to the open record. |
+| `sequence` | string |  |  |  | the sequence to judge · defaults to the open record. |
 | `preserve_protein_of` | string |  |  |  | the ORIGINAL coding sequence (or its protein): the result must still translate to it. |
 | `forbid_sites` | string[] |  |  |  | enzyme names that must not cut, e.g. BsaI, BsmBI. |
 | `require_frame` | boolean |  | `false` |  | length divisible by 3 and no premature stop. |
@@ -187,7 +188,7 @@ Decide whether a sequence is scientifically admissible: protein unchanged, forbi
 | `max_length` | number |  |  | ≥ 0 | maximum length [bp]. In bp. Advanced. |
 | `min_gc` | number |  |  | 0–1 | minimum GC fraction (0-1). |
 | `max_gc` | number |  |  | 0–1 | maximum GC fraction (0-1). |
-| `gc_window` | number |  |  | 10–500 | judge every window of this many bases instead of the whole sequence — a synthesis is rejected on a local GC peak, not on the mean. In bp. Advanced. |
+| `gc_window` | number |  |  | 10–500 | judge every window of this many bases instead of the whole sequence: a synthesis is rejected on a local GC peak, not on the mean. In bp. Advanced. |
 | `cai_organism` | string |  |  |  | host for the codon-adaptation check, e.g. sce. Advanced. |
 | `min_cai` | number |  |  | 0–1 | minimum CAI (needs cai_organism). Advanced. |
 | `table` | number |  | `1` | 1–33 | NCBI translation table. Advanced. |
@@ -366,7 +367,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Copy number compare**: _Which copy-number events do two samples share, and which only one carries?_
 
-Join two Affymetrix copy-number samples' own calls and report which events they share and which only one of them carries: for every pair, the chromosome both files resolved to, the kind, the bases they overlap and their reciprocal overlap; and separately each sample's unshared calls. Kind is part of the match, so a gain in one sample and a loss in the other at one locus are reported as two unshared calls rather than as agreement. Chromosomes only one file indexes are listed apart and are NOT reported as differences: nothing about them was compared. NO OVERLAP THRESHOLD IS APPLIED — every pair comes back with its numbers, and which agreement counts as agreement is a laboratory's judgement.
+Join two Affymetrix copy-number samples' own calls and report which events they share and which only one of them carries: for every pair, the chromosome both files resolved to, the kind, the bases they overlap and their reciprocal overlap; and separately each sample's unshared calls. Kind is part of the match, so a gain in one sample and a loss in the other at one locus are reported as two unshared calls rather than as agreement. Chromosomes only one file indexes are listed apart and are NOT reported as differences: nothing about them was compared. NO OVERLAP THRESHOLD IS APPLIED: every pair comes back with its numbers, and which agreement counts as agreement is a laboratory's judgement.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -379,11 +380,11 @@ Join two Affymetrix copy-number samples' own calls and report which events they 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `file` | string |  |  |  | which copy-number file in this project is the first sample, by name. Unset, it is the project's only one — and it refuses rather than guessing when there is more than one. |
+| `file` | string |  |  |  | which copy-number file in this project is the first sample, by name. Unset, it is the project's only one, and it refuses rather than guessing when there is more than one. |
 | `data_set` | string |  |  |  | which data set of the first file to scan, by name. Unset is the file's FIRST, which is what the panel opens on. |
-| `compare` | string | **yes** |  |  | which copy-number file in this project is the second sample, by name — the same parameter copy_number_read.compare takes. Required: there is no default second sample, and a file compared with itself answers one question twice. |
+| `compare` | string | **yes** |  |  | which copy-number file in this project is the second sample, by name: the same parameter copy_number_read.compare takes. Required: there is no default second sample, and a file compared with itself answers one question twice. |
 | `compare_data_set` | string |  |  |  | which data set of the second file to scan. Unset is that file's FIRST. |
-| `min_markers` | number |  | `1` | ≥ 1 | ignore any call shorter than this many markers, on BOTH sides. The default counts everything either file called, because a reporting floor belongs to the laboratory and not to this tool — and it is the same floor copy_number_findings applies. |
+| `min_markers` | number |  | `1` | ≥ 1 | ignore any call shorter than this many markers, on BOTH sides. The default counts everything either file called, because a reporting floor belongs to the laboratory and not to this tool, and it is the same floor copy_number_findings applies. |
 | `min_bases` | number |  | `0` | ≥ 0 | ignore any call spanning fewer bases than this, on BOTH sides. Default 0, for the same reason as min_markers. Note a single-marker call spans 0 bases. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -393,11 +394,11 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `summary` | string |  | how many of each sample's own calls are shared and in how many overlapping pairs (a call can overlap several on the other side, so the two differ), how many each carries alone, over how many chromosomes both files index, and which floors were applied |
-| `shared` | any |  | one entry per PAIR of overlapping calls of the same kind: chrom (the name BOTH files resolved to, never either file's raw chromosome number), kind, a and b (the two calls, each with its own start, end, marker count and value), overlapBases, and reciprocalOverlap — the SMALLER of the two containment fractions, so a focal call inside a whole-arm one scores low rather than 100%. A call that overlaps several on the other side appears once per pair, which is how the reference application's own overlap table behaves |
-| `only_in_file` | any |  | the first sample’s calls that no call of the same kind in the second sample overlaps, on a chromosome BOTH files index — each with the chromosome name and the call itself. This is the half a reader cannot get by reading two result sets one after the other |
+| `shared` | any |  | one entry per PAIR of overlapping calls of the same kind: chrom (the name BOTH files resolved to, never either file's raw chromosome number), kind, a and b (the two calls, each with its own start, end, marker count and value), overlapBases, and reciprocalOverlap (the SMALLER of the two containment fractions, so a focal call inside a whole-arm one scores low rather than 100%). A call that overlaps several on the other side appears once per pair, which is how the reference application's own overlap table behaves |
+| `only_in_file` | any |  | the first sample’s calls that no call of the same kind in the second sample overlaps, on a chromosome BOTH files index: each with the chromosome name and the call itself. This is the half a reader cannot get by reading two result sets one after the other |
 | `only_in_compare` | any |  | the second sample’s calls that no call of the same kind in the first sample overlaps, on a chromosome both files index |
 | `unmatched_chromosomes` | any |  | chromosomes only one of the two files indexes, each with which side carries it. Their calls were NOT compared and are NOT in only_in_file or only_in_compare: a targeted array that does not carry Y says nothing about Y in the other sample |
-| `compared` | any |  | the chromosome names both files index — what this comparison actually covers, so a caller can tell a clean result from a narrow one |
+| `compared` | any |  | the chromosome names both files index: what this comparison actually covers, so a caller can tell a clean result from a narrow one |
 | `provenance` | any |  | which two files and data sets answered, how each side’s calls were read (the producer’s own segment calls, or the per-marker state columns), how many calls each side contributed, and the floors applied to both |
 
 </details>
@@ -426,7 +427,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Copy number findings**: _Which gains, losses and runs of homozygosity did the file's producer call?_
 
-Scan every indexed chromosome of an Affymetrix copy-number container and report what the file itself called: gains, losses and stretches of homozygosity, with their positions, marker counts and spans, plus a per-chromosome summary. Reads the file's own CNState and LOH columns and infers nothing — for a second opinion computed from the log2 ratios, use copy_number_segment. A chromosome that was read and carries nothing is reported as clean, which is a different answer from one that could not be read. NO GENOME BUILD IS ASSUMED: positions are the file's own.
+Scan every indexed chromosome of an Affymetrix copy-number container and report what the file itself called: gains, losses and stretches of homozygosity, with their positions, marker counts and spans, plus a per-chromosome summary. Reads the file's own CNState and LOH columns and infers nothing: for a second opinion computed from the log2 ratios, use copy_number_segment. A chromosome that was read and carries nothing is reported as clean, which is a different answer from one that could not be read. NO GENOME BUILD IS ASSUMED: positions are the file's own.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -439,7 +440,7 @@ Scan every indexed chromosome of an Affymetrix copy-number container and report 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one — and it refuses rather than guessing when there is more than one. |
+| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one, and it refuses rather than guessing when there is more than one. |
 | `data_set` | string |  |  |  | which data set to scan, by name. Unset is the file's FIRST, which is what the panel opens on. |
 | `min_markers` | number |  | `1` | ≥ 1 | ignore any run shorter than this many markers. The default counts everything the file called, including single markers, because a reporting floor belongs to the laboratory and not to this tool. |
 | `min_bases` | number |  | `0` | ≥ 0 | ignore any run spanning fewer bases than this. Default 0, for the same reason as min_markers. Note a single-marker run spans 0 bases. |
@@ -451,7 +452,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `summary` | string |  | what was found, across how many chromosomes and markers |
-| `findings` | any |  | every gain, loss and stretch of homozygosity, as the file called them: kind, chromosome, startPosition, endPosition, markerCount, bases, and — where the file states them — state and stateLabel (the copy-number state; absent on an LOH finding, which is not a copy-number call), confidence (the producer's own, 0..1) and mixture (mosaic fraction, signed as the file signs it, so a mosaic loss and a mosaic gain stay distinguishable). No cytoband: naming a band needs a genome build, and this node is given none |
+| `findings` | any |  | every gain, loss and stretch of homozygosity, as the file called them: kind, chromosome, startPosition, endPosition, markerCount, bases, and (where the file states them) state and stateLabel (the copy-number state; absent on an LOH finding, which is not a copy-number call), confidence (the producer's own, 0..1) and mixture (mosaic fraction, signed as the file signs it, so a mosaic loss and a mosaic gain stay distinguishable). No cytoband: naming a band needs a genome build, and this node is given none |
 | `chromosomes` | any |  | per chromosome: markers read, and the counts and spans of gains, losses and LOH runs |
 | `source` | string |  | which route answered: `segments` means the producer's own segment calls, which is what a CYCHP written by ChAS carries; `markers` means the per-marker state columns, which is what a CNCHP carries. Different provenance for the same question, so a pipeline comparing two files can tell which it got |
 | `bed` | string |  | the same calls as a UCSC BED track, ready for IGV, the UCSC browser or bedtools: 0-based half-open, one row per finding, colored by kind through itemRgb, with the producer's confidence in the score column (0 where the file states none) and the genome build on the `track db=` line when the container names one. The JSON `findings` above carry the file's own inclusive marker positions; this output is the same calls converted once, by the same writer the Export panel uses |
@@ -481,7 +482,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Copy number loh**: _Where is heterozygosity lost, recomputed from the array's own genotype calls?_
 
-Recompute loss of heterozygosity from an Affymetrix array's own per-marker genotype calls, rather than reading the runs the producer wrote: APT's window method, with the false-positive rate and the assumed genotyping error rate as parameters. Answers where a sample has lost one parental haplotype, including where copy number is normal. Needs a container that states genotype calls — an OncoScan OSCHP does; a CytoScan CYCHP states the set with no rows, and this says so rather than answering empty.
+Recompute loss of heterozygosity from an Affymetrix array's own per-marker genotype calls, rather than reading the runs the producer wrote: APT's window method, with the false-positive rate and the assumed genotyping error rate as parameters. Answers where a sample has lost one parental haplotype, including where copy number is normal. Needs a container that states genotype calls: an OncoScan OSCHP does; a CytoScan CYCHP states the set with no rows, and this says so rather than answering empty.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -494,7 +495,7 @@ Recompute loss of heterozygosity from an Affymetrix array's own per-marker genot
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one — and it refuses rather than guessing when there are several. |
+| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one, and it refuses rather than guessing when there are several. |
 | `alpha` | number |  | `0.01` | 1e-07–0.5 | APT's `lohCN_alpha`: the false-positive rate the heterozygote cutoff is set against. Raising it makes the window narrower and the method readier to call a run, which is the knob to move when comparing against another caller. |
 | `error_rate` | number |  | `0.05` | 1e-07–0.5 | APT's `lohCN_errorrate`: the assumed genotyping error rate, which is what makes a heterozygote inside a homozygous stretch explicable. It is RE-ESTIMATED from the sample's own no-call rate when the genotype confidences reach the no-call threshold, and the output says which value was actually used. |
 | `min_genomic_span` | number |  | `1000000` | ≥ 0 | APT's `lohCN_minGenomicSpan`: a called run narrower than this many base pairs is dropped. The default is the vendor's 1,000,000. |
@@ -536,7 +537,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Copy number mosaicism**: _Which mosaic fraction class is each region of this chromosome closest to?_
 
-Estimate which mosaic fraction class each region of one chromosome is closest to, as Affymetrix Power Tools computes it. A mosaic event is present in only some of the sample's cells, so its log2 ratio sits between the levels a clonal change would produce. Every segment comes back with the class it was assigned (±0.3, ±0.5, ±0.7, ±1.0), the fraction that class is NAMED for, its confidence, and whether the method CALLED it as mosaic — a whole-copy change of exactly ±1.0 is clonal and is reported with call 0, which is the vendor's own test. The mixture values are class labels, not measured cell fractions: there is no published method for this estimate and no independent implementation to grade it against, so it is reported as APT computes it and the provenance output carries that sentence. A chromosome with fewer than 4,330 markers is refused by name rather than answered empty, because the method's own boundary adjustments would delete every call.
+Estimate which mosaic fraction class each region of one chromosome is closest to, as Affymetrix Power Tools computes it. A mosaic event is present in only some of the sample's cells, so its log2 ratio sits between the levels a clonal change would produce. Every segment comes back with the class it was assigned (±0.3, ±0.5, ±0.7, ±1.0), the fraction that class is NAMED for, its confidence, and whether the method CALLED it as mosaic: a whole-copy change of exactly ±1.0 is clonal and is reported with call 0, which is the vendor's own test. The mixture values are class labels, not measured cell fractions: there is no published method for this estimate and no independent implementation to grade it against, so it is reported as APT computes it and the provenance output carries that sentence. A chromosome with fewer than 4,330 markers is refused by name rather than answered empty, because the method's own boundary adjustments would delete every call.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -549,12 +550,12 @@ Estimate which mosaic fraction class each region of one chromosome is closest to
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one — and it refuses rather than guessing when there is more than one. |
+| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one, and it refuses rather than guessing when there is more than one. |
 | `data_set` | string |  |  |  | which data set to read, by name. Unset is the file's FIRST, which is what the panel opens on. |
-| `chromosome` | number |  |  | 1–25 | which chromosome, as the file numbers them (1-22, then 23=X, 24=Y, 25=MT — the file's own convention). Unset is the first the index carries. A chromosome too short for the method is refused with the count it has and the ones that would run. |
+| `chromosome` | number |  |  | 1–25 | which chromosome, as the file numbers them (1-22, then 23=X, 24=Y, 25=MT: the file's own convention). Unset is the first the index carries. A chromosome too short for the method is refused with the count it has and the ones that would run. |
 | `graph` | string |  |  |  | which graph column to read. Unset is the first log2-ratio column, the same rule copy_number_segment applies. A column that is not a log2 ratio is refused rather than smoothed: a copy-number STATE column is already someone's answer. |
-| `mosaic_bandwidth` | number |  | `6000` | ≥ 1 | the smoothing window in markers — APT's own `marker-bandwidth`. A mosaic event is a shallow wide elevation, so this is what decides how wide 'wide' is. The default is the vendor's shipped value. |
-| `mosaic_confidence_window` | number |  | `251` | ≥ 1 | the running-median window used to score a segment, in markers — APT's own `confidence-window`. The default is the vendor's shipped value. |
+| `mosaic_bandwidth` | number |  | `6000` | ≥ 1 | the smoothing window in markers: APT's own `marker-bandwidth`. A mosaic event is a shallow wide elevation, so this is what decides how wide 'wide' is. The default is the vendor's shipped value. |
+| `mosaic_confidence_window` | number |  | `251` | ≥ 1 | the running-median window used to score a segment, in markers: APT's own `confidence-window`. The default is the vendor's shipped value. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -563,9 +564,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `summary` | string |  | how many segments the method produced, how many of them it CALLED as mosaic, which classes they fall in, and which chromosome and column answered |
-| `segments` | any |  | every segment: startPosition and endPosition in bases, startIndex and endIndex in markers, mixture (the class as APT numbers it), mixtureValue (the fraction that class is NAMED for — a label, not a measurement), confidence, and call, which is 1 only for a segment the method calls mosaic. A reader looking for mosaic events wants call === 1 |
-| `called` | any |  | the subset of segments with call === 1 — the mosaic events themselves, separated out so a pipeline does not have to know the vendor’s clonal test to find them |
-| `provenance` | any |  | which file, data set, chromosome and column answered, how many markers were read, the windows and the eight class boundaries the run used, and the sentence this estimate must be presented with — verbatim from the engine, never paraphrased |
+| `segments` | any |  | every segment: startPosition and endPosition in bases, startIndex and endIndex in markers, mixture (the class as APT numbers it), mixtureValue (the fraction that class is NAMED for; a label, not a measurement), confidence, and call, which is 1 only for a segment the method calls mosaic. A reader looking for mosaic events wants call === 1 |
+| `called` | any |  | the subset of segments with call === 1: the mosaic events themselves, separated out so a pipeline does not have to know the vendor’s clonal test to find them |
+| `provenance` | any |  | which file, data set, chromosome and column answered, how many markers were read, the windows and the eight class boundaries the run used, and the sentence this estimate must be presented with: verbatim from the engine, never paraphrased |
 
 </details>
 
@@ -592,7 +593,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Copy number read**: _What does this Affymetrix copy-number file hold: algorithm, array, data sets and per-marker values?_
 
-Read an Affymetrix copy-number container (CNCHP/CYCHP/OSCHP/CHP) in this project and say what is in it: the algorithm and array that produced it, its data sets and their graphs, the per-chromosome marker index the file carries, and — for one chromosome — each graph decimated to a summary with its real range. Values the analysis left undefined are counted and reported, never plotted as zero. NO GENOME BUILD IS ASSUMED: positions are the file's own, because these files name an annotation release and not an assembly.
+Read an Affymetrix copy-number container (CNCHP/CYCHP/OSCHP/CHP) in this project and say what is in it: the algorithm and array that produced it, its data sets and their graphs, the per-chromosome marker index the file carries, and (for one chromosome) each graph decimated to a summary with its real range. Values the analysis left undefined are counted and reported, never plotted as zero. NO GENOME BUILD IS ASSUMED: positions are the file's own, because these files name an annotation release and not an assembly.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -602,11 +603,11 @@ Read an Affymetrix copy-number container (CNCHP/CYCHP/OSCHP/CHP) in this project
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one — and it refuses rather than guessing when there is more than one. |
+| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one, and it refuses rather than guessing when there is more than one. |
 | `data_set` | string |  |  |  | which data set to read, by name. Unset is the file's FIRST, which is what the panel opens on. |
 | `chromosome` | number |  |  | 1–25 | which chromosome's markers to summarize, as THE FILE numbers them. The autosomes are 1-22; which numbers are X and Y is stated by the file's own header (`xChromosome`/`yChromosome`, which both bundled arrays give as 24 and 25) and read from it rather than assumed. Unset is the first the index carries, which is what the panel selects. |
 | `bins` | number |  | `60` | 10–400 | how many buckets to decimate each graph into. The panel uses one per pixel column of its plot; a smaller number here is a coarser summary of the same data. |
-| `compare` | string |  |  |  | a SECOND copy-number file in this project, by name, to read over the SAME chromosome, the same window and the same buckets — the overlay the canvas draws, as numbers. Its chromosome is matched by LABEL and not by number, because each file states its own numbering, and its graphs are matched by COLUMN NAME, so a file carrying a different set of them reports which it has rather than answering from whatever sits at that position. Unset, nothing of a second file is read. |
+| `compare` | string |  |  |  | a SECOND copy-number file in this project, by name, to read over the SAME chromosome, the same window and the same buckets: the overlay the canvas draws, as numbers. Its chromosome is matched by LABEL and not by number, because each file states its own numbering, and its graphs are matched by COLUMN NAME, so a file carrying a different set of them reports which it has rather than answering from whatever sits at that position. Unset, nothing of a second file is read. |
 | `start` | number |  |  | ≥ 0 | first base of the region to summarize, on the selected chromosome. Unset is the chromosome's first marker. Clamped to what the file's markers actually cover, because a locus is a position in the assembly and an array's coverage stops where it stops. |
 | `end` | number |  |  | ≥ 0 | last base of the region to summarize. Unset is the chromosome's last marker. Given with `start`, the graphs are decimated over that window instead of the whole chromosome: the same thing the panel's Region field does. |
 
@@ -616,14 +617,14 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `summary` | string |  | the file in one sentence, generated from this run — the panel's own facts |
+| `summary` | string |  | the file in one sentence, generated from this run: the panel's own facts |
 | `provenance` | any |  | the header chain the file states about itself: algorithm, version, array, and the annotation release it was analyzed against |
 | `data_sets` | any |  | every data set, with its row count, its columns and which of them are graphs |
-| `compared` | any |  | null unless `compare` named a second file. Otherwise: file, dataSet, chromosomeLabel and chromosomeInThatFile (matched by LABEL, so the number may differ), markersOnChromosome and markersInWindow (ITS markers — a different array covers a chromosome at a different density), bins and binnedOver (the SAME buckets and the same extent as `tracks`, which is what makes the two comparable at a coordinate), and tracks: one entry per graph of the PRIMARY file, each with that graph's buckets in the compared sample, or `absent` naming the column the compared file does not carry. A `refused` field instead of the rest means the comparison could not be made and says why — never an empty list, which would read as the two samples agreeing |
-| `chromosomes` | any |  | the file's OWN per-chromosome index — start row, marker count and display flag each. This is what makes a chromosome one ranged read rather than a whole-file scan. A CNCHP states it in the data set's parameters and a CYCHP as rows in Chromosomes/Summary; both are read, and `index_source` says which one answered |
+| `compared` | any |  | null unless `compare` named a second file. Otherwise: file, dataSet, chromosomeLabel and chromosomeInThatFile (matched by LABEL, so the number may differ), markersOnChromosome and markersInWindow (ITS markers, a different array covers a chromosome at a different density), bins and binnedOver (the SAME buckets and the same extent as `tracks`, which is what makes the two comparable at a coordinate), and tracks: one entry per graph of the PRIMARY file, each with that graph's buckets in the compared sample, or `absent` naming the column the compared file does not carry. A `refused` field instead of the rest means the comparison could not be made and says why: never an empty list, which would read as the two samples agreeing |
+| `chromosomes` | any |  | the file's OWN per-chromosome index: start row, marker count and display flag each. This is what makes a chromosome one ranged read rather than a whole-file scan. A CNCHP states it in the data set's parameters and a CYCHP as rows in Chromosomes/Summary; both are read, and `index_source` says which one answered |
 | `index_source` | string |  | where the per-chromosome index above came from, because the two container shapes keep it in different places and a reader comparing two files should not have to guess which |
 | `tracks` | any |  | the selected chromosome decimated: per graph, its fitted range, the bucket minima/maxima/means, and how many markers carried no value |
-| `lanes` | string or null |  | the tracks above drawn as the canvas draws them: one lane per graph over the same window, the bucket min-max envelope with its mean over it, the compared sample's envelope behind it where `compare` named a second file, and the marker lane underneath, because a gap in the probes is not a deletion. Null when no graph was decimated — no chromosome was selected, or none of its markers carried a value |
+| `lanes` | string or null |  | the tracks above drawn as the canvas draws them: one lane per graph over the same window, the bucket min-max envelope with its mean over it, the compared sample's envelope behind it where `compare` named a second file, and the marker lane underneath, because a gap in the probes is not a deletion. Null when no graph was decimated: no chromosome was selected, or none of its markers carried a value |
 
 </details>
 
@@ -650,7 +651,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Copy number regions**: _Which of the sample's own calls fall in each ClinGen curated region?_
 
-Place an Affymetrix copy-number sample's own calls in ClinGen's curated regions: for each region, which gains, losses or stretches of homozygosity fall in it, at what reciprocal overlap, and how much of the region they cover between them. Regions come from ClinGen's dosage-sensitivity curation, cached with its retrieval date — a loss is reported against the region's haploinsufficiency score and a gain against its triplosensitivity score, and no score is claimed for LOH or mosaic events, which change no copy number. NO THRESHOLD IS APPLIED: every overlap is reported with its numbers and which calls are worth reporting is a laboratory's judgement. Regions ClinGen has not placed on this build are listed separately and are NOT reported as clean.
+Place an Affymetrix copy-number sample's own calls in ClinGen's curated regions: for each region, which gains, losses or stretches of homozygosity fall in it, at what reciprocal overlap, and how much of the region they cover between them. Regions come from ClinGen's dosage-sensitivity curation, cached with its retrieval date: a loss is reported against the region's haploinsufficiency score and a gain against its triplosensitivity score, and no score is claimed for LOH or mosaic events, which change no copy number. NO THRESHOLD IS APPLIED: every overlap is reported with its numbers and which calls are worth reporting is a laboratory's judgement. Regions ClinGen has not placed on this build are listed separately and are NOT reported as clean.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -663,11 +664,11 @@ Place an Affymetrix copy-number sample's own calls in ClinGen's curated regions:
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one — and it refuses rather than guessing when there is more than one. |
+| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one, and it refuses rather than guessing when there is more than one. |
 | `data_set` | string |  |  |  | which data set to scan, by name. Unset is the file's FIRST, which is what the panel opens on. |
-| `build` | `"hg19"` · `"hg38"` |  |  |  | which assembly's curated region list to place the calls on. Unset is the build THIS FILE states about itself, and the node refuses rather than guessing when it states none — a region is a pair of coordinates, and placing a call on the wrong assembly moves every boundary by hundreds of kilobases with nothing to show it. Values: hg19 (hg19 / GRCh37), hg38 (hg38 / GRCh38). |
-| `regions` | string |  |  |  | a BED region file in this project, by name, to check against INSTEAD of ClinGen's curated list — the laboratory's own panel, which is what ChAS calls the CytoRegion file. Unset is ClinGen. A BED line states no dosage score, so with this set every hit comes back with dosage null: the list says where to look and claims nothing about what a change there means. If the file states an assembly on its track line (`track ... db=hg19`) and it is not the build being read, the node refuses rather than moving every boundary by hundreds of kilobases. |
-| `min_markers` | number |  | `1` | ≥ 1 | ignore any call shorter than this many markers. The default counts everything the file called, because a reporting floor belongs to the laboratory and not to this tool — and it is the same floor copy_number_findings applies, so both doors place the same calls. |
+| `build` | `"hg19"` · `"hg38"` |  |  |  | which assembly's curated region list to place the calls on. Unset is the build THIS FILE states about itself, and the node refuses rather than guessing when it states none: a region is a pair of coordinates, and placing a call on the wrong assembly moves every boundary by hundreds of kilobases with nothing to show it. Values: hg19 (hg19 / GRCh37), hg38 (hg38 / GRCh38). |
+| `regions` | string |  |  |  | a BED region file in this project, by name, to check against INSTEAD of ClinGen's curated list: the laboratory's own panel, which is what ChAS calls the CytoRegion file. Unset is ClinGen. A BED line states no dosage score, so with this set every hit comes back with dosage null: the list says where to look and claims nothing about what a change there means. If the file states an assembly on its track line (`track ... db=hg19`) and it is not the build being read, the node refuses rather than moving every boundary by hundreds of kilobases. |
+| `min_markers` | number |  | `1` | ≥ 1 | ignore any call shorter than this many markers. The default counts everything the file called, because a reporting floor belongs to the laboratory and not to this tool, and it is the same floor copy_number_findings applies, so both doors place the same calls. |
 | `min_bases` | number |  | `0` | ≥ 0 | ignore any call spanning fewer bases than this. Default 0, for the same reason as min_markers. Note a single-marker call spans 0 bases. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -677,8 +678,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `summary` | string |  | how many curated regions contain a call, out of how many were checked, on which build |
-| `regions` | any |  | one entry per curated region containing at least one call: id (the ISCA identifier a report cites), name, cytoband, chrom, start, end (0-based half-open), covered (fraction of the region the calls cover between them, each base counted once, so it never exceeds 1), counts by finding kind, and hits — each with the finding itself, overlapBases, reciprocalOverlap (the SMALLER of the two containment fractions, so a focal call inside a whole-arm region scores low rather than 100%), regionCovered, and dosage/dosageAxis: ClinGen's score and description for the axis that speaks to that call's direction, or null for LOH and mosaic events, which change no copy number |
-| `unplaced` | any |  | curated regions ClinGen has NOT placed on this build — it states their location as 'tbd'. They carry id, name, cytoband and their dosage scores but no coordinates, so nothing could be checked against them. They are NOT clean: they are unchecked. Empty on hg19, which places all of them |
+| `regions` | any |  | one entry per curated region containing at least one call: id (the ISCA identifier a report cites), name, cytoband, chrom, start, end (0-based half-open), covered (fraction of the region the calls cover between them, each base counted once, so it never exceeds 1), counts by finding kind, and hits, each with the finding itself, overlapBases, reciprocalOverlap (the SMALLER of the two containment fractions, so a focal call inside a whole-arm region scores low rather than 100%), regionCovered, and dosage/dosageAxis: ClinGen's score and description for the axis that speaks to that call's direction, or null for LOH and mosaic events, which change no copy number |
+| `unplaced` | any |  | curated regions ClinGen has NOT placed on this build: it states their location as 'tbd'. They carry id, name, cytoband and their dosage scores but no coordinates, so nothing could be checked against them. They are NOT clean: they are unchecked. Empty on hg19, which places all of them |
 | `provenance` | any |  | which region list answered: its authority, source URL, the curation date the file states, the assembly, and how many regions were placed and unplaced. A cached copy of an authority's table is only interpretable with its version beside it |
 
 </details>
@@ -722,11 +723,11 @@ Segment one chromosome of an Affymetrix copy-number container by up to four inde
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one — and it refuses rather than guessing when there is more than one. |
+| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one, and it refuses rather than guessing when there is more than one. |
 | `data_set` | string |  |  |  | which data set to segment, by name. Unset is the file's FIRST, which is what the panel opens on. |
-| `chromosome` | number |  |  | 1–25 | which chromosome to segment, as the file numbers them (1-22, then 23=X, 24=Y, 25=MT — the file's own convention). Unset is the first the index carries, which is what the panel selects. |
+| `chromosome` | number |  |  | 1–25 | which chromosome to segment, as the file numbers them (1-22, then 23=X, 24=Y, 25=MT: the file's own convention). Unset is the first the index carries, which is what the panel selects. |
 | `graph` | string |  |  |  | which graph column to segment. Unset is the first log2-ratio column, which is what the panel segments. A column that is not a log2 ratio is refused rather than segmented: a copy-number STATE column is already someone's answer. |
-| `methods` | string |  |  |  | which methods to run, comma-separated: `hmm`, `cbs`, `pcf`, `pelt`. Unset runs all four, because the point of this node is where they agree. The panel has each of them off until asked, so running one here is not a different default — it is the same control, pressed. |
+| `methods` | string |  |  |  | which methods to run, comma-separated: `hmm`, `cbs`, `pcf`, `pelt`. Unset runs all four, because the point of this node is where they agree. The panel has each of them off until asked, so running one here is not a different default: it is the same control, pressed. |
 | `hmm_model` | `"file"` · `"apt-cn-state"` · `"apt-cn-cyto2"` |  |  |  | which copy-number state model the HMM calls against. `file` is the model the container's own header states, and is used when unset if the file states one; otherwise the first preset. `apt-cn-state` is APT's generic method with its GC-corrected means, `apt-cn-cyto2` the six-state method written for CytoScan arrays. The panel lists the same models in the same order. Values: file (This file’s own parameters), apt-cn-state (APT cn-state (GC-corrected)), apt-cn-cyto2 (APT cn-cyto2 (CytoScan)). |
 | `cbs_seed` | number |  | `1` | ≥ 1 | CBS accepts a boundary by permutation test, so the run is seeded and about 1 borderline dataset in 40 segments differently under a different seed. Same default as the panel. |
 | `cbs_undo_splits` | `"none"` · `"sdundo"` · `"prune"` |  | `"none"` |  | DNAcopy's `undo.splits`, the post-hoc merge over what CBS found: `none` keeps every significant split, `sdundo` merges adjacent segments whose medians are within `cbs_undo_sd` trimmed SDs (is this boundary bigger than the noise?), `prune` keeps the fewest change points whose cost stays within `cbs_undo_prune` (how few boundaries explain this almost as well?). Same default as the panel. Values: none (Keep every split), sdundo (Merge within SDs), prune (Prune by cost). |
@@ -734,9 +735,9 @@ Segment one chromosome of an Affymetrix copy-number container by up to four inde
 | `cbs_trim` | number |  | `0.025` | 0–0.5 | DNAcopy's `trim`: the fraction cut from each tail before sdundo measures the noise SD. Read only when `cbs_undo_splits` is sdundo. Same default as the panel. Only applies when cbs_undo_splits is sdundo. |
 | `cbs_undo_prune` | number |  | `0.05` | ≥ 0 | DNAcopy's `undo.prune`: the fractional increase in residual cost pruning may accept. Read only when `cbs_undo_splits` is prune. Same default as the panel. Only applies when cbs_undo_splits is prune. |
 | `cbs_eta` | number |  | `0.05` | 0.0001–0.5 | DNAcopy's `eta`: the error budget for stopping each permutation test early once its outcome is settled. Not the significance level; any value but 0.05 recomputes the stopping boundary. Same default as the panel. |
-| `pcf_gamma` | number |  | `40` | ≥ 0 | PCF's penalty per jump — how much evidence a level change must carry. Scaled by the squared MAD noise estimate unless `pcf_normalize` is off, which is what makes 40 mean the same thing on a quiet array and a noisy one. Same default as the panel. |
-| `pcf_kmin` | number |  | `5` | ≥ 1 | PCF's shortest allowed segment, in markers — the finest change the fit may claim. Same default as the panel. |
-| `pcf_method` | `"auto"` · `"exact"` · `"fast"` |  | `"auto"` |  | which piecewise-constant fit: `auto` (copynumber's own rule — the exact dynamic program under 400 markers, its selectFastPcf approximation above), `exact`, or `fast`. Both are graded against R, so this is a real choice. `exact` is refused above 25,000 markers rather than silently downgraded: it is quadratic there (21 s at 100,000), where the approximation fits a whole 142,000-marker chromosome in about 0.3 s. Same default as the panel. Values: auto (Automatic), exact (Exact), fast (Approximate). |
+| `pcf_gamma` | number |  | `40` | ≥ 0 | PCF's penalty per jump: how much evidence a level change must carry. Scaled by the squared MAD noise estimate unless `pcf_normalize` is off, which is what makes 40 mean the same thing on a quiet array and a noisy one. Same default as the panel. |
+| `pcf_kmin` | number |  | `5` | ≥ 1 | PCF's shortest allowed segment, in markers: the finest change the fit may claim. Same default as the panel. |
+| `pcf_method` | `"auto"` · `"exact"` · `"fast"` |  | `"auto"` |  | which piecewise-constant fit: `auto` (copynumber's own rule, the exact dynamic program under 400 markers, its selectFastPcf approximation above), `exact`, or `fast`. Both are graded against R, so this is a real choice. `exact` is refused above 25,000 markers rather than silently downgraded: it is quadratic there (21 s at 100,000), where the approximation fits a whole 142,000-marker chromosome in about 0.3 s. Same default as the panel. Values: auto (Automatic), exact (Exact), fast (Approximate). |
 | `pcf_normalize` | boolean |  | `true` |  | scale the PCF penalty by the squared MAD noise estimate (the vendor’s `normalize`). Off makes gamma an absolute penalty in squared log2 units, which is a different parameter wearing the same name. Same default as the panel. |
 | `pelt_method` | `"PELT"` · `"BinSeg"` · `"SegNeigh"` · `"AMOC"` |  | `"PELT"` |  | which of changepoint's three multiple-change searches the `pelt` method runs over the same costs and penalties: `PELT` prunes to the exact optimum in linear time (changepoint's default); `BinSeg` splits greedily, at most `pelt_q` times, keeping each split while it pays for its penalty; `AMOC` scans for at most one change and keeps it only if it pays for the penalty, reporting Chen & Gupta's confidence; `SegNeigh` finds the exact optimum for every segment count up to `pelt_q` and lets the penalty pick one, at quadratic cost, so it declines past a Q·n² work budget (5,000 markers at Q = 5) and refuses MBIC and a shortest segment above 1, as changepoint does. Same default as the panel. Values: PELT (Pruned exact linear time), BinSeg (Binary segmentation), SegNeigh (Segment neighborhood), AMOC (At most one change). |
 | `pelt_q` | number |  | `5` | ≥ 1 | changepoint's `Q`: BinSeg's most change points, SegNeigh's most segments. Read only by those two. Same default as the panel. Only applies when pelt_method is BinSeg or SegNeigh. |
@@ -745,7 +746,7 @@ Segment one chromosome of an Affymetrix copy-number container by up to four inde
 | `pelt_crops_from` | number |  | `1` | ≥ 0 | the smallest penalty of the CROPS range, in multiples of log(n). changepoint's own range is 1 to 10. Read only when `pelt_penalty` is CROPS. Same default as the panel. Only applies when pelt_penalty is CROPS. |
 | `pelt_crops_to` | number |  | `10` | ≥ 0 | the largest penalty of the CROPS range, in multiples of log(n). Read only when `pelt_penalty` is CROPS. Same default as the panel. Only applies when pelt_penalty is CROPS. |
 | `pelt_crops_draw_at` | number |  | `2` | ≥ 0 | which CROPS segmentation becomes `segments.pelt`: the one optimal at this penalty, in multiples of log(n) (2 is BIC for a change in mean). Every segmentation in the range is in the derivation either way. Same default as the panel. Only applies when pelt_penalty is CROPS. |
-| `pelt_minseglen` | number |  | `1` | ≥ 1 | PELT's shortest allowed segment, in markers (changepoint's `minseglen`) — the finest change the fit may claim. Same default as the panel. |
+| `pelt_minseglen` | number |  | `1` | ≥ 1 | PELT's shortest allowed segment, in markers (changepoint's `minseglen`): the finest change the fit may claim. Same default as the panel. |
 | `pelt_standardize` | boolean |  | `true` |  | divide by the robust MAD before fitting. ON by default, and this is the one PELT default that is ours rather than the vendor's, because the vendor documents the assumption and does not enforce it: a change-in-mean cost is a raw residual sum of squares while the penalty is on a log(n) scale, so the two are only commensurate at unit variance. Off, a noisy array buys boundaries it should not and a quiet one buys none, and both look like plausible answers. Same default as the panel. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -754,10 +755,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `summary` | string |  | what each method answered on this chromosome, generated from the run — never a fixed sentence over a variable outcome |
-| `segments` | any |  | per method, its segments with their marker range, genomic span and level — and for the HMM, the state it called |
+| `summary` | string |  | what each method answered on this chromosome, generated from the run: never a fixed sentence over a variable outcome |
+| `segments` | any |  | per method, its segments with their marker range, genomic span and level, and for the HMM, the state it called |
 | `agreement` | any |  | where the methods that ran put their boundaries, and which boundaries more than one of them found. This is the reading no single method can produce |
-| `derivation` | any |  | per method, what it actually used: the model and its means for the HMM, the seed for CBS, kmin and the raw and scaled gamma for PCF — plus each method's published provenance, and the reason where one declined to run |
+| `derivation` | any |  | per method, what it actually used: the model and its means for the HMM, the seed for CBS, kmin and the raw and scaled gamma for PCF (plus each method's published provenance, and the reason where one declined to run) |
 
 </details>
 
@@ -797,7 +798,7 @@ Read an Affymetrix array result's own somatic-mutation calls: one row per mutati
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one — and it refuses rather than guessing when there are several. |
+| `file` | string |  |  |  | which copy-number file in this project, by name. Unset, it is the project's only one, and it refuses rather than guessing when there are several. |
 | `detected_only` | boolean |  | `false` |  | report only the calls the producer detected. Default false: the undetected rows are what say the probe set was READ and came back wild type, which is a different answer from the probe set being absent. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -807,8 +808,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `summary` | string |  | how many mutation probe sets this file states, how many the producer detected, and which array wrote them |
-| `calls` | any |  | one entry per mutation probe set: probe_set (the producer's own identifier), call (its word — `Detected`, `Undetected`, or a third this reader passes through unchanged), detected (that word tested against the undetected one), score (MutScore, the statistic the call was made on), signal (QNSignal, the quantile-normalized signal behind the score), threshold_high and threshold_low (MutThreshHigh/MutThreshLow — the bars THIS probe set was graded at, which differ row to row), and from the array's annotation database for the genome the file states: gene, mutation (protein and cDNA change), cosmic (COSMIC id), chromosome, and position (1-based, the variant's first base); all five are null for a probe set that database does not list or when the file states no genome it is cached for. |
-| `detected` | any |  | the subset of `calls` whose word is not the undetected one — the mutations this sample actually carries, in the same shape |
+| `calls` | any |  | one entry per mutation probe set: probe_set (the producer's own identifier), call (its word (`Detected`, `Undetected`, or a third this reader passes through unchanged), detected (that word tested against the undetected one), score (MutScore, the statistic the call was made on), signal (QNSignal, the quantile-normalized signal behind the score), threshold_high and threshold_low (MutThreshHigh/MutThreshLow) the bars THIS probe set was graded at, which differ row to row), and from the array's annotation database for the genome the file states: gene, mutation (protein and cDNA change), cosmic (COSMIC id), chromosome, and position (1-based, the variant's first base); all five are null for a probe set that database does not list or when the file states no genome it is cached for. |
+| `detected` | any |  | the subset of `calls` whose word is not the undetected one: the mutations this sample actually carries, in the same shape |
 | `provenance` | any |  | which file answered, the container kind it was read from, the name of the data set the somatic table was found in, how many rows it holds, placement (which annotation database, genome and retrieval date placed the calls and how many it placed, or why none were placed), and the vocabulary note: the call words are the producer's own and are not normalized here |
 
 </details>
@@ -836,7 +837,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Design expression variants**: _Which codon-optimised variants of this CDS does an expression trial need, and how do they differ?_
 
-The expression-design deliverable: several coding sequences for one protein, each variant following a different published strategy (maximise codon adaptation, match the host's codon usage, harmonise with the native host, or preserve the initiation region), each scored by an engine — CAI, GC, the folding energy of the Kudla -4..+37 initiation window, and rare codons. It returns the comparison rather than one answer, because the strategies disagree about what limits expression and the researcher picks. Refuses a frame-shifted CDS, an internal stop or a missing host table rather than optimising nonsense.
+The expression-design deliverable: several coding sequences for one protein, each variant following a different published strategy (maximise codon adaptation, match the host's codon usage, harmonise with the native host, or preserve the initiation region), each scored by an engine (CAI, GC, the folding energy of the Kudla -4..+37 initiation window, and rare codons). It returns the comparison rather than one answer, because the strategies disagree about what limits expression and the researcher picks. Refuses a frame-shifted CDS, an internal stop or a missing host table rather than optimising nonsense.
 
 <sub>returns new records · runs locally on the engine · randomised, reproducible with its seed · deliverable: expression</sub>
 
@@ -857,13 +858,13 @@ The expression-design deliverable: several coding sequences for one protein, eac
 | `cds` | string |  |  |  | the coding sequence to redesign, in frame and start-codon first. Unset falls back to THE SELECTION, on the strand the selection or its matching annotation states, then to the whole open record. |
 | `feature` | string |  |  |  | redesign this annotated CDS or gene by NAME instead of the selection, exactly as `codon_usage_analysis` takes one. Its own strand is used. Takes precedence over the selection; `cds` still wins over both. |
 | `host_table` | string |  |  |  | the TARGET host's codon-usage table, BY NAME, as the Codon Usage panel lists it. This is the way to pass a table: it resolves against the tables loaded in this project, so the numbers come from a table someone built or fetched. Leave unset and the active table is used. |
-| `host_table_tsv` | string |  |  |  | ONLY for a table you are pasting yourself, measured elsewhere — prefer `host_table`, which names one this project already has. Do NOT write a table out from memory: codon frequencies are measured data, and a typed one is indistinguishable from a real one in the result. TSV: codon<TAB>count. Advanced. |
+| `host_table_tsv` | string |  |  |  | ONLY for a table you are pasting yourself, measured elsewhere: prefer `host_table`, which names one this project already has. Do NOT write a table out from memory: codon frequencies are measured data, and a typed one is indistinguishable from a real one in the result. TSV: codon<TAB>count. Advanced. |
 | `host_table_name` | string |  |  |  | how to name that table on every score it produced (e.g. "E. coli K-12, Kazusa"), so a reported CAI is attributable. |
-| `postures` | (`"max_cai"` · `"match_usage"` · `"harmonize"` · `"native_initiation"`)[] | **yes** |  |  | which strategies to design, in order. max_cai = every amino acid takes the target host's single most-used codon; match_usage = reproduce the target host's synonymous-codon distribution rather than its single best codon, so rare codons stay at their natural rate; harmonize = put each codon at the same relative adaptiveness it had in the gene's native host, so the elongation rhythm (and any pause the protein folds around) survives the transfer; native_initiation = leave nt +1…+37 of the coding sequence exactly as they are and match the host's codon usage only downstream, so the redesign cannot add secondary structure to the window Kudla found dominant. The set IS the deliverable — asking for one gets one, and there is no hidden default of three. |
-| `native_table` | string |  |  |  | the gene's NATIVE host codon table, BY NAME from this project's loaded tables — required only for the `harmonize` posture, which matches relative adaptiveness BETWEEN two hosts. It must be a DIFFERENT table from `host_table`: harmonising a host against itself is a difference of zero. |
-| `native_table_tsv` | string |  |  |  | ONLY for a native table you are pasting yourself — prefer `native_table`. Do not write one out from memory (see `host_table_tsv`). TSV: codon<TAB>count. Advanced. |
+| `postures` | (`"max_cai"` · `"match_usage"` · `"harmonize"` · `"native_initiation"`)[] | **yes** |  |  | which strategies to design, in order. max_cai = every amino acid takes the target host's single most-used codon; match_usage = reproduce the target host's synonymous-codon distribution rather than its single best codon, so rare codons stay at their natural rate; harmonize = put each codon at the same relative adaptiveness it had in the gene's native host, so the elongation rhythm (and any pause the protein folds around) survives the transfer; native_initiation = leave nt +1…+37 of the coding sequence exactly as they are and match the host's codon usage only downstream, so the redesign cannot add secondary structure to the window Kudla found dominant. The set IS the deliverable: asking for one gets one, and there is no hidden default of three. |
+| `native_table` | string |  |  |  | the gene's NATIVE host codon table, BY NAME from this project's loaded tables: required only for the `harmonize` posture, which matches relative adaptiveness BETWEEN two hosts. It must be a DIFFERENT table from `host_table`: harmonising a host against itself is a difference of zero. |
+| `native_table_tsv` | string |  |  |  | ONLY for a native table you are pasting yourself: prefer `native_table`. Do not write one out from memory (see `host_table_tsv`). TSV: codon<TAB>count. Advanced. |
 | `upstream` | string |  |  |  | the bases immediately 5' of the CDS (the 5'UTR/RBS region). Kudla's window starts 4 nt BEFORE the start codon, so without this the folding energy is reported over a truncated window and says so. |
-| `rare_below` | number |  |  | 0.01–0.99 | within-family frequency below which a codon counts as RARE, for the report only — it adds no constraint. Omit and no rare-codon count is reported, which is the honest answer: "rare" has no host-independent definition. |
+| `rare_below` | number |  |  | 0.01–0.99 | within-family frequency below which a codon counts as RARE, for the report only: it adds no constraint. Omit and no rare-codon count is reported, which is the honest answer: "rare" has no host-independent definition. |
 | `genetic_table` | string |  | `"Standard"` |  | genetic code for the translation constraint (default Standard). Advanced. |
 | `avoid_patterns` | string[] |  |  |  | literal patterns (restriction sites, homopolymers) every variant must not contain. |
 | `gc_min` | number |  |  | 0–1 | minimum GC fraction (0-1); set with gc_max. Advanced. |
@@ -879,13 +880,14 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `variants` | any |  | one entry per posture: its sequence, what it was optimising for, what it trades away, and every score with the engine that produced it |
 | `records` | any |  | the variants as sequence RECORDS, so the run leaves the user holding the designs it describes |
-| `protein` | string |  | the protein every variant encodes — asserted per variant, not assumed |
-| `region` | string |  | what was actually redesigned — the selection when there is one, otherwise the whole open record, naming the STRAND and where it came from. Empty when the caller passed `cds` outright, because then there is no region, only a sequence they named |
+| `protein` | string |  | the protein every variant encodes: asserted per variant, not assumed |
+| `region` | string |  | what was actually redesigned: the selection when there is one, otherwise the whole open record, naming the STRAND and where it came from. Empty when the caller passed `cds` outright, because then there is no region, only a sequence they named |
 | `distinct` | number |  | how many of the variants are DIFFERENT sequences |
 | `skipped` | any |  | postures that were asked for and could not run, each with the reason |
-| `best_cai` | string |  | the posture reaching the highest CAI — a ranking on ONE axis, never a recommendation |
+| `best_cai` | string |  | the posture reaching the highest CAI: a ranking on ONE axis, never a recommendation |
 | `least_structured` | string |  | the posture whose initiation window folds least tightly (the highest, least-negative dG) |
-| `report` | string |  | the whole comparison as Markdown — table, what each design trades, the provenance of every number, and the sequences — so it survives outside the transcript |
+| `marks_mean` | string |  | what the two marked columns mean, generated from this run, including which DIRECTION of the 5' dG column is the marked one, and that neither mark is a recommendation |
+| `report` | string |  | the whole comparison as Markdown (table, what each design trades, the provenance of every number, and the sequences) so it survives outside the transcript |
 
 </details>
 
@@ -995,9 +997,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `records` | any |  | the records the authority returned, in its own field names — wire them into a tool that takes ids, or read them in the transcript |
+| `records` | any |  | the records the authority returned, in its own field names: wire them into a tool that takes ids, or read them in the transcript |
 | `count` | number or null |  | how many records came back, which is a result even when it is zero |
-| `provenance` | any |  | the authority, the exact endpoints called and when — what makes an answer re-checkable without re-running it |
+| `provenance` | any |  | the authority, the exact endpoints called and when: what makes an answer re-checkable without re-running it |
 | `envelope` | any |  | the authority's whole answer: paging, totals and the query it actually ran |
 
 </details>
@@ -1321,7 +1323,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `summary` | string |  | what was read and what matched, in one sentence generated from this run |
-| `variants` | any |  | the matching records, up to `limit`: chrom, pos (1-based), ids, ref, alts, qual, filters, end and the record's own htslib class label. Genotypes are not included: `sample` filters on them and `variant_call_summary` counts them, and a cohort record would otherwise carry thousands of columns per row |
+| `variants` | any[] |  | the matching records, up to `limit`: chrom, pos (1-based), ids, ref, alts, qual, filters, end and the record's own htslib class label. Genotypes are not included: `sample` filters on them and `variant_call_summary` counts them, and a cohort record would otherwise carry thousands of columns per row |
 | `matched` | number |  | how many records matched: the full count, not the number of rows returned |
 | `read` | number |  | how many records were read before filtering. For a locus read this is the records in that window, NOT the file (`scope` says which) |
 | `scope` | string |  | whether the numbers describe the whole file or one region, and (when the file was too large to read whole) that its header alone was opened. A count read from a window must never be readable as the file's |
@@ -1353,7 +1355,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Score variant effect**: _How much less (or more) likely does ESM-2 find each substitution than the wild-type residue?_
 
-Score protein substitutions with ESM-2, the zero-shot way `facebookresearch/esm`'s own `predict.py` does: how much less (or more) likely the mutant residue is than the wild type at that site, under a protein language model. It ranks a saturation library without an assay — and it is a RANKING IN NATS, not a stability measurement: it carries no kcal/mol and is calibrated against nothing. THE MODEL IS DOWNLOADED ON FIRST RUN, 30 MB for the 8M export and 2.6 GB for the 650M one, then cached; a run in a browser with no network to Hugging Face will refuse rather than hang.
+Score protein substitutions with ESM-2, the zero-shot way `facebookresearch/esm`'s own `predict.py` does: how much less (or more) likely the mutant residue is than the wild type at that site, under a protein language model. It ranks a saturation library without an assay, and it is a RANKING IN NATS, not a stability measurement: it carries no kcal/mol and is calibrated against nothing. THE MODEL IS DOWNLOADED ON FIRST RUN, 30 MB for the 8M export and 2.6 GB for the 650M one, then cached; a run in a browser with no network to Hugging Face will refuse rather than hang.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -1371,10 +1373,10 @@ Score protein substitutions with ESM-2, the zero-shot way `facebookresearch/esm`
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `protein` | string | **yes** |  |  | the protein the positions are numbered against, one letter per residue. Wire a translation, or the CDS protein the library was designed on — the positions mean nothing without it. |
+| `protein` | string | **yes** |  |  | the protein the positions are numbered against, one letter per residue. Wire a translation, or the CDS protein the library was designed on: the positions mean nothing without it. |
 | `variants` | string[] | **yes** |  |  | the substitutions, in `A24D` form: wild-type residue, position, mutant residue. Every one is checked against `protein` first, because a scored substitution whose wild type does not match is a confident number about a protein nobody has. |
 | `model` | `"esm2_t6_8M"` · `"esm2_t12_35M"` · `"esm2_t33_650M"` |  | `"esm2_t6_8M"` |  | which published ESM-2 ONNX export to score under. The three sizes are a download decision as much as an accuracy one, and the label says which. Values: esm2_t6_8M (ESM-2 8M · 30.3 MB), esm2_t12_35M (ESM-2 35M · 134.5 MB), esm2_t33_650M (ESM-2 650M · 2.61 GB). |
-| `strategy` | `"wt-marginals"` · `"masked-marginals"` · `"pseudo-ppl"` |  | `"masked-marginals"` |  | how the score is computed. `masked-marginals` is ESM-1v's recommendation — one forward pass per residue, each with that site masked. `wt-marginals` is one pass over the wild type and the paper reports it as weaker. `pseudo-ppl` scores the whole mutant sequence and costs one pass per residue PER VARIANT, which is two orders of magnitude more; its number is a log-likelihood, not a ratio, and is comparable only against other variants of the same protein. Values: wt-marginals (Wild-type marginals), masked-marginals (Masked marginals), pseudo-ppl (Pseudo-perplexity). |
+| `strategy` | `"wt-marginals"` · `"masked-marginals"` · `"pseudo-ppl"` |  | `"masked-marginals"` |  | how the score is computed. `masked-marginals` is ESM-1v's recommendation: one forward pass per residue, each with that site masked. `wt-marginals` is one pass over the wild type and the paper reports it as weaker. `pseudo-ppl` scores the whole mutant sequence and costs one pass per residue PER VARIANT, which is two orders of magnitude more; its number is a log-likelihood, not a ratio, and is comparable only against other variants of the same protein. Values: wt-marginals (Wild-type marginals), masked-marginals (Masked marginals), pseudo-ppl (Pseudo-perplexity). |
 | `offset_idx` | number |  | `1` | 0–100000 | the number `position` counts from. 1 is ordinary protein numbering; set it when your variants are numbered against a mature chain or a construct that starts partway in. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1383,14 +1385,14 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `scores` | any |  | every variant with its score in nats, the strategy that produced it and the forward passes it cost — MOST DAMAGING FIRST, which is the reason to rank a library at all |
-| `ranked` | any |  | just the substitution notations, in the same order — the list to take forward into an order or a filter |
+| `scores` | any |  | every variant with its score in nats, the strategy that produced it and the forward passes it cost: MOST DAMAGING FIRST, which is the reason to rank a library at all |
+| `ranked` | any |  | just the substitution notations, in the same order: the list to take forward into an order or a filter |
 | `mostDamaging` | string |  | the lowest-scoring substitution. It is the model's opinion about likelihood, not a measured loss of function, and `caption` is the sentence that says so |
-| `leastDamaging` | string |  | the highest-scoring substitution — the one the model finds most ordinary |
+| `leastDamaging` | string |  | the highest-scoring substitution · the one the model finds most ordinary |
 | `caption` | string |  | the one sentence a score may never be shown without, generated from THIS run rather than fixed: what the number means under the strategy that produced it, and what it is not |
 | `model` | string |  | which ESM-2 export produced these scores. Scores from two models are not comparable |
 | `strategy` | string |  | which of the three strategies ran. Scores from two strategies are not comparable either, and pseudo-perplexity is not even the same quantity |
-| `passes` | number |  | forward passes the run cost — the price of the strategy, after the fact |
+| `passes` | number |  | forward passes the run cost: the price of the strategy, after the fact |
 | `variantCount` | number |  | how many substitutions were scored |
 
 </details>
@@ -1402,6 +1404,81 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "score_variant_effect",
   "arguments": {
     "protein": "<string>",
+    "variants": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### triage_variant_confirmation
+
+**Triage variant confirmation**: _Which of these calls does the published quality policy clear, which need Sanger, and which need a copy-number method instead?_
+
+Decide which called variants still need an orthogonal check and which the published criteria clear, then hand on the positions to confirm. A call is high quality when it meets ALL FOUR of: FILTER is PASS, QUAL at least 100, read depth at least 20x, and a variant allele fraction of at least 20%: the thresholds Lincoln-Boyea et al. validated over 825 samples and 1,109 variants with 100% concordance, and which they say every laboratory must set for itself, so all four are knobs here. Three answers, not two: cleared, Sanger, and ORTHOGONAL-ONLY for a copy-number or structural call, which Sanger cannot answer at all (that study sent those to MLPA or a CGH array). A criterion whose field the record does not carry is reported as unreadable and never counted as met. Wire `variants` from read_variant_calls; wire `sites` or `region_start`/`region_end` onward into a sequencing primer design. It does not judge clinical significance, which is not in the file, and it designs no primers.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The four criteria are read off the records as given: FILTER, QUAL, depth and allele fraction.
+- Depth and allele fraction are the SAMPLE's when a sample is named and genotypes are loaded, and the site's INFO otherwise; which was used is reported per call.
+- A laboratory sets its own thresholds. The defaults are PMC7952542's for a clinical exome.
+
+**Does not:**
+- It does not judge pathogenicity or clinical significance, which a call set does not carry.
+- The homopolymer exception runs only when a reference and a run length are both given: the authority names the exception and publishes no run length.
+- It designs no primers and runs no confirmation; it names what to confirm.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `variants` | object[] | **yes** |  |  | the calls to triage, each {chrom, pos, ref, alts, qual, filters, info}. Wire `variants` from read_variant_calls. |
+| `sample` | string |  |  |  | the sample whose FORMAT/DP and FORMAT/AD are read. These are what the criteria are written over; without it the site's INFO/DP and INFO/AF stand in, which are different quantities, and every call says which it was graded on. |
+| `require_pass` | boolean |  | `true` |  | require FILTER to read PASS. A FILTER column of `.` means the filters were not applied, which is reported as unreadable rather than as a pass. |
+| `min_qual` | number |  | `100` | ≥ 0 | QUAL floor: the Phred-scaled quality of the assertion in ALT (VCF 4.5). 100 is the published threshold. |
+| `min_depth` | number |  | `20` | ≥ 0 | read-depth floor at the site. 20x is the published threshold. In x. |
+| `min_allele_fraction` | number |  | `20` | 0–100 | variant allele fraction floor. 20% is the published threshold. In %. |
+| `reference` | string |  |  |  | the reference bases the calls were made against, for the homopolymer exception. Wire a record or paste the sequence; leave unset and that check is not run. Advanced. |
+| `offset` | number |  | `1` | ≥ 1 | the 1-based coordinate the reference's FIRST base has in the call set's contig. 1 means the reference is the whole contig. Advanced. |
+| `homopolymer_run` | number |  |  | ≥ 2 | a homopolymer run at least this long in the reference makes an otherwise-cleared call a Sanger one. NO DEFAULT: the authority names the exception and publishes no length, so a number here is yours. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `summary` | string |  | what the policy cleared and what it did not, in one sentence generated from this run |
+| `to_confirm` | any[] |  | the calls needing Sanger confirmation, each with the criteria it failed: the set to design over |
+| `orthogonal` | any[] |  | the calls Sanger cannot answer: copy-number and structural records, for MLPA or a CGH array |
+| `sites` | any |  | the positions to confirm, in editor coordinates (0-based, end-inclusive) under `offset`: for the map and for a sequencing walk |
+| `cleared` | number |  | how many calls met every criterion and need no confirmation |
+| `needs_sanger` | number |  | how many need Sanger confirmation |
+| `needs_orthogonal` | number |  | how many need a copy-number method instead of Sanger |
+| `region_start` | number or null |  | the first position to confirm, in editor coordinates: wire into a sequencing primer walk |
+| `region_end` | number or null |  | the last position to confirm, in editor coordinates: wire into a sequencing primer walk |
+| `calls` | any |  | every call with its verdict, how many of the four criteria it met, the reasons it is not cleared, the criteria that could not be read, and the numbers behind them with their source |
+| `unreadable` | any |  | criteria that could not be read on at least one call, with how many calls each cost |
+| `criteria` | any |  | the four thresholds this run graded against, and whether the homopolymer exception was evaluated |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "triage_variant_confirmation",
+  "arguments": {
     "variants": [],
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"

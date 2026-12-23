@@ -2,7 +2,7 @@
 
 _Everything else a bench scientist asks of a sequence._
 
-79 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+90 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -16,8 +16,10 @@ _Everything else a bench scientist asks of a sequence._
 | [`blast_project_sequences`](#blast_project_sequences) | Which of this project's own records carry this span, with what E-values? |
 | [`blast_search`](#blast_search) | Which public sequences resemble this one, with what E-values? |
 | [`build_blast_hit_network`](#build_blast_hit_network) | At this identity cut-off, how many groups do these hits fall into? |
+| [`build_cgmlst_scheme`](#build_cgmlst_scheme) | Which loci do these genomes define, and which of them does nearly every genome carry? |
 | [`calibrate_flow_cytometry_beads`](#calibrate_flow_cytometry_beads) | Which bead population is each event, and how does each channel map to MEF? |
-| [`call_cgmlst_alleles`](#call_cgmlst_alleles) | What is this strain's cgMLST allelic profile by exact DNA match against the given scheme? |
+| [`call_cgmlst_alleles`](#call_cgmlst_alleles) | Which allele does each strain carry at each locus of this scheme, and why has a locus none? |
+| [`characterize_gate_response`](#characterize_gate_response) | What are this gate's ymin, ymax, K and n, measured rather than assumed? |
 | [`check_assay_decay`](#check_assay_decay) | How often do a published assay's oligos mismatch the genomes circulating now, and where in each oligo do the mismatches sit? |
 | [`check_flow_cytometry_quality`](#check_flow_cytometry_quality) | Which stretches of this acquisition were unstable, and which events should be removed? |
 | [`check_primer_specificity`](#check_primer_specificity) | Do these primer pairs make products off their template, and which pair ranks best by it? |
@@ -25,14 +27,19 @@ _Everything else a bench scientist asks of a sequence._
 | [`classify_flow_cytometry_events`](#classify_flow_cytometry_events) | Which population would a model trained on the gated ones assign each event to, or where does the density put a 2-D gate? |
 | [`cluster_flow_cytometry_events`](#cluster_flow_cytometry_events) | Which clusters do the events of this population form, and how large is each? |
 | [`cluster_flow_cytometry_flowsom`](#cluster_flow_cytometry_flowsom) | Which cell populations does FlowSOM find in this file, and how large is each? |
+| [`collect_ebi_job`](#collect_ebi_job) | What did this EMBL-EBI job find, or is it still running? |
 | [`compare_antibodies`](#compare_antibodies) | How do these antibodies' heavy (or light) variable domains differ position by position, and how do their lengths, pI, charge, hydropathy, extinction and CDR charge compare? |
 | [`compare_interfaces`](#compare_interfaces) | Does this model complex put its chains together the way the native complex does, interface by interface, and how good is it by the CAPRI criteria? |
+| [`compare_strain_profiles`](#compare_strain_profiles) | How many loci separate these strains, and which strain is each one closest to? |
+| [`compare_targets`](#compare_targets) | Of these genes, which is further along as a drug target, and on whose evidence? |
 | [`compile_target_dossier`](#compile_target_dossier) | Is this gene worth pursuing as a drug target, and on whose evidence? |
 | [`correct_flow_cytometry_batches_cycombine`](#correct_flow_cytometry_batches_cycombine) | Where must each cell move so that the batches agree within every group of similar cells, without a control sample? |
 | [`enzyme_cut_counts`](#enzyme_cut_counts) | How many times does each enzyme cut this molecule? |
 | [`estimate_cytof_spillover`](#estimate_cytof_spillover) | How much does each metal channel of this mass cytometry panel spill into the others? |
+| [`estimate_detection_limits`](#estimate_detection_limits) | How few copies does this qPCR assay detect reliably, and how few can it still count? |
 | [`estimate_dn_ds`](#estimate_dn_ds) | How fast have these coding sequences changed at amino-acid-altering sites relative to silent ones, pair by pair? |
 | [`estimate_flow_cytometry_scale`](#estimate_flow_cytometry_scale) | Which transform parameters does this data itself support? |
+| [`estimate_pool_pin_pis`](#estimate_pool_pin_pis) | Is each gene's within-sample diversity skewed toward amino-acid changes (πN/πS > 1) or away from them (purifying selection)? |
 | [`estimate_spectra_from_controls`](#estimate_spectra_from_controls) | What spectral signatures do these single-stain controls imply? |
 | [`estimate_spillover_from_controls`](#estimate_spillover_from_controls) | What spillover matrix do these compensation controls imply? |
 | [`filter_items`](#filter_items) | Which rows of this table meet the condition, and how many were dropped? |
@@ -58,12 +65,14 @@ _Everything else a bench scientist asks of a sequence._
 | [`infer_genetic_code`](#infer_genetic_code) | What does each of the 64 codons mean in this genome, which of them depart from the standard code, and which published translation table is it nearest? |
 | [`isotope_envelope`](#isotope_envelope) | What coarse isotope pattern does this peptide or formula show: the heights and masses of M, M+1, M+2 and beyond? |
 | [`isotopic_composition`](#isotopic_composition) | Which isotopic composition is this peptide most likely to carry, and how abundant is it? |
+| [`jackhmmer`](#jackhmmer) | Which proteins in this database are homologs of the query, including the remote ones an iterated profile finds and a single search misses? |
 | [`linkage_disequilibrium`](#linkage_disequilibrium) | How much linkage disequilibrium is there between each pair of biallelic sites, and which sites survive pruning? |
 | [`load_trace`](#load_trace) | What bases, qualities and trim bounds does this Sanger trace carry? |
 | [`mask_sequence`](#mask_sequence) | Which stretches of this sequence should a similarity search not seed on? |
 | [`match_part_by_sequence`](#match_part_by_sequence) | Which published iGEM part carries exactly these bases? |
 | [`mcdonald_kreitman_test`](#mcdonald_kreitman_test) | Is the ratio of amino-acid-changing to silent change the same within a species as between species, or has selection moved it? |
 | [`miqe_checklist`](#miqe_checklist) | Which MIQE 2.0 items does a qPCR paper provide, and where, or why are they omitted? |
+| [`normalize_across_runs`](#normalize_across_runs) | How much is each target changed against the controls, once several reference genes and the differences between plates are accounted for? |
 | [`normalize_cytof_beads`](#normalize_cytof_beads) | How much did the instrument's sensitivity drift over these acquisitions, and what are the counts with that drift taken out? |
 | [`normalize_flow_cytometry_batch`](#normalize_flow_cytometry_batch) | Do the same populations sit at the same place on each channel across these samples, and if not, by how much must each be moved? |
 | [`normalize_flow_cytometry_cytonorm`](#normalize_flow_cytometry_cytonorm) | How must each batch be moved so that its control sample matches the others, and what does that do to the samples of that batch? |
@@ -72,7 +81,7 @@ _Everything else a bench scientist asks of a sequence._
 | [`read_mgf`](#read_mgf) | What spectra does this MGF file hold? |
 | [`read_mzml`](#read_mzml) | What spectra, precursors and acquisition metadata does this mzML run hold? |
 | [`read_structure`](#read_structure) | What is in this structure file: chains, sequences, ligands, solvent, disulfides, modified residues, B-factors, cell, resolution and experiment? |
-| [`record_composition`](#record_composition) | What is this record made of: molecular weight under its own topology, GC and AT, and the per-symbol census? |
+| [`record_composition`](#record_composition) | What is this record made of: molecular weight under its own topology, GC and AT, how unpredictable its residues are, and the per-symbol census? |
 | [`relative_expression`](#relative_expression) | How much does a gene's expression change between groups, by delta-delta-Ct, delta-Ct or the standard-curve model, with a significance test on request? |
 | [`reverse_complement`](#reverse_complement) | What is the reverse complement of this sequence, with its annotations carried over? |
 | [`scan_g_quadruplexes`](#scan_g_quadruplexes) | Where can one strand of this sequence fold into a G-quadruplex, how good is each candidate, and which gene does it sit by? |
@@ -84,8 +93,10 @@ _Everything else a bench scientist asks of a sequence._
 | [`summarize_rows`](#summarize_rows) | What is this table column's summary: its largest, smallest, median, mean or spread, overall or per group? |
 | [`synthesize_flow_cytometry`](#synthesize_flow_cytometry) | What does this file support, read before any question is asked? |
 | [`target_decoy_qvalues`](#target_decoy_qvalues) | What q-value does each peptide-spectrum match get by target-decoy competition, and how many pass a threshold? |
+| [`test_against_shuffles`](#test_against_shuffles) | Is this motif, fold, reading frame or repeat more, or less, than this sequence's own composition gives by chance? |
 | [`test_cytometry_spatial_interactions`](#test_cytometry_spatial_interactions) | Which cell types sit next to each other more, or less, often than a random arrangement of the same cells? |
 | [`test_rna_covariation`](#test_rna_covariation) | Which column pairs of this RNA alignment covary beyond what the phylogeny explains, and which base pairs of its structure do they support? |
+| [`test_stratified_counts`](#test_stratified_counts) | Do these two factors go together within groups, and not only because the groups differ in both? |
 | [`translate_sequence`](#translate_sequence) | What protein does this DNA encode, under the genetic code chosen? |
 
 ---
@@ -295,7 +306,7 @@ What a primer pair does on a SPLICED transcript versus genomic DNA: the products
 
 **Does not:**
 - Answers for the ONE transcript named: another isoform of the same gene can behave differently.
-- A junction-spanning primer is blind to gDNA by construction, not by efficiency — this does not model partial priming.
+- A junction-spanning primer is blind to gDNA by construction, not by efficiency: this does not model partial priming.
 
 **Validated:** against the reference implementation by 2 golden suites.
 
@@ -316,10 +327,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `junctionSpanning` | boolean |  | a primer's own footprint straddles an exon junction, so this pair cannot prime on genomic DNA at all — the property an RT-PCR assay is designed for. Branch a workflow on this |
+| `junctionSpanning` | boolean |  | a primer's own footprint straddles an exon junction, so this pair cannot prime on genomic DNA at all: the property an RT-PCR assay is designed for. Branch a workflow on this |
 | `gdnaWouldAmplify` | boolean |  | the same pair also makes a product on genomic DNA, so a contaminated RNA prep gives a band |
 | `products` | any |  | one row per product: its transcript interval, its genomic interval, the genomic PIECES a spliced product maps to (several when it spans a junction), and whether it forms on the transcript only, genomic only, or both |
-| `intronBp` | number | bp | intron removed by splicing — the size difference between a genomic and a transcript product on the gel |
+| `intronBp` | number | bp | intron removed by splicing · the size difference between a genomic and a transcript product on the gel |
 | `transcriptLengthBp` | number | bp | length of the spliced transcript |
 | `placements` | any |  | per primer: where it binds on the transcript, and which junction offsets its footprint straddles |
 
@@ -521,7 +532,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `table` | any |  | populations × samples: counts, % of parent, % of total, and the samples refused |
+| `table` | any |  | populations × samples: counts, % of parent, % of total, the samples refused, and `medians` as [population][channel][sample] over `channels`: the reading a dose-response is built from, which a percentage cannot answer (IOP-26b) |
 | `comparisons` | any |  | per population: the groups, their means and the tests |
 | `two_way` | any |  | per population: the two-way ANOVA table (df, sum of squares, mean square, F, p per term and the residuals), or why none |
 | `concordance` | any |  | per sample the manual and automated % of parent and the cut, and Lin's concordance correlation with its 95% interval, scale and location shifts and bias-correction factor |
@@ -680,7 +691,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Build BLAST hit network**: _At this identity cut-off, how many groups do these hits fall into?_
 
-Build a similarity network of a BLAST search's own hits: every pair of subjects that reach a percent-identity cut-off is joined, the connected components are the groups, and the nodes are laid out either by a force simulation or on the first two principal coordinates of the distance matrix. This is the EFI-EST and CLANS reading of a hit table — it answers how many groups there are and which subjects are joined to nothing, which a tree's branch lengths bury.
+Build a similarity network of a BLAST search's own hits: every pair of subjects that reach a percent-identity cut-off is joined, the connected components are the groups, and the nodes are laid out either by a force simulation or on the first two principal coordinates of the distance matrix. This is the EFI-EST and CLANS reading of a hit table: it answers how many groups there are and which subjects are joined to nothing, which a tree's branch lengths bury.
 
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
 
@@ -698,9 +709,9 @@ Build a similarity network of a BLAST search's own hits: every pair of subjects 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `hits` | object[] |  |  |  | the subjects to group — wire a BLAST node's `hits` output here. Each hit's own HSPs are the alignment the distances are measured over. |
+| `hits` | object[] |  |  |  | the subjects to group · wire a BLAST node's `hits` output here. Each hit's own HSPs are the alignment the distances are measured over. |
 | `program` | `"blastn"` · `"megablast"` · `"dc-megablast"` · `"blastp"` · `"blastx"` · `"tblastn"` · `"tblastx"` |  | `"blastn"` |  | the program that produced those hits, as the search reported it (`provenance.program`). Only the nucleotide programs can be grouped: every distance model in the phylogenetics engine is a nucleotide model, so blastp and the translated programs are refused with that reason rather than measured on protein. |
-| `query_length` | number |  | `0` | ≥ 0 | the query's length in bases, as the search reported it (`provenance.queryLength`) — the axis the hits are anchored to. |
+| `query_length` | number |  | `0` | ≥ 0 | the query's length in bases, as the search reported it (`provenance.queryLength`): the axis the hits are anchored to. |
 | `min_column_share` | number |  | `0.5` | 0–1 | drop a subject that aligns to less than this share of the anchored axis. A hit covering a tenth of the query is a real hit and a misleading tip: its distance to everything else is mostly gaps. |
 | `include_query` | boolean |  | `true` |  | put the query in the network as a node of its own. |
 | `threshold` | number |  | `0.7` | 0–1 | join two subjects when they are at least this identical, 0 to 1. The cut-off IS the result: raise it and the groups split. |
@@ -717,7 +728,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `reading` | string |  | one paragraph, written from this run: how many groups at this cut-off, the largest, the unjoined, and how far to trust the layout |
-| `components` | number |  | how many groups the subjects fall into at this cut-off — the reading |
+| `components` | number |  | how many groups the subjects fall into at this cut-off: the reading |
 | `singletons` | number |  | subjects joined to nothing at this cut-off, which is a finding of its own |
 | `edges` | number |  | how many pairs reached the cut-off |
 | `groups` | any |  | each group, by subject name |
@@ -731,6 +742,76 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "build_blast_hit_network",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### build_cgmlst_scheme
+
+**Build cgMLST scheme**: _Which loci do these genomes define, and which of them does nearly every genome carry?_
+
+Build a gene-by-gene (cgMLST) scheme from your OWN genomes, when no public scheme exists for the organism: chewBBACA's CreateSchema picks one representative coding sequence per locus, AlleleCall then adds every allele the genomes hold, and ExtractCgMLST keeps the loci nearly all of them carry. Returns the scheme as a FASTA in the `<locus>_<alleleId>` form call_cgmlst_alleles takes, both whole and cut to the core. Give the genomes as assembly contigs or as coding sequences, naming each record's strain in its header. Validated against chewBBACA 3.5.4 with BLAST+ 2.17.0.
+
+<sub>read-only · runs locally on the engine · long-running</sub>
+
+**Assumes:**
+- A locus is a cluster of proteins separated at the BLAST score ratio given; it is named after the coding sequence it was first seen as.
+- chewBBACA's own fixed clustering constants (40 length groups, 0.2 to join a cluster, 0.9 to be the same sequence) are upstream's and are not options.
+
+**Does not:**
+- Locus names and allele numbers are this run's. They match no published scheme, and another build of the same genomes agrees with neither.
+- A core genome is only as good as the genomes given: over a handful, nearly every locus looks core.
+- A locus nothing in these genomes carries cannot be in the scheme, so a scheme built from one lineage does not describe the species.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `genomes` | string | **yes** |  |  | the genomes as a FASTA, naming each record's strain in its header: `>contig1 [strain=isolate-01]`. Records naming no strain fall to `strain`. |
+| `strain` | string |  | `"strain"` |  | the name of the strain for records whose header names none. |
+| `input_kind` | `"cds"` · `"genome"` |  | `"genome"` |  | whether the sequences are predicted coding sequences or assembly contigs, in which genes are predicted first. Values: cds (Coding sequences), genome (Assembly contigs). |
+| `gene_model` | `"train"` · `"meta"` |  | `"train"` |  | how genes are found: trained on each strain (at least 20 kb each), or by the metagenomic models. Values: train (Trained on the strain), meta (Metagenomic models). Only applies when input_kind is genome. |
+| `thresholds` | string |  | `"0.95,0.99,1"` |  | the shares of the genomes a locus must be present in to count as core, separated by commas. The strictest is the scheme returned as core_scheme. |
+| `bsr` | number |  | `0.6` | 0–1 | at or above which two proteins are one locus. Advanced. |
+| `min_length` | number |  | `201` | ≥ 0 | shortest coding sequence that can SEED a locus, in bases. It does not limit the alleles added to that locus later. In bp. Advanced. |
+| `size_threshold` | number |  | `0.2` | 0–1 | how far from the locus's usual length a gene may be, as a fraction, before its call is withheld as ASM or ALM. Advanced. |
+| `genetic_code` | number |  | `11` | ≥ 1 | NCBI genetic code number. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `scheme` | string or null |  | the whole scheme as a FASTA, every record `<locus>_<alleleId>` — wire into call_cgmlst_alleles' `scheme` |
+| `core_scheme` | string or null |  | the same, cut to the loci present in at least the strictest share asked for |
+| `core` | any |  | per threshold: the share, how many loci reach it, and their names |
+| `loci` | any |  | per locus: its name, how many alleles the genomes hold, and how many genomes carry it |
+| `curve` | any |  | genomes added from the most complete to the least, and the core size at each threshold so far — how far the core has settled |
+| `profiles_table` | string or null |  | the genomes' own profiles against the new scheme, tab-separated, which compare_strain_profiles reads |
+| `summary` | any |  | genomes, loci, alleles, core size and the coding sequences read |
+| `reading` | string |  | one line: the loci built, the alleles they carry, and how many are core |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "build_cgmlst_scheme",
+  "arguments": {
+    "genomes": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -801,30 +882,36 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ### call_cgmlst_alleles
 
-**Call cgmlst alleles**: _What is this strain's cgMLST allelic profile by exact DNA match against the given scheme?_
+**Call cgMLST alleles**: _Which allele does each strain carry at each locus of this scheme, and why has a locus none?_
 
-Call a bacterial strain's core-genome MLST allelic profile by exact DNA match against a gene-by-gene scheme, as chewBBACA does in DNA-exact mode (--mode 1). Each of the strain's coding sequences is hashed (SHA-256 of its DNA) and matched to the scheme's known alleles; every locus is classified EXC (one exact match, giving the allele id), NIPHEM (two or more exact matches, a paralog), or not-found (PLNF for CDS input, LNF for a genome). Give the scheme as a FASTA whose record ids are `<locus>_<alleleId>` (chewBBACA's own convention) and the strain as its CDS FASTA. Validated against chewBBACA 3.5.4 on real E. coli K-12 MG1655 scheme and CDSs. New alleles and BLAST-score-ratio classes (INF, ASM, ALM, PLOT, LOTSC, PAMA) are chewBBACA's higher modes and are not called here.
+Call the core-genome MLST allelic profile of one or more bacterial strains against a gene-by-gene scheme, with every class chewBBACA assigns: EXC (known allele), INF (new allele), NIPH and NIPHEM (paralogs), PLOT3, PLOT5 and LOTSC (cut by a contig end), ASM and ALM (unusual length), PAMA (one gene at several loci), LNF and PLNF (not found). `mode` picks how far it looks: exact DNA, exact protein, clustered proteins, or the full search. Give the scheme as a FASTA whose record ids are `<locus>_<alleleId>`, and the strains as coding sequences or as assembly contigs. Validated against chewBBACA 3.5.4 with BLAST+ 2.17.0 on twelve E. coli strains.
 
-<sub>read-only · runs locally on the engine</sub>
+<sub>read-only · runs locally on the engine · long-running</sub>
 
 **Assumes:**
 - The scheme's record ids follow chewBBACA's `<locus>_<alleleId>` convention, so the locus and allele id are read from the header.
-- The input CDSs are the strain's coding sequences in the same orientation the scheme alleles are stored (DNA-exact matching does not try the reverse complement).
+- The scheme's loci are whole coding sequences. The partial gene fragments of a classical seven-locus MLST scheme are not.
 
 **Does not:**
-- Only exact DNA matches are called. A CDS that is a new allele, truncated, or at a contig tip is reported as not-found, not as INF/ASM/ALM/PLOT, which need chewBBACA's BLAST modes.
+- New alleles are numbered within the run. Only the scheme's curators can give a number other laboratories share.
 - A locus absent from the scheme is not reported; the profile covers the scheme's loci only.
 
-**Validated:** against the reference implementation by 1 golden suite.
+**Validated:** against the reference implementation by 2 golden suites.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `scheme` | string | **yes** |  |  | the cgMLST scheme as a FASTA, every record id `<locus>_<alleleId>` (chewBBACA's per-locus files concatenated). |
-| `cds` | string | **yes** |  |  | the strain's coding sequences as a FASTA, 5' to 3'. |
-| `strain` | string |  | `"strain"` |  | a name for the strain, used in the profile. |
-| `input_kind` | `"cds"` · `"genome"` |  | `"cds"` |  | whether the input is predicted CDSs (not-found is PLNF) or a genome assembly (not-found is LNF). |
+| `cds` | string | **yes** |  |  | the strain's coding sequences or contigs as a FASTA. For several strains, name each record's strain in its header: `>contig1 [strain=isolate-01]`. |
+| `strain` | string |  | `"strain"` |  | the name of the strain for records whose header names none. |
+| `input_kind` | `"cds"` · `"genome"` |  | `"cds"` |  | whether the sequences are predicted coding sequences or assembly contigs, in which genes are predicted first. Values: cds (Coding sequences), genome (Assembly contigs). |
+| `gene_model` | `"train"` · `"meta"` |  | `"train"` |  | how genes are found: trained on each strain (at least 20 kb each), or by the metagenomic models. Values: train (Trained on the strain), meta (Metagenomic models). Only applies when input_kind is genome. |
+| `mode` | `"exact"` · `"protein"` · `"clustered"` · `"full"` |  | `"full"` |  | how far to look, each stage taking only what the one before left: exact DNA, exact protein, proteins clustered to a representative, everything. Values: exact (Exact DNA), protein (Exact protein), clustered (Clustered proteins), full (Full). |
+| `bsr` | number |  | `0.6` | 0–1 | least ratio of the alignment score to the representative's self-score. Only applies when mode is clustered or full. Advanced. |
+| `size_threshold` | number |  | `0.2` | 0–1 | how far from the locus's usual length a gene may be, as a fraction, before it is ASM or ALM. Only applies when mode is clustered or full. Advanced. |
+| `min_length` | number |  | `201` | ≥ 0 | shortest coding sequence considered beyond exact DNA, in bases. Only applies when mode is protein or clustered or full. Advanced. |
+| `genetic_code` | number |  | `11` | ≥ 1 | NCBI genetic code number. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -832,10 +919,15 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `profile` | any |  | the strain's call per scheme locus: locus, value (allele id for EXC, else the class label), class and the matched allele ids |
-| `counts` | any |  | how many loci fell in each class (EXC, NIPHEM, PLNF, LNF) |
-| `summary` | any |  | loci in the scheme, CDSs given and classified, and the exact-match rate |
-| `reading` | string |  | one line: how many of the scheme's loci were called by exact match, and the paralog count |
+| `profile` | any |  | one row per strain and locus: strain, locus, value (allele id, INF-<id> for a new one, else the class), class, meaning, matched alleles, and `at` — where the called gene lies on its contig, for contig input |
+| `gene_locations` | any |  | per called locus, where its gene lies: strain, locus, contig, begin, end and strand, 1-based inclusive. Empty when the input was coding sequences rather than contigs, because then no position was derived |
+| `profiles_table` | string or null |  | the profiles as a tab-separated table, strains by loci, which compare_strain_profiles reads |
+| `profile_record` | object or null |  | one strain's profile as a record; wire several calls into compare_strain_profiles' `records`. Empty when the run typed several strains: their profiles are in profiles_table |
+| `novel_alleles` | string or null |  | the new alleles as a FASTA, ready to append to the scheme |
+| `strains` | any |  | per strain: the number of loci in each class and the coding sequences given, classified and invalid |
+| `counts` | any |  | how many calls fell in each class, over all strains |
+| `summary` | any |  | strains, loci, coding sequences, calls given an allele, new alleles and the call rate |
+| `reading` | string |  | one line: how many loci were given an allele, known and new |
 
 </details>
 
@@ -860,11 +952,80 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### characterize_gate_response
+
+**Characterize Gate response**: _What are this gate's ymin, ymax, K and n, measured rather than assumed?_
+
+Fit a MEASURED titration to a gate's four response parameters (ymin, ymax, K and n): the same equation and the same units a Cello UCF carries, so a gate characterised at your bench can be read beside the published ones. Give it the input level of each point and what the gate put out; give it the autofluorescence and measurement-standard medians too and it converts raw fluorescence to RPU first, by the published ratio. This is the LEARN leg: every other circuit tool reads fitted parameters, and this is the one that produces them.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The response is the UCF's own equation, `ymin + (ymax - ymin) / (1.0 + (x / K)^n)`.
+- A reading in RPU is relative to BBa_J23101 measured in the same run on the same instrument (Kelly et al. 2009, J Biol Eng 3:4 (doi:10.1186/1754-1611-3-4)).
+- Residuals are minimised in log10 of the output, which no authority publishes: it is this engine's choice, so that the OFF state constrains the fit at all.
+
+**Does not:**
+- It fits the points it is given: a titration that never crosses the half-maximum places K by extrapolation, and the result says so.
+- It does not judge whether the gate is usable in a circuit: that is the dynamic range `design_genetic_circuit` predicts from these parameters.
+- RPU cancels instrument and condition, not host: parameters measured in your strain describe your strain.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `inputs` | number[] | **yes** |  |  | the input level at each titration point, in RPU, in the same order as `outputs`. |
+| `outputs` | number[] | **yes** |  |  | what the gate produced at each point: already in RPU, or the raw median fluorescence when `autofluorescence` and `standard` are given. |
+| `autofluorescence` | number |  |  | ≥ 0 | median fluorescence of the autofluorescence control: cells carrying no reporter. Given with `standard`, every output is converted to RPU before the fit. |
+| `standard` | number |  |  | ≥ 0 | median fluorescence of the cells carrying the measurement standard (p15A plasmid, constitutive YFP from BBa_J23101), measured in the same run. |
+| `output_unit` | `"rpu"` · `"instrument"` |  | `"rpu"` |  | what `outputs` are in: `rpu` when they are already relative promoter units (a published curve, or a conversion done upstream), `instrument` for raw medians, which are converted only if `autofluorescence` and `standard` are given, and otherwise fitted as given with the parameters left in the instrument's units. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `ymin` | number |  | minimal transcription: the gate's output when its input is saturating, in RPU: the leak that decides whether a circuit composes |
+| `ymax` | number |  | maximal transcription, in RPU |
+| `K` | number |  | the half-maximum: the input level at which the output is halfway between ymin and ymax, in RPU |
+| `n` | number |  | cooperativity: how sharply the gate switches |
+| `log_rmse` | number | log10 output | root mean squared residual in log10 of the output: the objective's own units, so 0.05 is about 12% off per point |
+| `points` | number |  | how many usable points the fit stands on |
+| `caveats` | any |  | what this fit does NOT establish, generated from the run: an extrapolated half-maximum, a span under one decade, points dropped as unusable |
+| `equation` | string |  | the equation these parameters belong to, so a reader never has to assume which Hill form |
+| `unit` | string |  | what the levels are relative to, or that they were taken as given |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "characterize_gate_response",
+  "arguments": {
+    "inputs": [],
+    "outputs": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### check_assay_decay
 
 **Check assay decay**: _How often do a published assay's oligos mismatch the genomes circulating now, and where in each oligo do the mismatches sit?_
 
-Check a published PCR or sequencing assay against the sequences that are circulating now: for each oligo, where its best binding site is in each genome, how many positions mismatch, and whether a mismatch sits in the 3′ end a polymerase has to extend through. It answers the question an assay's age raises — the design was made against the genomes available on the day, and the target has drifted under it since — as a RATE per oligo with an exact binomial interval, plus the mismatch count at each position of the oligo, which is the shape a manufacturer's own in-silico inclusivity table takes. IUPAC codes in an oligo are read as the breadth its designers meant, so a position a code covers is never a mismatch; a site overlapping ambiguous bases in a submitted assembly is missing data and leaves that genome out of that oligo's denominator rather than counting as a match or a mismatch. A probe gets no 3′-end rate, because it is not extended. Graded against EMBOSS fuzznuc on every oligo of twelve published SARS-CoV-2 assays over 400 genomes.
+Check a published PCR or sequencing assay against the sequences that are circulating now: for each oligo, where its best binding site is in each genome, how many positions mismatch, and whether a mismatch sits in the 3′ end a polymerase has to extend through. It answers the question an assay's age raises (the design was made against the genomes available on the day, and the target has drifted under it since) as a RATE per oligo with an exact binomial interval, plus the mismatch count at each position of the oligo, which is the shape a manufacturer's own in-silico inclusivity table takes. IUPAC codes in an oligo are read as the breadth its designers meant, so a position a code covers is never a mismatch; a site overlapping ambiguous bases in a submitted assembly is missing data and leaves that genome out of that oligo's denominator rather than counting as a match or a mismatch. A probe gets no 3′-end rate, because it is not extended. Graded against EMBOSS fuzznuc on every oligo of twelve published SARS-CoV-2 assays over 400 genomes.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1432,6 +1593,81 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### collect_ebi_job
+
+**Collect EBI job**: _What did this EMBL-EBI job find, or is it still running?_
+
+Read the result of a job that is already at EMBL-EBI, by its job id: a BLAST search, an InterProScan scan, or any alignment, HMMER, PSI-BLAST, Phobius, RADAR or Pratt run. EMBL-EBI keeps a result for some days, so a search submitted earlier, in another session or on its website is read rather than run again. Submits nothing, sends no sequence and needs no email. Turn `wait` off to ask only whether the job has finished.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Does not:**
+- Needs the network.
+- EMBL-EBI deletes a result after some days, and an expired id reads the same as a mistyped one.
+
+**No scientific claim:** Relays the remote service's own result unchanged; it computes no number of its own, so the service is the authority for what comes back.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `job_id` | string | **yes** |  |  | the EMBL-EBI job id. The tool that submitted it reports it as `jobId`, and the service is read from it. |
+| `wait` | boolean |  | `true` |  | keep asking until the job finishes. Off asks once, and an unfinished job comes back with its status and no result. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `status` | string or null |  | what EMBL-EBI says about the job: FINISHED, RUNNING or QUEUED |
+| `service` | string or null |  | the service that ran it, as EMBL-EBI names it |
+| `query` | string |  | the sequence a BLAST search or an InterProScan scan was run with, as EMBL-EBI kept it |
+| `matches` | any |  | the InterProScan matches with their residue spans |
+| `jobId` | string or null |  | the job id that was read, which is what a methods section cites |
+| `hits` | any |  | every hit, with its HSPs, accession, organism and the links the service sent |
+| `hitCount` | number or null |  | how many subjects matched |
+| `topHit` | any |  | the best hit by E-value: what a "what is this?" step reads |
+| `topExpect` | number or null |  | the best hit's E-value; wire into a $when to branch on significance |
+| `topIdentity` | number or null | % | percent identity of the best hit's best HSP |
+| `topCoverage` | number or null |  | what fraction of the query the best hit covers, 0–1 |
+| `sequences` | string or null |  | the hit subjects as FASTA, ready to wire straight into an alignment or a tree |
+| `tabular` | string or null |  | the hits as BLAST's own outfmt 6 table, for download or a downstream parser |
+| `provenance` | any |  | the binary, the command line EBI ran, the databases as built, and the search space the E-values are relative to |
+| `alignment` | any |  | the aligned sequences (multiple-alignment services) |
+| `rows` | any |  | the aligned rows as plain strings, ready to wire into build_tree or a scorer |
+| `newick` | string |  | the service's own guide tree, ready for the Phylogenetics tool |
+| `identity` | any |  | the percent-identity matrix the service computed |
+| `pairwise` | any |  | the pairwise report (needle/water/matcher/stretcher) |
+| `local` | any |  | LALIGN’s non-overlapping local alignments, each with its own score, E-value and spans |
+| `profileHits` | any |  | the HMMER hits (phmmer, hmmscan) with their domains and inclusion thresholds |
+| `topology` | any |  | the Phobius signal-peptide and transmembrane features, with their spans |
+| `repeats` | any |  | RADAR’s internal repeat families, each copy with its residue span and its two scores |
+| `patterns` | any |  | Pratt’s discovered patterns in PROSITE notation, each with where it matched in every sequence |
+| `raw` | string |  | the native text the service returned, for download |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "collect_ebi_job",
+  "arguments": {
+    "job_id": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### compare_antibodies
 
 **Compare antibodies**: _How do these antibodies' heavy (or light) variable domains differ position by position, and how do their lengths, pI, charge, hydropathy, extinction and CDR charge compare?_
@@ -1576,6 +1812,142 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### compare_strain_profiles
+
+**Compare strain profiles**: _How many loci separate these strains, and which strain is each one closest to?_
+
+Compare bacterial strains by their allelic profiles: the number of loci at which each pair differs, the minimum spanning tree between them (MSTreeV2, or the classic MSTree), and the clusters they form at each of a list of thresholds (the cluster address, single linkage). Reads a tab-separated table of strains by loci, as chewBBACA, PubMLST and EnteroBase write them, or call_cgmlst_alleles' own profiles_table. chewBBACA's non-allele classes are read as missing data and its new alleles by number. Validated against GrapeTree 3.0.0 and chewieSnake 5.0.1.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Every profile was called against the same scheme, so equal numbers mean the same allele.
+
+**Does not:**
+- A minimum spanning tree shows the closest links, not a dated ancestry, and equally short trees can exist.
+- Clusters are given at every threshold asked for, and none is called an outbreak: how few differences mean one depends on the species and the scheme.
+- Cluster numbers follow the order of the strains in this run and cannot be compared with another run's.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `profiles` | string |  |  |  | allelic profiles, tab-separated: a header naming the loci, then one row per strain. 0, N and - are missing. |
+| `method` | `"MSTreeV2"` · `"MSTree"` |  | `"MSTreeV2"` |  | MSTreeV2 uses directional distances that tolerate missing loci; MSTree is the classic minimum spanning tree. |
+| `tie_break` | `"eBurst"` · `"harmonic"` |  | `"eBurst"` |  | which strain is taken as the founder when distances tie: the one with most near neighbours (eBurst), or the most central (harmonic). Only applies when method is MSTree. |
+| `missing` | `"pair_delete"` · `"complete_delete"` · `"as_allele"` · `"absolute_distance"` |  | `"pair_delete"` |  | what a missing locus does to a distance. Values: pair_delete (Skip per pair, scaled), complete_delete (Drop the locus), as_allele (Count as an allele), absolute_distance (Skip per pair, unscaled). |
+| `thresholds` | string |  | `"1,5,10,20,50,100,200,1000"` |  | the numbers of differing loci at which strains are grouped by single linkage, separated by commas; together a strain's clusters are its cluster address. |
+| `records` | object[] |  |  |  | profiles as records, one per strain: wire several `profile_record` outputs of call_cgmlst_alleles. They join the table when both are given. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `distances` | any |  | strains, the matrix of allelic distances, and the loci each pair shares |
+| `edges` | any |  | the tree's branches: from, to, and the loci that differ |
+| `distance_matrix` | object |  | the allelic distances as a labelled matrix, ready to draw |
+| `distance_matrix.rows` | string[] |  |  |
+| `distance_matrix.cols` | string[] |  |  |
+| `distance_matrix.values` | ((number or null)[])[] |  |  |
+| `distance_matrix.label` | string |  |  |
+| `distance_matrix.title` | string |  |  |
+| `addresses` | any |  | one row per strain: its cluster at each threshold (the cluster address) |
+| `cluster_counts` | any |  | how many clusters each threshold gives |
+| `newick` | string or null |  | the tree in Newick, branch lengths in loci |
+| `groups` | any |  | strains with identical profiles, one list per node of the tree |
+| `summary` | any |  | strains, distinct profiles, loci compared, the closest pair and the longest branch |
+| `reading` | string |  | one line: strains, distinct profiles and the closest pair |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "compare_strain_profiles",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### compare_targets
+
+**Compare targets**: _Of these genes, which is further along as a drug target, and on whose evidence?_
+
+Several human genes side by side as drug targets, under one rubric: each target placed on the three readiness ladders (structure and pocket, chemical matter, clinical precedence), every band a criterion its own authority publishes, plus the evidence each section returned for each gene and where two authorities answered the same question differently. Groups the targets by the band each reached and never orders them, because no authority publishes a weight for trading one ladder against another. Says which band is a floor rather than a finding, because the authority that decides the bands above it did not answer.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Assumes:**
+- Each gene is a human gene HGNC names: its approved symbol, or a previous symbol or alias HGNC resolves to exactly one gene.
+- A band means what the authority that published its criterion says it means; the comparison places targets on those bands and does not re-cut them.
+
+**Does not:**
+- No overall ranking, and there cannot be one: ordering targets by a single number would be the composite score the dossier refuses, under another name.
+- Needs the network: one dossier per gene, so the comparison is as current as the authorities are. A gene asked twice within the hour is served from the same cache and asks nobody again.
+- A ladder on which every target sits in the same band is reported as separating nothing, rather than as agreement.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `symbols` | string[] | **yes** |  |  | the genes to compare, as HGNC symbols (PCSK9), previous symbols or aliases. Two at least, six at most: each one is a full dossier of about twenty requests. |
+| `figures` | boolean |  | `false` |  | draw the section grid, records per gene per section in one ramp. Off by default because every door that can draw sends the picture as well as its numbers, and the grid's numbers are already in `sections`. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `summary` | string |  | the reading, written from this comparison: which ladders separate these targets and how, which bands are floors, and where authorities disagree. Generated from the run, so a set of targets that differ in nothing says so |
+| `ladders` | any |  | per ladder, the targets grouped by the band each reached, highest first; each band nobody reached is left out; each target whose band is a floor named with the authority that was silent; and whether the ladder separates these targets at all |
+| `sections` | any |  | per section, how many records each target returned, the sections the targets differ on most first. This is the evidence under the bands, and the grid figure is drawn from these same numbers |
+| `targets` | any |  | each target as it was placed: HGNC id, how many of the ten sections carry evidence, the band it reached on each ladder with the record that put it there, its gnomAD loss-of-function constraint where gnomAD answered, every place its own authorities disagree, and the date it was retrieved |
+| `sectionGrid` | object or null |  | records per gene per section, one unit across every cell. Drawn only when `figures` is on, and only for two or more targets |
+| `sectionGrid.rows` | string[] |  |  |
+| `sectionGrid.cols` | string[] |  |  |
+| `sectionGrid.values` | ((number or null)[])[] |  |  |
+| `sectionGrid.label` | string |  |  |
+| `sectionGrid.title` | string |  |  |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "compare_targets",
+  "arguments": {
+    "symbols": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### compile_target_dossier
 
 **Compile target dossier**: _Is this gene worth pursuing as a drug target, and on whose evidence?_
@@ -1602,7 +1974,7 @@ A sourced brief on one human gene as a drug target: disease association (Open Ta
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `symbol` | string | **yes** |  |  | the gene, as its HGNC symbol (PCSK9), a previous symbol (C1orf112) or an alias. |
-| `detail` | `"brief"` · `"full"` |  | `"brief"` |  | brief: each request is named by authority, query, identifier system and counts, which is enough to re-ask it; full: also the exact URLs each request read. Brief keeps an assistant's answer under the size a client spills to a file. Values: brief (Brief · every request without its URL), full (Full · every request with its URL). |
+| `detail` | `"brief"` · `"full"` · `"artifact"` |  | `"brief"` |  | brief: each request is named by authority, query, identifier system and counts, which is enough to re-ask it; full: also the exact URLs each request read and the two figures, drawn by every door that can draw; artifact: the brief as written text with, per section, the authority that answered, its release, the retrieval date and its license, and any source whose terms withhold redistribution named with its readouts left out, which is what a document handed to someone else must carry. Brief keeps an assistant's answer under the size a client spills to a file. Values: brief (Brief · every request without its URL), full (Full · every request with its URL), artifact (Artifact · the written brief, with its terms per section). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1611,10 +1983,37 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `conclusion` | string |  | how many of the ten sections carry evidence |
-| `nextEvidence` | any |  | what would change the assessment: each empty or one-record section, what was asked for it, and each source that did not answer |
+| `nextEvidence` | any |  | what would change the assessment: each empty or one-record section, what was asked for it, each source that did not answer, and each that throttled the run, which leaves a section incomplete rather than empty |
+| `brief` | string |  | the written brief with its attribution per section, when `detail` is artifact: what a document handed to someone else must carry. Empty in the other modes, which answer with the run rather than the document |
 | `subject` | any |  | the gene as HGNC resolved it: symbol, HGNC id, Ensembl gene id, UniProt accession, and the term asked if it was not the approved symbol |
-| `sections` | any |  | every section: each request with its id system and count, each readout with its authority and version, and each source not asked with why |
+| `sections` | any |  | every section in the order it is asked: each request with its id system and count, each readout with its authority and version, each source not asked with why, and each request that was throttled, which leaves a section incomplete rather than empty. The per-section weight a reader wants (records, how many authorities answered of how many asked) is read off these rows and is not sent a second time |
 | `retrievedAt` | string |  | the date every authority was asked |
+| `readiness` | any |  | the three ladders (structure, chemical matter, clinical precedence): for each, every band with the published criterion that defines it and who published it, which band this target reached, and the record that put it there. A ladder nothing answered says which authority was asked and in which identifier, rather than reporting a band |
+| `crossChecks` | any |  | where two authorities answered the same question differently in this run, or one scored the target and the other did not: each with both sides named. Computed from the run, so a target whose authorities agree gets an empty list rather than a reassuring sentence |
+| `clinicalLadder` | object or null |  | how many of the drugs Open Targets lists against this target stopped at each clinical phase. Drawn in `full` only. Empty for a target it lists no drug for, never a chart of zeros |
+| `clinicalLadder.x` | number[] |  |  |
+| `clinicalLadder.series` | object[] |  |  |
+| `clinicalLadder.series[].name` | string |  |  |
+| `clinicalLadder.series[].y` | (number or null)[] |  |  |
+| `clinicalLadder.xLabel` | string |  |  |
+| `clinicalLadder.yLabel` | string |  |  |
+| `clinicalLadder.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `clinicalLadder.title` | string |  |  |
+| `clinicalLadder.rules` | object[] |  |  |
+| `clinicalLadder.rules[].y` | number |  |  |
+| `clinicalLadder.rules[].label` | string |  |  |
+| `stoppedProgrammes` | object or null |  | every terminated, withdrawn or suspended registration on this target's drugs, by the phase the study was in and the registry's own status. Drawn in `full` only. The reason a study stopped is free text with no controlled vocabulary, so only whether the registry states one is counted |
+| `stoppedProgrammes.x` | number[] |  |  |
+| `stoppedProgrammes.series` | object[] |  |  |
+| `stoppedProgrammes.series[].name` | string |  |  |
+| `stoppedProgrammes.series[].y` | (number or null)[] |  |  |
+| `stoppedProgrammes.xLabel` | string |  |  |
+| `stoppedProgrammes.yLabel` | string |  |  |
+| `stoppedProgrammes.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `stoppedProgrammes.title` | string |  |  |
+| `stoppedProgrammes.rules` | object[] |  |  |
+| `stoppedProgrammes.rules[].y` | number |  |  |
+| `stoppedProgrammes.rules[].label` | string |  |  |
 
 </details>
 
@@ -1723,7 +2122,7 @@ Per-enzyme cut counts on the open plasmid (the EcoRI² superscript-badge numbers
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `enzymes` | string[] | **yes** |  |  | enzyme names to scope the scan to — resolved against the bundled cut catalog (REBASE spellings; smaller than the REBASE dossier the editor shows). Left unset, the run uses your active enzyme collection. |
+| `enzymes` | string[] | **yes** |  |  | enzyme names to scope the scan to: resolved against the bundled cut catalog (REBASE spellings; smaller than the REBASE dossier the editor shows). Left unset, the run uses your active enzyme collection. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1805,6 +2204,69 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "beads": "<string>",
     "masses": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### estimate_detection_limits
+
+**Estimate detection limits**: _How few copies does this qPCR assay detect reliably, and how few can it still count?_
+
+The limit of detection and limit of quantification of a qPCR assay, from many replicates of standards of known copy number. Detection is a binomial fit of detected against not detected over log copies (probit, logit, complementary log-log or the single-hit Poisson model, the best of them by AIC unless one is named, or the USGS calculator's own least-squares curve), read at 95% by default with its confidence interval and with the limit for 2, 3, 4, 5 or 8 pooled replicates. Quantification is the copies above which the spread of Cq stays under a CV, 35% by default. Several assays in one table are answered one by one.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The copy number given for each standard is right; the limits are only as good as the dilution series.
+- Replicates of one standard are independent reactions, prepared as the samples will be.
+
+**Does not:**
+- Says what the assay does on these standards, not in a sample that carries inhibitors or loses template in extraction.
+- A limit cannot be estimated when every standard was detected every time; the run then says to test lower ones.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `standards` | string | **yes** |  |  | one row per reaction, with a header: a copy-number column (`Copies`, `SQ` or `Starting quantity`), a `Cq` column, and optionally `Target`. A Cq that is empty or `NA` is a reaction that did not amplify; a copy number that is 0 or empty is a blank. |
+| `lod_model` | `"auto"` · `"probit"` · `"logit"` · `"cloglog"` · `"singleHit"` · `"usgs"` |  | `"auto"` |  | the detection curve. `auto` takes the likelihood model with the lowest AIC. `usgs` is the USGS calculator's least-squares curve, for comparison with published environmental-DNA limits; it carries no interval and can shift when a fully detected standard is left out. Values: auto (Best fit (lowest AIC)), probit (Probit), logit (Logit), cloglog (Complementary log-log), singleHit (Single hit (Poisson)), usgs (USGS calculator (least squares)). |
+| `detection` | number |  | `0.95` | 0.51–0.999 | the probability of detection the limit is read at. |
+| `cv_threshold` | number |  | `0.35` | 0.01–2 | the coefficient of variation a quantity may have and still count as quantified, as a fraction. |
+| `loq_model` | `"best"` · `"decay"` · `"linear"` · `"p2"` · `"p3"` · `"p4"` · `"p5"` · `"p6"` |  | `"best"` |  | the curve fitted to CV against log copies. `best` takes the lowest residual error. Values: best (Best fit (lowest residual error)), decay (Exponential decay), linear (Straight line), p2 (Polynomial, order 2), p3 (Polynomial, order 3), p4 (Polynomial, order 4), p5 (Polynomial, order 5), p6 (Polynomial, order 6). Advanced. |
+| `cv_efficiency` | `"doubling"` · `"measured"` |  | `"doubling"` |  | the amplification factor that turns a Cq spread into a CV: doubling, as published, or the one this plate's standard curve measured. Values: doubling (Perfect doubling (as published)), measured (This standard curve's efficiency). Advanced. |
+| `conf_level` | number |  | `0.95` | 0.5–0.9999 | confidence level for the interval of the limit of detection. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `limits` | any |  | one entry per assay: the limit of detection with its interval and model, the limit of quantification with its model, the standard curve, every standard's detection rate and CV, and the notes this plate earned |
+| `lod` | number |  | the first assay's limit of detection, in copies per reaction; 0 when none could be estimated |
+| `loq` | number |  | the first assay's limit of quantification, in copies per reaction; 0 when none could be estimated |
+| `csv` | string |  | one line per assay with both limits, for a report |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "estimate_detection_limits",
+  "arguments": {
+    "standards": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1965,6 +2427,78 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### estimate_pool_pin_pis
+
+**Estimate pool pin pis**: _Is each gene's within-sample diversity skewed toward amino-acid changes (πN/πS > 1) or away from them (purifying selection)?_
+
+πN and πS within one pooled sample (a virus population in a host, a pooled-sequencing run): from the allele depths of a VCF called against the open record, the nucleotide diversity at non-synonymous and synonymous sites of every CDS, per codon and per gene, their ratio, and the mean differences from the reference. SNPGenie's method.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The VCF was called against the open record, one pooled sample per column, with AD (the reads of the reference and each allele) in the sample's FORMAT field.
+- A codon's variants and their frequencies come from per-position base frequencies, as if the three positions were unlinked.
+- CDS features of the open record on the + strand define the genes, segments joined in order.
+
+**Does not:**
+- Single-ALT SNVs only: indels are skipped (as SNPGenie skips them); multi-allelic records and multi-nucleotide variants are counted and left out.
+- CDS features on the − strand are not analysed.
+- Gene diversity (SNPGenie's gdiv columns) and sliding windows are not computed.
+- Validated on the standard genetic code; other codes use the same rules on their own table.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `vcf` | string | **yes** |  |  | the pool's variants as VCF text, called against the open record, with AD per allele in the sample column. |
+| `sample` | string |  |  |  | which sample column to read; empty: the first. |
+| `genetic_code_id` | number |  | `1` | 1–33 | NCBI `transl_table` id the codons are read with. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `genes` | any |  | every CDS: πN, πS, πN/πS, N and S differences and sites, mean differences from the reference per site, variant sites |
+| `codons` | any |  | every codon with diversity or a difference from the reference: gene, genome position of its first base, reference codon, N and S differences and sites |
+| `piNpiS` | object or null |  | πN and πS of each gene, x = the gene's place in the genes table (1 = first) |
+| `piNpiS.x` | number[] |  |  |
+| `piNpiS.series` | object[] |  |  |
+| `piNpiS.series[].name` | string |  |  |
+| `piNpiS.series[].y` | (number or null)[] |  |  |
+| `piNpiS.xLabel` | string |  |  |
+| `piNpiS.yLabel` | string |  |  |
+| `piNpiS.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `piNpiS.title` | string |  |  |
+| `piNpiS.rules` | object[] |  |  |
+| `piNpiS.rules[].y` | number |  |  |
+| `piNpiS.rules[].label` | string |  |  |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "estimate_pool_pin_pis",
+  "arguments": {
+    "vcf": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### estimate_spectra_from_controls
 
 **Estimate spectra from controls**: _What spectral signatures do these single-stain controls imply?_
@@ -2105,7 +2639,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Filter items**: _Which rows of this table meet the condition, and how many were dropped?_
 
-Keep only the rows of a table-shaped output that meet a condition — the bands above a size, the guides over a score, the assays under a penalty. Emits the kept rows plus how many were dropped, so a downstream gate can act on the count.
+Keep only the rows of a table-shaped output that meet a condition: the bands above a size, the guides over a score, the assays under a penalty. Emits the kept rows plus how many were dropped, so a downstream gate can act on the count.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -2118,7 +2652,7 @@ Keep only the rows of a table-shaped output that meet a condition — the bands 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `items` | string[] | **yes** |  |  | the rows to filter — wire a json/list output (bands, guides, assays, amplicons). |
+| `items` | string[] | **yes** |  |  | the rows to filter · wire a json/list output (bands, guides, assays, amplicons). |
 | `field` | string |  |  |  | which field of each row to test (e.g. `size`, `score`, `length`). Leave empty to test the row itself when it is a plain number. |
 | `operator` | `"=="` · `"!="` · `">"` · `">="` · `"<"` · `"<="` · `"between"` · `"in"` · `"not_in"` · `"contains"` · `"is_true"` · `"not_empty"` |  | `">="` |  | how to compare. Values: == (equals), != (does not equal), > (greater than), >= (at least), < (less than), <= (at most), between (between (inclusive)), in (is one of), not_in (is none of), contains (contains text), is_true (is true), not_empty (is not empty). |
 | `value` | number |  |  |  | the value to compare against. Only applies when operator is == or != or > or >= or < or <=. |
@@ -2134,7 +2668,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `items` | any |  | the rows that met the condition |
-| `count` | number |  | how many rows were kept — wire this into check_value to gate on it |
+| `count` | number |  | how many rows were kept: wire this into check_value to gate on it |
 | `dropped` | number |  | how many rows were removed |
 
 </details>
@@ -2163,7 +2697,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Find common substructure**: _What is the largest substructure all of these molecules share?_
 
-The maximum common substructure of a set of small molecules (RDKit FindMCS): the largest core every structure shares, as SMARTS, with its atom and bond count. This is the core decompose_r_groups takes — find it here rather than guessing one — and the answer to 'is this actually a series'. Structures RDKit cannot read are reported, never dropped silently.
+The maximum common substructure of a set of small molecules (RDKit FindMCS): the largest core every structure shares, as SMARTS, with its atom and bond count. This is the core decompose_r_groups takes (find it here rather than guessing one) and the answer to 'is this actually a series'. Structures RDKit cannot read are reported, never dropped silently.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -2181,7 +2715,7 @@ The maximum common substructure of a set of small molecules (RDKit FindMCS): the
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `molecules` | string[] | **yes** |  |  | the structures: one SMILES or molfile per entry. |
-| `complete_rings_only` | boolean |  | `false` |  | a ring is in the core whole or not at all — the core a chemist would draw. Off, RDKit may return a partial ring, which is a valid substructure and a strange thing to call a scaffold. |
+| `complete_rings_only` | boolean |  | `false` |  | a ring is in the core whole or not at all: the core a chemist would draw. Off, RDKit may return a partial ring, which is a valid substructure and a strange thing to call a scaffold. |
 | `ring_matches_ring_only` | boolean |  | `false` |  | a ring atom only matches another ring atom, so a chain carbon never maps onto a ring one. |
 | `timeout` | number |  | `60` | ≥ 1 | seconds before RDKit stops searching. The MCS problem is NP-hard, so a large diverse set can run long; a run that stops early reports its core as a lower bound. In s. Advanced. |
 
@@ -2192,7 +2726,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `summary` | string |  | the common core in words, generated from this run |
-| `smarts` | string |  | the common core as SMARTS — wire it into decompose_r_groups as `core` |
+| `smarts` | string |  | the common core as SMARTS: wire it into decompose_r_groups as `core` |
 | `numAtoms` | number |  | atoms in the core |
 | `numBonds` | number |  | bonds in the core |
 | `canceled` | boolean |  | the search hit the timeout, so this core is a LOWER BOUND and a longer run may find a larger one |
@@ -3110,7 +3644,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **GC content**: _What is this sequence's GC fraction, overall or along a sliding window?_
 
-GC fraction of the subject — whole-sequence, or a sliding window profile (DnaChisel).
+GC fraction of the subject: whole-sequence, or a sliding window profile (DnaChisel).
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -3589,7 +4123,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Infer genetic code**: _What does each of the 64 codons mean in this genome, which of them depart from the standard code, and which published translation table is it nearest?_
 
-Which genetic code does this genome actually use? Reads the code off the sequence itself, the way Codetta reads it: the record is translated in all six frames with stops masked, scanned against a database of profile HMMs on this machine, and every confidently aligned consensus column votes for what the codon underneath it means. Each of the 64 codons gets a posterior over the 20 amino acids and a non-specific model, and is called only when one clears the threshold — otherwise it stays `?`, which is the honest answer for a codon no conserved column ever sat over. Returns the 64-character code, every codon reassigned relative to the standard code, the nearest published NCBI translation table with what is left over, and where each reassigned codon sits on the record. The database is every `.hmm` named (empty takes every `.hmm` in the project or `_files`) plus any Pfam family fetched by accession; what the code can be read off at all is limited by which codons those models cover.
+Which genetic code does this genome actually use? Reads the code off the sequence itself, the way Codetta reads it: the record is translated in all six frames with stops masked, scanned against a database of profile HMMs on this machine, and every confidently aligned consensus column votes for what the codon underneath it means. Each of the 64 codons gets a posterior over the 20 amino acids and a non-specific model, and is called only when one clears the threshold: otherwise it stays `?`, which is the honest answer for a codon no conserved column ever sat over. Returns the 64-character code, every codon reassigned relative to the standard code, the nearest published NCBI translation table with what is left over, and where each reassigned codon sits on the record. The database is every `.hmm` named (empty takes every `.hmm` in the project or `_files`) plus any Pfam family fetched by accession; what the code can be read off at all is limited by which codons those models cover.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -3600,7 +4134,7 @@ Which genetic code does this genome actually use? Reads the code off the sequenc
 
 **Does not:**
 - Answers only about codons the given profiles cover: a codon with no confidently aligned column is `?`, which is not evidence that it means what the standard code says.
-- Reads an AMINO ACID per codon, so it cannot tell a sense codon that is also a stop from one that is not — NCBI tables 1 and 11 share a code string and differ only in which codons start a gene.
+- Reads an AMINO ACID per codon, so it cannot tell a sense codon that is also a stop from one that is not: NCBI tables 1 and 11 share a code string and differ only in which codons start a gene.
 - The whole record is scanned in six frames with no gene calling, so a reassignment is a property of the record, not of one gene.
 
 **Validated:** against the reference implementation by 2 golden suites.
@@ -3765,6 +4299,82 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### jackhmmer
+
+**Jackhmmer**: _Which proteins in this database are homologs of the query, including the remote ones an iterated profile finds and a single search misses?_
+
+Iterated profile search of a protein database, as HMMER 3.4's jackhmmer runs it, on this machine: round 1 searches with a model of the query alone, and every later round rebuilds the model from the query plus every hit it included, so remote homologs a single search misses are pulled in round by round until a round adds nothing (converged) or the round limit is reached. Returns each round's counts, the last round's hits with their domains placed on the query and on the target, which hits are new or dropped, the last alignment (Stockholm), the last model (HMMER3 text) and jackhmmer's --tblout/--domtblout rows. The database is a protein FASTA in the project or `_files`, or the target proteins given in `sequences`, or both together.
+
+<sub>read-only · runs locally on the engine · long-running</sub>
+
+**Assumes:**
+- HMMER 3.4 jackhmmer defaults unless changed: -N 5, --incE 0.001, --incdomE 0.001, -E 10, --domE 10, --F1 0.02, --F2 1e-3, --F3 1e-5, BLOSUM62 with --popen 0.02 --pextend 0.4.
+- E-values are scaled by the number of sequences in the database searched.
+
+**Does not:**
+- Finds homologs only among the sequences given: a protein that is not in the database cannot be found, and E-values change with its size.
+- An included false positive trains the next round: iteration can drift onto an unrelated family, so late additions deserve a look.
+- Time grows with the database, the query length and the family size: a few seconds for a small protein against a bacterial proteome, a minute or more for a long query from a large family. Fewer rounds is the way to shorten it.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Reads bundled data:** ecoli-queries.fasta, erwinia_carotovora.fasta
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `protein` | string |  |  |  | the query protein, one-letter codes. Empty takes the open record when it is a protein. |
+| `queryName` | string |  |  |  | what to call the query in the alignment, the model and the tables. Empty uses the open record’s name, or `query` for a protein given as letters. |
+| `database` | string |  |  |  | the protein FASTA to search, by file name, from the project or the `_files` sent with the call. Empty takes the one FASTA there (several are refused by name), unless `sequences` are given. |
+| `sequences` | string[] |  |  |  | target proteins to search: residues, or records and sequences wired from upstream. On their own they are the whole database; with `database` named they are added to that file. Advanced. |
+| `maxIterations` | number |  | `5` | ≥ 1 | jackhmmer -N: the most rounds to run. The search stops sooner when a round adds no target. |
+| `incE` | number |  | `0.001` | ≥ 0 | jackhmmer --incE: include a target in the next round’s alignment when its E-value is at or below this. Stricter than hmmsearch’s 0.01, because an included false positive trains the next model. |
+| `incdomE` | number |  | `0.001` | ≥ 0 | jackhmmer --incdomE: include a domain of an included target when its conditional E-value is at or below this. |
+| `E` | number |  | `10` | ≥ 0 | jackhmmer -E: report targets with an E-value at or below this. |
+| `domE` | number |  | `10` | ≥ 0 | jackhmmer --domE: report domains with a conditional E-value at or below this. |
+| `F1` | number |  | `0.02` | 0–1 | jackhmmer --F1: the MSV filter’s P-value threshold. Advanced. |
+| `F2` | number |  | `0.001` | 0–1 | jackhmmer --F2: the Viterbi filter’s P-value threshold. Advanced. |
+| `F3` | number |  | `1e-05` | 0–1 | jackhmmer --F3: the Forward filter’s P-value threshold. Advanced. |
+| `popen` | number |  | `0.02` | 0–0.5 | jackhmmer --popen: gap-open probability of the round-1 model built from the query alone. Advanced. |
+| `pextend` | number |  | `0.4` | 0–1 | jackhmmer --pextend: gap-extend probability of the round-1 model. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `hits` | any |  | the last round’s reported targets, best first: name, description, length, evalue, bits, bias, the best domain’s E-value and bits, included, isNew, dropped, and every domain with queryFrom/queryTo (1-based, on the query), targetFrom/targetTo, envFrom/envTo, bits, iEvalue, cEvalue, accuracy, reported and included |
+| `rounds` | any |  | one row per round: model length, rows of the alignment the model was built from, reported, included, new and dropped targets, rows handed forward, and the effective sequence number of a rebuilt model |
+| `alignment` | string |  | the last round’s query plus included domains as Stockholm, byte for byte what jackhmmer --chkali writes; wire it to hmm_build or an alignment viewer |
+| `model` | string |  | the model the last round searched with, as HMMER3 text (jackhmmer --chkhmm); wire it to hmm_search’s profile_text |
+| `included` | number |  | targets included in the last round |
+| `converged` | boolean |  | true when a round added no target and did not grow the alignment |
+| `tblout` | string |  | jackhmmer --tblout rows for the last round, without HMMER’s # header lines |
+| `domtblout` | string |  | jackhmmer --domtblout rows for the last round, without HMMER’s # header lines |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "jackhmmer",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### linkage_disequilibrium
 
 **Linkage disequilibrium**: _How much linkage disequilibrium is there between each pair of biallelic sites, and which sites survive pruning?_
@@ -3836,7 +4446,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Load trace**: _What bases, qualities and trim bounds does this Sanger trace carry?_
 
-Read a Sanger trace (.ab1 / .scf / .ztr) from this project and hand its BASE CALLS onward as a record, with the per-base quality and the trim bounds beside them. This is what makes a sequencing read a pipeline input: verify it against a reference, align it, gate on its quality. The trace SIGNAL stays here — a record crosses a wire as bases, and a peak cannot be written as one.
+Read a Sanger trace (.ab1 / .scf / .ztr) from this project and hand its BASE CALLS onward as a record, with the per-base quality and the trim bounds beside them. This is what makes a sequencing read a pipeline input: verify it against a reference, align it, gate on its quality. The trace SIGNAL stays here: a record crosses a wire as bases, and a peak cannot be written as one.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -3910,7 +4520,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Mask sequence**: _Which stretches of this sequence should a similarity search not seed on?_
 
-Mask the parts of a sequence a similarity search should not seed on, using BLAST's own three maskers: DUST for compositionally biased DNA (poly-A, simple repeats), SEG for the protein equivalent, and WindowMasker for repeats that are ordinary in composition but occur far more often than chance allows in the sequences given. Emits the soft- and hard-masked sequences and the masked intervals, so a pipeline can mask before it searches rather than explaining an empty hit table afterwards.
+Mask the low-complexity parts of a sequence a similarity search should not seed on, using BLAST's own three maskers: DUST for compositionally biased DNA (poly-A, simple repeats), SEG for the protein equivalent, and WindowMasker for repeats that are ordinary in composition but occur far more often than chance allows in the sequences given. Emits the soft- and hard-masked sequences and the masked intervals, so a pipeline can mask before it searches rather than explaining an empty hit table afterwards.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -3977,7 +4587,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Match part by sequence**: _Which published iGEM part carries exactly these bases?_
 
-Identify a stretch of DNA by asking the iGEM Registry which published part carries exactly those bases, and hand back that part's own description, Sequence-Ontology role, literature citation and license. The match is decided by comparing bases, never by a name — so a pipeline can label a fragment it has assembled, or check that a feature really is the part it is called.
+Identify a stretch of DNA by asking the iGEM Registry which published part carries exactly those bases, and hand back that part's own description, Sequence-Ontology role, literature citation and license. The match is decided by comparing bases, never by a name, so a pipeline can label a fragment it has assembled, or check that a feature really is the part it is called.
 
 <sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
 
@@ -3990,7 +4600,7 @@ Identify a stretch of DNA by asking the iGEM Registry which published part carri
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `sequence` | string | **yes** |  |  | the bases to identify — a feature’s span, an assembled fragment, a pasted oligo. |
+| `sequence` | string | **yes** |  |  | the bases to identify · a feature’s span, an assembled fragment, a pasted oligo. |
 | `name` | string |  |  |  | a name to narrow the candidates by (a feature name, or a part id like BBa_R0040). It only narrows: the bases decide the match. Leave it empty to compare every candidate of this exact length, which is slower and can be far more requests. |
 | `cap` | number |  | `40` | 1–200 | most candidate sequences to fetch and compare before stopping and saying so. |
 
@@ -4003,12 +4613,12 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `matched` | boolean |  | whether any compared part carries these exact bases |
 | `part` | string |  | the best match’s registry id, exact before reverse-complement |
 | `title` | string |  | the registry’s own short title for that part |
-| `description` | string |  | the registry’s own prose — the half a coordinate cannot tell you |
+| `description` | string |  | the registry’s own prose: the half a coordinate cannot tell you |
 | `strand` | string |  | `exact` when the bases agree as given, `reverse-complement` when they agree flipped |
 | `role` | string |  | its Sequence-Ontology role, as the registry files it |
 | `licence` | string |  | the SPDX identifier the registry states for that part |
 | `page` | string |  | the registry page, so the claim can be checked without us |
-| `matches` | any |  | every part that carries these bases — several may, and the registry keeps them apart |
+| `matches` | any |  | every part that carries these bases: several may, and the registry keeps them apart |
 | `coverage` | any |  | what was and was not compared: the population at this length, the candidates the narrowing produced, how many were read back, and whether the cap stopped it. A null answer is only as strong as this. |
 
 </details>
@@ -4144,6 +4754,73 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "miqe_checklist",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### normalize_across_runs
+
+**Normalize across runs**: _How much is each target changed against the controls, once several reference genes and the differences between plates are accounted for?_
+
+Relative expression normalised to SEVERAL reference genes at once, with each gene's own amplification efficiency, over one plate or many. Every Cq becomes a quantity, is divided by the geometric mean of the reference genes in the same sample, and is scaled to the control samples; samples repeated on every plate (inter-run calibrators) remove the difference between plates. Errors are carried through every step. Returns each sample on each run, and samples seen on more than one run summarised with a confidence interval. Use relative_expression instead for one reference gene on one plate, or for significance tests.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reference genes are stable across these samples; rank_reference_genes is what tests that.
+- Calibrators are the same material on every run.
+
+**Does not:**
+- The interval over runs describes the runs given, and with two of them it is very wide.
+- The controls set the scale, and their own error is not added to every ratio.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `cq_table` | string | **yes** |  |  | a header row, then one row per replicate: `Sample`, optionally `Run` (or `Plate`), and one Cq column per gene. An empty cell or `NA` is a reaction with no Cq. |
+| `reference_genes` | string | **yes** |  |  | the reference genes, separated by commas, spelled as the gene columns are. Two or three stable ones are the accepted minimum. |
+| `control_samples` | string | **yes** |  |  | the samples the result is scaled to, separated by commas; their geometric mean becomes 1. |
+| `calibrators` | string |  | `""` |  | samples measured on EVERY run, separated by commas, which remove the difference between runs. Leave empty for a single run. |
+| `efficiencies` | string |  | `""` |  | one line per gene, `gene, factor, error`: 2 is perfect doubling and 1.9 is 90%. The error is optional. A gene left out is taken to double. |
+| `scale` | `"perRun"` · `"allRuns"` |  | `"perRun"` |  | whether each run is scaled to its own controls, or every run to all the controls together. The second needs calibrators. Values: perRun (Controls of the same run), allRuns (Controls of every run together). Advanced. |
+| `calibrator_error` | boolean |  | `true` |  | carry the calibration factor's own error into the result. Off treats that factor as exact. Advanced. |
+| `conf_level` | number |  | `0.95` | 0.5–0.9999 | confidence level for the interval over runs. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `rows` | any |  | one row per run, sample and gene: the quantity, the normalised quantity, the calibrated one and the value relative to the controls, each with its standard error |
+| `biological` | any |  | samples seen on more than one run: the geometric mean over the runs and its confidence interval |
+| `factors` | any |  | the normalisation factor of each sample on each run |
+| `calibration` | any |  | the calibration factor of each gene on each run; empty without calibrators |
+| `csv` | string |  | every quantity as CSV |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "normalize_across_runs",
+  "arguments": {
+    "cq_table": "<string>",
+    "reference_genes": "<string>",
+    "control_samples": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -4363,7 +5040,7 @@ Which candidate reference gene is actually stable, ranked by all four published 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `cq_table` | string | **yes** |  |  | the long-format table: `Target,Sample,Cq`, one row per measurement. A fourth `Group` column is optional and is what unlocks NormFinder's GROUPED arm; without it NormFinder answers a different question and the result says so. |
-| `normfinder_arm` | `"auto"` · `"ungrouped"` |  | `"auto"` |  | which NormFinder to run. `auto` uses the grouped model when the table has a Group column and the ungrouped one when it does not; `ungrouped` forces the variance-only estimate even on a grouped table. They answer DIFFERENT questions — grouped separates intra- from inter-group variation, ungrouped cannot — so this is a choice, not a fallback. Values: auto (Auto (grouped when the table says so)), ungrouped (Ungrouped (force)). Advanced. |
+| `normfinder_arm` | `"auto"` · `"ungrouped"` |  | `"auto"` |  | which NormFinder to run. `auto` uses the grouped model when the table has a Group column and the ungrouped one when it does not; `ungrouped` forces the variance-only estimate even on a grouped table. They answer DIFFERENT questions (grouped separates intra- from inter-group variation, ungrouped cannot) so this is a choice, not a fallback. Values: auto (Auto (grouped when the table says so)), ungrouped (Ungrouped (force)). Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -4438,7 +5115,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `summary` | any |  | the run as the archive states it: name, specVersion, plate, wells, collection points, dyes and the stages they came from |
 | `dyes` | any |  | the dyes this run carries, in the archive’s order |
 | `wells` | number |  | wells the archive holds readings for |
-| `points` | number |  | collection points — the cycles, which is what a curve has to be fitted over |
+| `points` | number |  | collection points: the cycles, which is what a curve has to be fitted over |
 | `table` | string |  | the amplification curves as a tab-separated cycle × well table, when `curves` is on (empty otherwise). Wire it into call_cq |
 | `normalization` | string |  | what the table carries: the reporter's raw signal, or Rn against the named passive reference. Empty when `curves` is off, since there is no table |
 
@@ -4580,7 +5257,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Read structure**: _What is in this structure file: chains, sequences, ligands, solvent, disulfides, modified residues, B-factors, cell, resolution and experiment?_
 
-Read a structure file — PDB, PDBx/mmCIF, or a core CIF small-molecule crystal structure — and report what is in it: the chains and what kind each is, their sequences, the ligands and ordered solvent, the disulfides, the residues the depositor declared modified, the temperature-factor range, the unit cell and space group, the resolution and the experiment. Use it to answer what a structure IS before deciding what to do with it, or to pull a chain's sequence out of a structure so it can be aligned, back-translated or ordered. Reading only: it never writes a structure file and never applies symmetry, so every count it reports is a count of what the file actually holds — for a core CIF that is the asymmetric unit, not the whole cell.
+Read a structure file (PDB, PDBx/mmCIF, or a core CIF small-molecule crystal structure) and report what is in it: the chains and what kind each is, their sequences, the ligands and ordered solvent, the disulfides, the residues the depositor declared modified, the temperature-factor range, the unit cell and space group, the resolution and the experiment. Use it to answer what a structure IS before deciding what to do with it, or to pull a chain's sequence out of a structure so it can be aligned, back-translated or ordered. Reading only: it never writes a structure file and never applies symmetry, so every count it reports is a count of what the file actually holds; for a core CIF that is the asymmetric unit, not the whole cell.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -4599,8 +5276,8 @@ Read a structure file — PDB, PDBx/mmCIF, or a core CIF small-molecule crystal 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `text` | string | **yes** |  |  | the coordinate file's contents — a PDB flat file, a PDBx/mmCIF, or a core CIF; the format is read from the bytes, not from a name, because .cif is shared by two unrelated dictionaries. |
-| `model` | number |  | `1` | ≥ 1 | which model of an ensemble to describe, 1-based. An NMR entry holds many complete conformers and they are alternatives rather than parts, so the counts always describe ONE of them. The upper bound is the FILE's, so it is not declared here — an out-of-range model is refused by name, with the range that exists. |
+| `text` | string | **yes** |  |  | the coordinate file's contents · a PDB flat file, a PDBx/mmCIF, or a core CIF; the format is read from the bytes, not from a name, because .cif is shared by two unrelated dictionaries. |
+| `model` | number |  | `1` | ≥ 1 | which model of an ensemble to describe, 1-based. An NMR entry holds many complete conformers and they are alternatives rather than parts, so the counts always describe ONE of them. The upper bound is the FILE's, so it is not declared here: an out-of-range model is refused by name, with the range that exists. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -4612,10 +5289,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `dialect` | string |  | the same answer in words, for a reply to quote |
 | `id` | string |  | the 4-character entry id the file declares about itself, empty when it declares none |
 | `title` | string |  | the entry's own title line |
-| `hasPolymer` | boolean |  | whether any chain is a polymer. False for a core CIF and for a coordinate set holding only a ligand — where `chains`, `residues` and `sequences` describe a wrapper rather than a molecule, and `atoms` is a count of symmetry-independent SITES |
+| `hasPolymer` | boolean |  | whether any chain is a polymer. False for a core CIF and for a coordinate set holding only a ligand: where `chains`, `residues` and `sequences` describe a wrapper rather than a molecule, and `atoms` is a count of symmetry-independent SITES |
 | `formula` | string |  | the empirical formula the file STATES about itself (`_chemical_formula_sum`), empty when it states none. For a crystal structure it describes the contents of the CELL, so it can name more atoms than the sites listed |
-| `method` | string |  | the experimental technique(s) — genuinely more than one for a neutron/X-ray structure |
-| `resolution` | number | Å | diffraction limit in angstroms. 0 means the entry states NONE (an NMR determination has no resolution) — read `hasResolution` rather than treating 0 as sub-angstrom |
+| `method` | string |  | the experimental technique(s) · genuinely more than one for a neutron/X-ray structure |
+| `resolution` | number | Å | diffraction limit in angstroms. 0 means the entry states NONE (an NMR determination has no resolution): read `hasResolution` rather than treating 0 as sub-angstrom |
 | `hasResolution` | boolean |  | whether the entry states a resolution at all |
 | `models` | number |  | conformers in the file; more than one means an ensemble |
 | `chains` | any |  | one row per chain: id, polymer kind, residue and atom counts, the author numbering range, and the observed one-letter sequence |
@@ -4623,13 +5300,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `atoms` | number |  | atoms in the model described |
 | `residues` | number |  | residues in the model described, solvent included |
 | `waters` | number |  | ordered solvent molecules, counted separately from ligands |
-| `ligands` | any |  | non-water heteroatom components with how many copies of each — the ions, cofactors and bound compounds |
+| `ligands` | any |  | non-water heteroatom components with how many copies of each: the ions, cofactors and bound compounds |
 | `disulfides` | number |  | disulfide bonds the file annotates |
-| `modified` | any |  | modified residues with the standard residue each stands in for, from the file's own MODRES / _pdbx_struct_mod_residue — the only authoritative source for what a component like MSE IS |
+| `modified` | any |  | modified residues with the standard residue each stands in for, from the file's own MODRES / _pdbx_struct_mod_residue: the only authoritative source for what a component like MSE IS |
 | `helices` | number |  | helices the DEPOSITOR annotated (not a calculation over the coordinates) |
 | `strands` | number |  | strands the depositor annotated |
 | `bFactor` | any |  | min, max and mean isotropic B over every atom, or null when the file states none |
-| `extent` | number | Å | the longest side of the bounding box in angstroms — whether this will fit a pore, a groove or a box |
+| `extent` | number | Å | the longest side of the bounding box in angstroms: whether this will fit a pore, a groove or a box |
 | `cell` | any |  | unit cell and space group, absent for a determination with no crystal |
 | `warnings` | any |  | lines the reader could not parse, named rather than dropped |
 
@@ -4657,22 +5334,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ### record_composition
 
-**Record composition**: _What is this record made of: molecular weight under its own topology, GC and AT, and the per-symbol census?_
+**Record composition**: _What is this record made of: molecular weight under its own topology, GC and AT, how unpredictable its residues are, and the per-symbol census?_
 
-What the subject record is MADE OF: molecular weight under its own topology and strand count, GC and AT over the resolved bases, and the per-symbol census with the ambiguity codes broken out. The nucleic-acid counterpart of `protein_properties`, and the same derivation the editor's Properties panel, its inspector and the alignment inspector all draw (Biopython's mass model; ProtParam for a protein subject).
+What the subject record is MADE OF: molecular weight under its own topology and strand count, GC and AT over the resolved bases, the Shannon entropy of its composition in bits beside the most it could have reached (one measure of sequence complexity, of the composition and not of the order), and the per-symbol census with the ambiguity codes broken out. The nucleic-acid counterpart of `protein_properties`, and the same derivation the editor's Properties panel, its inspector and the alignment inspector all draw (Biopython's mass model; ProtParam for a protein subject; entropy as scipy.stats.entropy and scikit-bio report it).
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
 - Weight uses the record's topology and strand count; ambiguity codes are broken out rather than resolved.
+- Entropy is taken over the standard symbols only, the same denominator as GC, so an N lowers it by not being a base rather than by being a fifth class.
 
 **Does not:**
 - Composition only: it says nothing about what the sequence does.
+- Entropy is of the WHOLE record's composition, order ignored: a sequence and its shuffle score the same, and a local low-complexity stretch is invisible to it. Windowed low-complexity is `mask_sequence` (DUST) and `find_repeats`'s SEG.
 - A weight over ambiguous bases is reported as a range or excluded, never silently averaged.
 
 **Not read from this result:** The answer is the record's computed composition (weight, GC and AT, the per-symbol census), which the outputs carry; the Properties panel shows them as readouts and writes no reading over them.
 
-**Validated:** against the reference implementation by 3 golden suites.
+**Validated:** against the reference implementation by 4 golden suites.
 
 **Arguments**
 
@@ -4686,14 +5365,16 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `molecularWeight` | number |  | molecular weight — g/mol for a nucleic acid under `doubleStranded` and the record's own topology, Da for a protein |
+| `molecularWeight` | number |  | molecular weight · g/mol for a nucleic acid under `doubleStranded` and the record's own topology, Da for a protein |
 | `strands` | number |  | how many strands the mass was taken over: 2, 1, or 0 for a protein where the question does not arise |
-| `gcPercent` | number or null | % | percent G+C over the RESOLVED A/C/G/T bases (`standardCount`), which is Biopython's gc_fraction default (ambiguous="remove") — not over the full length, so it complements `atPercent` exactly. Null for a protein |
+| `gcPercent` | number or null | % | percent G+C over the RESOLVED A/C/G/T bases (`standardCount`), which is Biopython's gc_fraction default (ambiguous="remove"): not over the full length, so it complements `atPercent` exactly. Null for a protein |
 | `atPercent` | number or null | % | percent A+T over the same denominator. Null for a protein |
 | `length` | number |  | symbols in the record, non-standard ones included |
-| `standardCount` | number |  | how many of `length` are standard — the denominator every share here is over |
+| `standardCount` | number |  | how many of `length` are standard: the denominator every share here is over |
+| `shannonEntropyBits` | number or null | bits | Shannon entropy of the composition over the standard symbols: how unpredictable the next residue is. 2.0 for an even ACGT sequence, 0 for a homopolymer. Null when nothing standard was counted, because a record with no resolved residues has no distribution |
+| `maxEntropyBits` | number or null | bits | log2 of the symbols actually present: the ceiling `shannonEntropyBits` is read against, so an entropy near it means an even composition |
 | `composition` | any |  | one row per standard symbol: code, label, count, and its percent of `standardCount` |
-| `nonStandard` | any |  | the symbols the alphabet does not define — Ns, IUPAC ambiguity codes, gaps — with counts and NO share, because they are excluded from the denominator |
+| `nonStandard` | any |  | the symbols the alphabet does not define (Ns, IUPAC ambiguity codes, gaps) with counts and NO share, because they are excluded from the denominator |
 | `isoelectricPoint` | number or null |  | protein subjects only (ProtParam, Bjellqvist); null otherwise |
 | `extinction` | any |  | protein subjects only: e280 under both cystine conventions; null otherwise |
 
@@ -5200,7 +5881,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Size fragments**: _What size in bases is each peak of this fragment run, against its own size standard?_
 
-Size the peaks of a fragment-analysis run (.fsa / .hid) against its own size standard, and hand them on as lengths in bases. A fragment run carries no sequence at all — dye channels and a ladder — so this is the node that turns one into numbers a pipeline can act on: allele sizes, a peak table, and the ladder's own measured accuracy beside them.
+Size the peaks of a fragment-analysis run (.fsa / .hid) against its own size standard, and hand them on as lengths in bases. A fragment run carries no sequence at all (dye channels and a ladder) so this is the node that turns one into numbers a pipeline can act on: allele sizes, a peak table, and the ladder's own measured accuracy beside them.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -5221,11 +5902,11 @@ Size the peaks of a fragment-analysis run (.fsa / .hid) against its own size sta
 | `threshold` | number |  | `100` | 0–30000 | minimum peak height, in the channel's own units. |
 | `min_size` | number |  | `0` | 0–2000 | ignore peaks sized below this. In bases. |
 | `max_size` | number |  | `1000` | 1–2000 | ignore peaks sized above this. In bases. |
-| `ladder_dye` | number |  |  | 1–8 | which dye carries the size standard. Left unset it is MEASURED, by matching the standard's own scans against each channel's peaks — the copy of the table in the file says nothing about which channel it ran in. Advanced. |
-| `kit` | `"none"` · `"file"` · `"cordisplus"` · `"cofiler"` · `"geneprint10"` · `"globalfiler"` · `"identifilerlessils250"` · `"identifilerpluslessils250"` · `"identifilerplus"` · `"identifiler"` · `"microreaderyprime"` · `"minifiler"` · `"ngmselect"` · `"ngm"` · `"niddkfragilex1"` · `"netbioflexplex"` · `"ppfusion6c"` · `"ppfusion-v2-6"` · `"ppfusion"` · `"ppgeneprint24"` · `"pplexy23-v2-6"` · `"pplexy23"` · `"powerplex1-2"` · `"powerplex16"` · `"powerplex18d-v2-6"` · `"powerplex18d"` · `"powerplex21-v2-6"` · `"powerplex21"` · `"powerplexs5"` · `"powerplexy"` · `"powerplex-esi16-v2-6"` · `"powerplex-esi16"` · `"powerplex-esi17-v2-6"` · `"powerplex-esi17"` · `"powerplex-esx16-v2-6"` · `"powerplex-esx16"` · `"powerplex-esx17-v2-6"` · `"powerplex-esx17"` · `"profilerplus"` · `"q-investigator24plex"` · `"q-investigatorargusx12"` · `"q-investigatorargusx12-qs"` · `"ryanclarkecannabis"` · `"sefilerplus"` · `"sgmplus"` · `"yfilerplus"` · `"yfiler"` · `"iplexstrliz500less250"` · `"iplexstr"` |  | `"none"` |  | name each peak's locus and allele from a marker kit's own ladder definition. Left unset the node reports sizes, which is a complete measurement — a genotype needs a kit. Values: none (No kit — sizes only), file (A kit definition in this project), cordisplus (COrDIS Plus), cofiler (Cofiler), geneprint10 (GenePrint 10), globalfiler (GlobalFiler), identifilerlessils250 (Identifiler Less ILS250), identifilerpluslessils250 (IdentifilerPlus Less ILS250), identifilerplus (IdentifilerPlus), identifiler (Identifiler), microreaderyprime (Microreader Y Prime), minifiler (Minifiler), ngmselect (NGMSElect), ngm (NGM), niddkfragilex1 (NIDDKFragileX1), netbioflexplex (NetBio_FlexPlex), ppfusion6c (PowerPlex Fusion 6C), ppfusion-v2-6 (PowerPlex Fusion (v2.6)), ppfusion (PowerPlex Fusion), ppgeneprint24 (PowerPlex GenePrint24), pplexy23-v2-6 (PowerPlex Y23 (v2.6)), pplexy23 (PowerPlex Y23), powerplex1-2 (PowerPlex 1.2), powerplex16 (PowerPlex 16), powerplex18d-v2-6 (PowerPlex 18D (v2.6)), powerplex18d (PowerPlex 18D), powerplex21-v2-6 (PowerPlex 21 (v2.6)), powerplex21 (PowerPlex 21), powerplexs5 (PowerPlexS5), powerplexy (PowerPlex Y), powerplex-esi16-v2-6 (PowerPlex ESI16 (v2.6)), powerplex-esi16 (PowerPlex ESI16), powerplex-esi17-v2-6 (PowerPlex ESI17 (v2.6)), powerplex-esi17 (PowerPlex ESI17), powerplex-esx16-v2-6 (PowerPlex ESX16 (v2.6)), powerplex-esx16 (PowerPlex ESX16), powerplex-esx17-v2-6 (PowerPlex ESX17 (v2.6)), powerplex-esx17 (PowerPlex ESX17), profilerplus (ProfilerPlus), q-investigator24plex (QiagenInvestigator24plex), q-investigatorargusx12 (QiagenArgusX12), q-investigatorargusx12-qs (QiagenArgusX12_QS), ryanclarkecannabis (Cannabis), sefilerplus (SEfilerPlus), sgmplus (SGM Plus), yfilerplus (Yfiler Plus), yfiler (Yfiler), iplexstrliz500less250 (iPLEXSTRLIZ500less250), iplexstr (iPLEXSTR). |
-| `kit_file` | string |  | `""` |  | which kit definition in this project, by file name or file id — for a kit this build does not bundle, which is the ordinary case for a regional or in-house panel. An OSIRIS `*_LadderInfo.xml`. Left empty when the project holds exactly one, it is used. Only read when `kit` is `file`. Only applies when kit is file. |
+| `ladder_dye` | number |  |  | 1–8 | which dye carries the size standard. Left unset it is MEASURED, by matching the standard's own scans against each channel's peaks: the copy of the table in the file says nothing about which channel it ran in. Advanced. |
+| `kit` | `"none"` · `"file"` · `"cordisplus"` · `"cofiler"` · `"geneprint10"` · `"globalfiler"` · `"identifilerlessils250"` · `"identifilerpluslessils250"` · `"identifilerplus"` · `"identifiler"` · `"microreaderyprime"` · `"minifiler"` · `"ngmselect"` · `"ngm"` · `"niddkfragilex1"` · `"netbioflexplex"` · `"ppfusion6c"` · `"ppfusion-v2-6"` · `"ppfusion"` · `"ppgeneprint24"` · `"pplexy23-v2-6"` · `"pplexy23"` · `"powerplex1-2"` · `"powerplex16"` · `"powerplex18d-v2-6"` · `"powerplex18d"` · `"powerplex21-v2-6"` · `"powerplex21"` · `"powerplexs5"` · `"powerplexy"` · `"powerplex-esi16-v2-6"` · `"powerplex-esi16"` · `"powerplex-esi17-v2-6"` · `"powerplex-esi17"` · `"powerplex-esx16-v2-6"` · `"powerplex-esx16"` · `"powerplex-esx17-v2-6"` · `"powerplex-esx17"` · `"profilerplus"` · `"q-investigator24plex"` · `"q-investigatorargusx12"` · `"q-investigatorargusx12-qs"` · `"ryanclarkecannabis"` · `"sefilerplus"` · `"sgmplus"` · `"yfilerplus"` · `"yfiler"` · `"iplexstrliz500less250"` · `"iplexstr"` |  | `"none"` |  | name each peak's locus and allele from a marker kit's own ladder definition. Left unset the node reports sizes, which is a complete measurement: a genotype needs a kit. Values: none (No kit · sizes only), file (A kit definition in this project), cordisplus (COrDIS Plus), cofiler (Cofiler), geneprint10 (GenePrint 10), globalfiler (GlobalFiler), identifilerlessils250 (Identifiler Less ILS250), identifilerpluslessils250 (IdentifilerPlus Less ILS250), identifilerplus (IdentifilerPlus), identifiler (Identifiler), microreaderyprime (Microreader Y Prime), minifiler (Minifiler), ngmselect (NGMSElect), ngm (NGM), niddkfragilex1 (NIDDKFragileX1), netbioflexplex (NetBio_FlexPlex), ppfusion6c (PowerPlex Fusion 6C), ppfusion-v2-6 (PowerPlex Fusion (v2.6)), ppfusion (PowerPlex Fusion), ppgeneprint24 (PowerPlex GenePrint24), pplexy23-v2-6 (PowerPlex Y23 (v2.6)), pplexy23 (PowerPlex Y23), powerplex1-2 (PowerPlex 1.2), powerplex16 (PowerPlex 16), powerplex18d-v2-6 (PowerPlex 18D (v2.6)), powerplex18d (PowerPlex 18D), powerplex21-v2-6 (PowerPlex 21 (v2.6)), powerplex21 (PowerPlex 21), powerplexs5 (PowerPlexS5), powerplexy (PowerPlex Y), powerplex-esi16-v2-6 (PowerPlex ESI16 (v2.6)), powerplex-esi16 (PowerPlex ESI16), powerplex-esi17-v2-6 (PowerPlex ESI17 (v2.6)), powerplex-esi17 (PowerPlex ESI17), powerplex-esx16-v2-6 (PowerPlex ESX16 (v2.6)), powerplex-esx16 (PowerPlex ESX16), powerplex-esx17-v2-6 (PowerPlex ESX17 (v2.6)), powerplex-esx17 (PowerPlex ESX17), profilerplus (ProfilerPlus), q-investigator24plex (QiagenInvestigator24plex), q-investigatorargusx12 (QiagenArgusX12), q-investigatorargusx12-qs (QiagenArgusX12_QS), ryanclarkecannabis (Cannabis), sefilerplus (SEfilerPlus), sgmplus (SGM Plus), yfilerplus (Yfiler Plus), yfiler (Yfiler), iplexstrliz500less250 (iPLEXSTRLIZ500less250), iplexstr (iPLEXSTR). |
+| `kit_file` | string |  | `""` |  | which kit definition in this project, by file name or file id: for a kit this build does not bundle, which is the ordinary case for a regional or in-house panel. An OSIRIS `*_LadderInfo.xml`. Left empty when the project holds exactly one, it is used. Only read when `kit` is `file`. Only applies when kit is file. |
 | `lane_standard` | string |  | `""` |  | the internal lane standard this run used, by its name (`ABI-LIZ-600-60-TO-460`, `Promega-ILS-600`, …). Only read when the FILE records no size standard of its own, which is every 3500 `.hid`: there the ruler has to be named because it was never written down. A `.fsa` carries its own table, which is a measurement of that run and always wins. NCBI OSIRIS's library, 133 standards across 24 families. |
-| `ladder_run` | string |  | `""` |  | an ALLELIC LADDER of the same kit, in this project, to call against instead of the kit file's nominal sizes: its name (`identifiler-ladder.fsa`) or its file id. A kit's sizes are the manufacturer's own reference run, and yours reads them systematically long or short by length — measured on the bundled pairs, a ladder sits 0.27 bases from nominal at 175-200 and 1.40 at 300-325, and the sample beside it is off by the same amount, so comparing the two cancels what comparing to the table does not. Graded on the published 9947A profile over four kits: 24 of 42 loci exact against nominal, 35 of 44 against the ladder. A locus whose ladder does not produce all its declared alleles keeps its nominal sizes and says so rather than being labeled partly. Only applies when kit is file or cordisplus or cofiler or geneprint10 or globalfiler or identifilerlessils250 or identifilerpluslessils250 or identifilerplus or identifiler or microreaderyprime or minifiler or ngmselect or ngm or niddkfragilex1 or netbioflexplex or ppfusion6c or ppfusion-v2-6 or ppfusion or ppgeneprint24 or pplexy23-v2-6 or pplexy23 or powerplex1-2 or powerplex16 or powerplex18d-v2-6 or powerplex18d or powerplex21-v2-6 or powerplex21 or powerplexs5 or powerplexy or powerplex-esi16-v2-6 or powerplex-esi16 or powerplex-esi17-v2-6 or powerplex-esi17 or powerplex-esx16-v2-6 or powerplex-esx16 or powerplex-esx17-v2-6 or powerplex-esx17 or profilerplus or q-investigator24plex or q-investigatorargusx12 or q-investigatorargusx12-qs or ryanclarkecannabis or sefilerplus or sgmplus or yfilerplus or yfiler or iplexstrliz500less250 or iplexstr. |
+| `ladder_run` | string |  | `""` |  | an ALLELIC LADDER of the same kit, in this project, to call against instead of the kit file's nominal sizes: its name (`identifiler-ladder.fsa`) or its file id. A kit's sizes are the manufacturer's own reference run, and yours reads them systematically long or short by length: measured on the bundled pairs, a ladder sits 0.27 bases from nominal at 175-200 and 1.40 at 300-325, and the sample beside it is off by the same amount, so comparing the two cancels what comparing to the table does not. Graded on the published 9947A profile over four kits: 24 of 42 loci exact against nominal, 35 of 44 against the ladder. A locus whose ladder does not produce all its declared alleles keeps its nominal sizes and says so rather than being labeled partly. Only applies when kit is file or cordisplus or cofiler or geneprint10 or globalfiler or identifilerlessils250 or identifilerpluslessils250 or identifilerplus or identifiler or microreaderyprime or minifiler or ngmselect or ngm or niddkfragilex1 or netbioflexplex or ppfusion6c or ppfusion-v2-6 or ppfusion or ppgeneprint24 or pplexy23-v2-6 or pplexy23 or powerplex1-2 or powerplex16 or powerplex18d-v2-6 or powerplex18d or powerplex21-v2-6 or powerplex21 or powerplexs5 or powerplexy or powerplex-esi16-v2-6 or powerplex-esi16 or powerplex-esi17-v2-6 or powerplex-esi17 or powerplex-esx16-v2-6 or powerplex-esx16 or powerplex-esx17-v2-6 or powerplex-esx17 or profilerplus or q-investigator24plex or q-investigatorargusx12 or q-investigatorargusx12-qs or ryanclarkecannabis or sefilerplus or sgmplus or yfilerplus or yfiler or iplexstrliz500less250 or iplexstr. |
 | `require_resolvable` | boolean |  | `false` |  | leave a peak unnamed when the neighboring allele is closer than twice THIS RUN's own sizing error at that length, instead of naming the nearest. Off by default: the error is measured with each size-standard fragment withheld, which is harsher than sizing a peak with all of them present, so in a sparsely anchored region it is pessimistic. On a run whose standard has a wide gap it is what stops a confident wrong allele; on an evenly anchored one it changes nothing. Every call carries the number either way. |
 | `allele_tolerance` | number |  | `2` | 0.1–4 | how far a peak may sit from a ladder allele and still be called it. Above half the repeat unit (4 bases for most STR loci) a peak reaches two alleles and is reported as ambiguous rather than guessed. In bases. Only applies when kit is file or cordisplus or cofiler or geneprint10 or globalfiler or identifilerlessils250 or identifilerpluslessils250 or identifilerplus or identifiler or microreaderyprime or minifiler or ngmselect or ngm or niddkfragilex1 or netbioflexplex or ppfusion6c or ppfusion-v2-6 or ppfusion or ppgeneprint24 or pplexy23-v2-6 or pplexy23 or powerplex1-2 or powerplex16 or powerplex18d-v2-6 or powerplex18d or powerplex21-v2-6 or powerplex21 or powerplexs5 or powerplexy or powerplex-esi16-v2-6 or powerplex-esi16 or powerplex-esi17-v2-6 or powerplex-esi17 or powerplex-esx16-v2-6 or powerplex-esx16 or powerplex-esx17-v2-6 or powerplex-esx17 or profilerplus or q-investigator24plex or q-investigatorargusx12 or q-investigatorargusx12-qs or ryanclarkecannabis or sefilerplus or sgmplus or yfilerplus or yfiler or iplexstrliz500less250 or iplexstr. Advanced. |
 | `min_peak_spacing` | number |  | `0.5` | 0–2 | two maxima closer than this in one channel are one peak with a noisy top rather than two fragments: the separation is by length and no two fragments differ by less than one base. The taller is kept. 0 reports every maximum the detector finds. In bases. Advanced. |
@@ -5241,12 +5922,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `peaks` | any |  | every sized peak: size in bases, dye, height, scan, and whether it saturated |
-| `sizes` | any |  | just the lengths in bases, ascending — the list a downstream gate reads |
+| `sizes` | any |  | just the lengths in bases, ascending: the list a downstream gate reads |
+| `bands` | any |  | the sized peaks as `[bp, form]` gel bands, every one linear: wire into `run_gel_plate` to draw this measured run beside a digest or PCR lane predicted from a sequence. Their uncertainty is `accuracy`, which no band carries |
 | `peakCount` | number |  | how many peaks were sized |
 | `accuracy` | any |  | this run's own sizing error in bases, measured by leaving each standard fragment out and sizing it from the others. A difference smaller than this is not one the run can resolve |
 | `sizeStandard` | any |  | the ladder the sizes rest on: its fragments, the channel it was found in, and how that channel was chosen |
 | `alleles` | any |  | each peak's locus and allele under the chosen kit, with the ones that could not be named and WHY. Null when no kit was named |
-| `genotype` | any |  | the alleles called per locus — the readout a downstream step compares. Null when no kit was named |
+| `genotype` | any |  | the alleles called per locus: the readout a downstream step compares. Null when no kit was named |
 | `run` | any |  | what the FILE says about itself: sample, instrument, polymer, dye names, scan count. Not the channels, which cannot ride a wire |
 | `ladder_calibration` | any |  | when a ladder run was named: which loci it labeled, at what spacing correlation, which it refused and why, and how many alleles were re-expressed in this instrument's own sizes. Null when the kit's nominal sizes were used |
 | `lane_standard_fit` | any |  | how a NAMED lane standard was fitted, when one was used: the peaks it matched, the correlation it reached and the threshold that had to be cleared, so a caller can see why the sizes are trusted. Null for a run whose file records its own standard |
@@ -5276,7 +5958,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Summarize rows**: _What is this table column's summary: its largest, smallest, median, mean or spread, overall or per group?_
 
-Reduce a whole TABLE column to one number — the largest band, the median guide score, the spread of a set of melting temperatures. This is what makes a CROSS-ROW check expressible: `check_rows` can only assert the same thing of every row, so "the largest fragment is at least twice the smallest" needed two summaries and a comparison and had nowhere to come from. Name a `group_field` and it summarizes each group instead of the whole table (the mean product size per template), emitting a table a gate can then check group by group; pick a pairwise operation and it relates two columns of the same rows.
+Reduce a whole TABLE column to one number: the largest band, the median guide score, the spread of a set of melting temperatures. This is what makes a CROSS-ROW check expressible: `check_rows` can only assert the same thing of every row, so "the largest fragment is at least twice the smallest" needed two summaries and a comparison and had nowhere to come from. Name a `group_field` and it summarizes each group instead of the whole table (the mean product size per template), emitting a table a gate can then check group by group; pick a pairwise operation and it relates two columns of the same rows.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -5309,7 +5991,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `value` | any |  | the summary itself. Wire it into a gate's `value` or its `against`; with a `group_field` this is the first group's value, and `groups` is the table you want |
 | `number` | number or null |  | the same answer as a number, so it can drive a numeric port directly. Absent for the text summaries (`first`, `unique`, …) |
-| `groupCount` | number or null |  | how many distinct groups the split found. Absent when nothing was grouped — an ungrouped summary has no group count, and a 0 would read as one |
+| `groupCount` | number or null |  | how many distinct groups the split found. Absent when nothing was grouped: an ungrouped summary has no group count, and a 0 would read as one |
 | `count` | number |  | how many rows went into it: a summary of three bands and a summary of thirty are different claims |
 | `used` | number |  | how many of those rows actually carried a number. Lower than `count` means the column has gaps, and the summary says so rather than implying it read them all |
 | `groups` | any |  | one row per group (`{ group, value, count, used }`) when a `group_field` is set. Wire it into `check_rows` to gate every group at once |
@@ -5476,6 +6158,93 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### test_against_shuffles
+
+**Test against shuffles**: _Is this motif, fold, reading frame or repeat more, or less, than this sequence's own composition gives by chance?_
+
+Ask whether one property of a DNA or RNA sequence is more or less than its own composition gives by chance: how often a motif occurs, how stably it folds as RNA, its longest reading frame, repeat or hairpin, its strongest promoter or splice site. The sequence is shuffled many times with every k-letter word count kept exactly, the property is measured on each shuffle, and the p-value is the share of shuffles as extreme. Also returns the shuffled sequences themselves, to order as negative controls. For many records or many restriction sites at once, use discover_flag_rates or discover_site_avoidance, which correct for the number of tests.
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
+
+**Assumes:**
+- A random sequence with the same k-letter word counts is the right comparison: whatever else is known to shape the sequence (coding, a gene's position) is not held fixed.
+- One property of one sequence was chosen before looking. Trying many motifs and reporting the best needs a correction this p-value does not carry.
+
+**Does not:**
+- RNA folding takes at most 600 nt, and its cost grows with the cube of the length; a run estimated to take over three minutes is refused with the number of shuffles that fits.
+- A motif is at most 31 nt and must be longer than the words the shuffles keep.
+- Shuffles do not keep codons, so a signal inside a gene may come from the protein it encodes.
+- The smallest p-value a run can give is 1 / (shuffles + 1).
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequence` | string |  |  |  | the DNA or RNA to test. Without it the open record is tested. |
+| `statistic` | `"motif"` · `"rna-fold"` · `"longest-orf"` · `"sigma70-strongest"` · `"splice-donor"` · `"splice-acceptor"` · `"homopolymer"` · `"tandem-repeat"` · `"long-repeat"` · `"inverted-repeat"` |  | `"motif"` |  | the property measured on the sequence and on every shuffle. Values: motif (Motif count), rna-fold (RNA folding energy), longest-orf (Longest open reading frame), sigma70-strongest (Strongest σ70 promoter), splice-donor (Strongest splice donor), splice-acceptor (Strongest splice acceptor), homopolymer (Longest homopolymer), tandem-repeat (Longest tandem repeat), long-repeat (Longest repeated stretch), inverted-repeat (Longest hairpin arm). |
+| `motif` | string |  |  |  | the motif to count, in IUPAC letters (N any base, W A or T, R A or G). Only applies when statistic is motif. |
+| `start` | number |  |  | ≥ 1 | first base of the stretch to test (1-based). Left unset, the whole sequence. In bp. |
+| `end` | number |  |  | ≥ 1 | last base of the stretch to test (1-based, inclusive); below `start` on a circular record it runs across the origin. Left unset, the whole sequence. In bp. |
+| `strand` | `"auto"` · `"both"` · `"forward"` · `"reverse"` |  | `"auto"` |  | which strands are read. Automatic: both for a motif or a reading frame, the sequence as written for a fold. Values: auto (Automatic), both (Both), forward (Forward), reverse (Reverse). Only applies when statistic is motif or rna-fold or longest-orf. |
+| `alternative` | `"auto"` · `"two.sided"` · `"greater"` · `"less"` |  | `"auto"` |  | which direction counts as a finding. Automatic: either for a motif, more stable for a fold, longer or stronger for the rest. Values: auto (Automatic), two.sided (More or less), greater (Higher values), less (Lower values). |
+| `topology` | `"auto"` · `"circular"` · `"linear"` |  | `"auto"` |  | whether a motif or reading frame may cross the end of the sequence: the open record's own topology, or as given. A stretch is always linear. Values: auto (The record's own), circular (Circular), linear (Linear). Only applies when statistic is motif or longest-orf. |
+| `k` | number |  | `2` | 1–6 | the shuffles keep the count of every word this long: 1 the bases, 2 the dinucleotides (what a folding energy needs), 3 the trinucleotides. |
+| `shuffles` | number |  | `999` | 19–99999 | how many shuffles to draw; more give a finer p-value. |
+| `controls` | number |  | `5` | 0–100 | how many of the shuffles to hand back as control sequences. |
+| `seed` | number |  | `1` | ≥ 0 | the same seed draws the same shuffles. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `p` | number or null |  | p-value on the chosen side or sides: (1 + shuffles as extreme) / (1 + shuffles) |
+| `observed` | number or null |  | the property on the sequence itself, in the statistic's own unit |
+| `expected` | number or null |  | its mean over the shuffles |
+| `z` | number or null |  | how many standard deviations of the shuffles the sequence lies from their mean; empty when every shuffle gave the same value |
+| `hits` | any |  | where the motif matches, or the longest reading frame lies: 0-based start, end one past the last base, strand; empty for the other statistics |
+| `controls` | string or null |  | the first shuffled sequences as FASTA, each named with its k, seed and draw |
+| `null` | any |  | the property on every shuffle, in the order drawn |
+| `interval` | any |  | 95% exact interval on the share of shuffles as low or lower, and as high or higher |
+| `structure` | string or null |  | the minimum free energy structure in dot-bracket form (RNA folding only) |
+| `plot` | object or null |  | how many shuffles gave each value, as a histogram; the sequence's own value is in its title |
+| `plot.x` | number[] |  |  |
+| `plot.series` | object[] |  |  |
+| `plot.series[].name` | string |  |  |
+| `plot.series[].y` | (number or null)[] |  |  |
+| `plot.xLabel` | string |  |  |
+| `plot.yLabel` | string |  |  |
+| `plot.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `plot.title` | string |  |  |
+| `plot.rules` | object[] |  |  |
+| `plot.rules[].y` | number |  |  |
+| `plot.rules[].label` | string |  |  |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation, cautions and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "test_against_shuffles",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### test_cytometry_spatial_interactions
 
 **Test cytometry spatial interactions**: _Which cell types sit next to each other more, or less, often than a random arrangement of the same cells?_
@@ -5620,11 +6389,84 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### test_stratified_counts
+
+**Test stratified counts**: _Do these two factors go together within groups, and not only because the groups differ in both?_
+
+Test whether two yes/no (or many-valued) factors go together once a third is held fixed, from a table of observations: a variant and a phenotype within ancestry groups, a treatment and an outcome within batches, a motif and a gene class within genomes. Runs the Cochran–Mantel–Haenszel test (asymptotic or exact) and returns the common odds ratio with its interval, every group's own table and odds ratio, the odds ratio with the groups ignored, and the Breslow–Day, Tarone and Woolf tests of whether the groups agree. The gap between the pooled and the within-group odds ratio is the confounding.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Observations are independent: related samples, repeated measures or clones counted separately make the p-value too small.
+- The groups are the confounder. One that is not in the table is not held fixed.
+- The common odds ratio means something only when the groups share one, which the homogeneity test is there to say.
+
+**Does not:**
+- The factors are read as unordered categories, at most 50 values each; there is no trend test and no covariate that is a number.
+- A group in which everyone shares one value of either factor adds nothing, and is named.
+- The odds ratio, the exact test and the homogeneity tests need two values in each factor.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `table` | string | **yes** |  |  | the observations: a header line, then one line per observation, or per combination with a count column. Tab- or comma-separated. |
+| `row` | string |  |  |  | the column of the exposure: a genotype, a treatment. Left unset, the first column. |
+| `column` | string |  |  |  | the column of the outcome. Left unset, the next column. |
+| `stratum` | string |  |  |  | the column held fixed: ancestry, batch, species. Left unset, the next column. |
+| `count` | string |  |  |  | a column saying how many observations each line stands for. Left unset, each line is one. |
+| `row_level` | string |  |  |  | the value of the first factor the odds ratio is for. Left unset, the first in sorted order. Advanced. |
+| `column_level` | string |  |  |  | the value of the second factor whose odds are compared. Left unset, the first in sorted order. Advanced. |
+| `exact` | boolean |  | `false` |  | the exact conditional test, for small counts; the common odds ratio is then the conditional maximum likelihood estimate. |
+| `alternative` | `"two.sided"` · `"greater"` · `"less"` |  | `"two.sided"` |  | whether an odds ratio on either side of 1 counts, or only one side. Values: two.sided (Either side of 1), greater (Above 1), less (Below 1). Advanced. |
+| `correct` | boolean |  | `true` |  | subtract a half before squaring, as R does by default; it makes the test slightly more cautious. Only applies when exact is false. Advanced. |
+| `conf_level` | number |  | `0.95` | 0.5–0.999 | the level of every interval; one minus it is also where a p-value is read as a finding. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `p` | number or null |  | p-value of the Cochran–Mantel–Haenszel test |
+| `oddsRatio` | number or null |  | the common odds ratio within groups; empty when a factor has more than two values |
+| `interval` | any |  | its confidence interval: low, high |
+| `pooled` | any |  | the same comparison with the groups ignored: table, odds ratio with interval, chi-squared and p |
+| `groups` | any |  | every group: its table, size, odds ratio with interval, and why it adds nothing when it does not |
+| `agreement` | any |  | whether the groups share one odds ratio: Breslow–Day, Tarone's correction and Woolf; empty when fewer than two groups can say |
+| `test` | any |  | the test in full: method, statistic, degrees of freedom, p, common odds ratio and interval |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation, cautions and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "test_stratified_counts",
+  "arguments": {
+    "table": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### translate_sequence
 
 **Translate sequence**: _What protein does this DNA encode, under the genetic code chosen?_
 
-Translate the subject DNA to protein (Biopython `Bio.Seq.translate` semantics). The SUBJECT is the selection when there is one, the named feature when `feature` is given, and the whole record otherwise — the `region` output says which, so never paste bases in to scope it.
+Translate the subject DNA to protein (Biopython `Bio.Seq.translate` semantics). The SUBJECT is the selection when there is one, the named feature when `feature` is given, and the whole record otherwise: the `region` output says which, so never paste bases in to scope it.
 
 <sub>read-only · runs locally on the engine</sub>
 

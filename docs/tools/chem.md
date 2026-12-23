@@ -102,6 +102,7 @@ Assess a small molecule given as SMILES or a molfile: RDKit's descriptors, medch
 |---|---|---|---|---|---|
 | `molecule` | string | **yes** |  |  | the structure: a SMILES string or an MDL molfile (V2000 or V3000). One molecule; for an SDF, pass one record. |
 | `rules` | (`"rule_of_five"` · `"rule_of_five_beyond"` · `"rule_of_four"` · `"rule_of_three"` · `"rule_of_three_extended"` · `"rule_of_two"` · `"rule_of_ghose"` · `"rule_of_veber"` · `"rule_of_reos"` · `"rule_of_chemaxon_druglikeness"` · `"rule_of_egan"` · `"rule_of_pfizer_3_75"` · `"rule_of_gsk_4_400"` · `"rule_of_oprea"` · `"rule_of_xu"` · `"rule_of_cns"` · `"rule_of_respiratory"` · `"rule_of_five_paper"` · `"rule_of_ghose_paper"` · `"rule_of_reos_paper"`)[] |  | `["rule_of_five", "rule_of_five_beyond", "rule_of_four", "rule_of_three", "rule_of_three_extended", "rule_of_two", "rule_of_ghose", "rule_of_veber", "rule_of_reos", "rule_of_chemaxon_druglikeness", "rule_of_egan", "rule_of_pfizer_3_75", "rule_of_gsk_4_400", "rule_of_oprea", "rule_of_xu", "rule_of_cns", "rule_of_respiratory", "rule_of_five_paper", "rule_of_ghose_paper", "rule_of_reos_paper"]` |  | which drug-likeness rules to evaluate, by id: medchem's 17, plus the papers' own readings of Lipinski, Ghose and REOS (ids ending _paper). Every rule by default. |
+| `lipophilicity_max` | `5` · `6` |  | `5` |  | the Bioavailability Radar's upper logP bound. Daina et al. state it twice: 5.0 in the Figure 3 legend and 6.0 in the Computational Methods. A molecule between the two is drug-like under one reading and not the other. Values: 5 (5.0 — Figure 3 legend), 6 (6.0 — Computational Methods: 'XLOGP3 should be in the range from −0.7 to +6.0'). Advanced. |
 | `alert_sets` | (`"PAINS_A"` · `"PAINS_B"` · `"PAINS_C"` · `"BRENK"` · `"NIH"` · `"ZINC"` · `"CHEMBL_Glaxo"` · `"CHEMBL_Dundee"` · `"CHEMBL_BMS"` · `"CHEMBL_MLSMR"` · `"CHEMBL_Inpharmatica"` · `"CHEMBL_LINT"` · `"CHEMBL_SureChEMBL"`)[] |  | `["PAINS_A", "PAINS_B", "PAINS_C", "BRENK", "NIH", "ZINC", "CHEMBL_Glaxo", "CHEMBL_Dundee", "CHEMBL_BMS", "CHEMBL_MLSMR", "CHEMBL_Inpharmatica", "CHEMBL_LINT", "CHEMBL_SureChEMBL"]` |  | which structural-alert catalogs to screen against. Empty screens nothing, which is not a clean result. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -582,9 +583,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `records` | any |  | the records the authority returned, in its own field names — wire them into a tool that takes ids, or read them in the transcript |
+| `records` | any |  | the records the authority returned, in its own field names: wire them into a tool that takes ids, or read them in the transcript |
 | `count` | number or null |  | how many records came back, which is a result even when it is zero |
-| `provenance` | any |  | the authority, the exact endpoints called and when — what makes an answer re-checkable without re-running it |
+| `provenance` | any |  | the authority, the exact endpoints called and when: what makes an answer re-checkable without re-running it |
 | `envelope` | any |  | the authority's whole answer: paging, totals and the query it actually ran |
 
 </details>

@@ -2,7 +2,7 @@
 
 _Chain tools into reproducible workflows, export records, keep lab notes._
 
-15 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+16 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -14,9 +14,10 @@ _Chain tools into reproducible workflows, export records, keep lab notes._
 | [`export_construction_record`](#export_construction_record) | Write this construct's recorded build as the document named. |
 | [`export_map_svg`](#export_map_svg) | What does this molecule's map look like as a publication figure, circular or linear? |
 | [`export_origami_oxdna`](#export_origami_oxdna) | Where does each nucleotide of this origami design sit in oxDNA's coarse-grained model, as files oxDNA and oxView read? |
+| [`export_run_record`](#export_run_record) | A record of the work so far that a colleague can open without this conversation: pass each call you made (tool, arguments, receipt) and get a Jupyter notebook whose cells re-run them, or a Markdown log. |
 | [`export_trace`](#export_trace) | Write this read in the format named. |
 | [`get_construction_history`](#get_construction_history) | What was this construct built from, by which recorded operations? |
-| [`list_workflow_templates`](#list_workflow_templates) | The built-in starter workflows |
+| [`list_workflow_templates`](#list_workflow_templates) | The built-in starter workflows: id, name, what each does and which tools it chains. |
 | [`plan_rnaseq_experiment`](#plan_rnaseq_experiment) | For an RNA-seq experiment testing thousands of genes at a target false discovery rate, how many biological replicates per group are needed, and what power does a given number give? |
 | [`read_answer_window`](#read_answer_window) | Read one window of an answer that came back cut to the size budget: the tool, the same arguments, the field its notice named, and which items or characters to return. |
 | [`remember_lab_preference`](#remember_lab_preference) | Remember the polymerase, primer window and expression host this lab uses. |
@@ -81,7 +82,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Compare constructions**: _Were these two constructs built the same way, step by step?_
 
-Align two constructs' build procedures step by step, in order — was this built the same way as that? Works across formats: a build received as a SnapGene binary and the same build received as an OpenCloning strategy align, because each step's identity is derived from the reaction and its parameters rather than assigned.
+Align two constructs' build procedures step by step, in order: was this built the same way as that? Works across formats: a build received as a SnapGene binary and the same build received as an OpenCloning strategy align, because each step's identity is derived from the reaction and its parameters rather than assigned.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -137,7 +138,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Enzyme collection**: _Which enzymes does this saved collection hold, which can the cut catalog resolve, and how often does each cut the open record?_
 
-Resolve one of your saved enzyme collections to the enzyme names in it, so a later step can scan, digest or design with 'my Golden Gate set' by name instead of whatever happens to be selected. Names the collection, says which of its enzymes the cut catalog can resolve and which it cannot, and — when a record is open — how many times each one cuts it. Left unnamed it answers for the collection that is currently active, and says that is what it did.
+Resolve one of your saved enzyme collections to the enzyme names in it, so a later step can scan, digest or design with 'my Golden Gate set' by name instead of whatever happens to be selected. Names the collection, says which of its enzymes the cut catalog can resolve and which it cannot, and (when a record is open) how many times each one cuts it. Left unnamed it answers for the collection that is currently active, and says that is what it did.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -162,14 +163,14 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `enzymes` | any |  | the enzyme names in the collection, ready to wire into any tool's `enzymes` parameter — the resolvable ones only, so a downstream digest never refuses on a name this step already knew was unusable |
+| `enzymes` | any |  | the enzyme names in the collection, ready to wire into any tool's `enzymes` parameter: the resolvable ones only, so a downstream digest never refuses on a name this step already knew was unusable |
 | `collection` | string |  | the collection this answered for, or 'the whole catalog' when nothing is scoped |
-| `count` | number |  | how many enzymes resolved — branch on this rather than counting the array |
+| `count` | number |  | how many enzymes resolved · branch on this rather than counting the array |
 | `unresolved` | any |  | names in the collection that the bundled cut catalog does not carry, usually a custom enzyme defined in the panel or a supplier spelling. Reported rather than dropped: a set that silently shrinks is the reason a digest comes back short |
 | `census` | any |  | what this collection does to the open record, counted once: bases scanned, whether the scan wrapped the origin, names asked and resolved, total cuts, and how many enzymes cut it once, twice or more. Absent when nothing is open. This is the collection panel's own reading, so the sentence the door returns and the numbers it returns cannot disagree |
-| `cutting` | any |  | per enzyme, how many times it cuts the OPEN record — absent when nothing is open, because a cut count with no molecule behind it is a number nobody asked for |
-| `singleCutters` | any |  | the enzymes cutting the open record exactly once — the ones a linearization or a directional clone can use. Empty when nothing is open |
-| `available` | any |  | every collection you have, by name, with its size and whether it is the active one — so a run that named the wrong collection can say what the right names were |
+| `cutting` | any |  | per enzyme, how many times it cuts the OPEN record: absent when nothing is open, because a cut count with no molecule behind it is a number nobody asked for |
+| `singleCutters` | any |  | the enzymes cutting the open record exactly once: the ones a linearization or a directional clone can use. Empty when nothing is open |
+| `available` | any |  | every collection you have, by name, with its size and whether it is the active one, so a run that named the wrong collection can say what the right names were |
 
 </details>
 
@@ -254,7 +255,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Export map SVG**: _What does this molecule's map look like as a publication figure, circular or linear?_
 
-Render the open record's map to a publication SVG string, circular or linear — the same figure the Export panel draws, with the same knobs and the same defaults. Give it enzymes to draw the restriction sites. The linear layout can draw both strands' bases and a window of the record (start/end), which is the sequence view as a figure.
+Render the open record's map to a publication SVG string, circular or linear: the same figure the Export panel draws, with the same knobs and the same defaults. Give it enzymes to draw the restriction sites. The linear layout can draw both strands' bases and a window of the record (start/end), which is the sequence view as a figure.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -273,15 +274,15 @@ Render the open record's map to a publication SVG string, circular or linear —
 | `size` | number |  | `1400` | 300–8000 | square canvas edge, before a legend strip is added below it. In px. |
 | `transparent` | boolean |  | `false` |  | omit the backing rect, so the figure drops onto any ground. |
 | `show_labels` | boolean |  | `true` |  | draw each feature's name beside its arc. |
-| `collapse_duplicate_labels` | boolean |  | `true` |  | fold leader labels that would repeat a name into one row, as `misc_binding ×13` — the same rule the interactive map uses. Off reproduces the upstream renderer's figure exactly, one leader per feature. |
+| `collapse_duplicate_labels` | boolean |  | `true` |  | fold leader labels that would repeat a name into one row, as `misc_binding ×13`: the same rule the interactive map uses. Off reproduces the upstream renderer's figure exactly, one leader per feature. |
 | `show_sites` | boolean |  | `true` |  | draw the outer restriction-site ring. |
 | `legend` | boolean |  | `false` |  | add a colour key on its own strip below the map. |
-| `font` | `"sans"` · `"serif"` · `"mono"` |  | `"sans"` |  | figure font — one of the three stacks that survive an SVG-to-PDF conversion without substitution. |
+| `font` | `"sans"` · `"serif"` · `"mono"` |  | `"sans"` |  | figure font · one of the three stacks that survive an SVG-to-PDF conversion without substitution. |
 | `layout` | `"circular"` · `"linear"` |  | `"circular"` |  | circular: the ring; linear: the record unrolled into rows, features in lanes under a ruler and sites above it. |
 | `show_bases` | boolean |  | `false` |  | linear only: draw both strands' bases over the ruler; rows wrap to keep each base readable. Only applies when layout is linear. |
 | `start` | number |  |  | ≥ 1 | linear only: first base of the window to draw (1-based); left unset, the record's first base. In bp. Only applies when layout is linear. |
 | `end` | number |  |  | ≥ 1 | linear only: last base of the window to draw (1-based, inclusive); left unset, the record's last base. In bp. Only applies when layout is linear. |
-| `enzymes` | string[] |  |  |  | enzymes whose cut sites fill the site ring — resolved against the bundled cut catalog (REBASE spellings; smaller than the REBASE dossier the editor shows). Left unset, the run uses your active enzyme collection; with none active the ring is drawn empty rather than silently filled. |
+| `enzymes` | string[] |  |  |  | enzymes whose cut sites fill the site ring: resolved against the bundled cut catalog (REBASE spellings; smaller than the REBASE dossier the editor shows). Left unset, the run uses your active enzyme collection; with none active the ring is drawn empty rather than silently filled. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -291,7 +292,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `svg` | string or null |  | publication SVG string |
 | `width` | number | px | rendered width in px |
-| `height` | number | px | rendered height in px — taller than the width when a legend strip was added |
+| `height` | number | px | rendered height in px: taller than the width when a legend strip was added |
 | `sites` | number |  | cut sites drawn (the outer ring, or the ticks above a linear map's ruler) |
 | `rows` | number |  | rows a linear map wrapped into; 0 for the circular layout |
 
@@ -387,11 +388,48 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### export_run_record
+
+**Export run record**
+
+A record of the work so far that a colleague can open without this conversation: pass each call you made (tool, arguments, receipt) and get a Jupyter notebook whose cells re-run them, or a Markdown log. Each call is run again here and marked reproduced, changed or refused; one that asks an outside service is listed without its answer. This server keeps no history, so only the calls you pass are in it.
+
+<sub>read-only</sub>
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `title` | string |  |  |  | what this work was, for the document’s heading |
+| `format` | `"notebook"` · `"markdown"` |  | `"notebook"` |  |  |
+| `runs` | object[] | **yes** |  | 1–100 items | the calls to record, in the order they were made |
+| `runs[].tool` | string | **yes** |  |  | the tool that was called, or `run_workflow` for a graph |
+| `runs[].arguments` | object |  |  |  | exactly the arguments of that call |
+| `runs[].receipt` | string |  |  |  | the receipt its answer carried |
+| `runs[].note` | string |  |  |  | why it was run or what you took from it |
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "export_run_record",
+  "arguments": {
+    "runs": []
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### export_trace
 
 **Export trace**: _Write this read in the format named._
 
-Write a Sanger read out in any of the eight formats the trace editor's Export section offers, and hand the file back as TEXT in the pipeline rather than as a download. Reports what the chosen target DROPPED — a read written as FASTA loses its annotations, and every target but FASTQ loses the per-base quality — because those losses are invisible in the file itself. Trims the ends first when asked, by the same three methods the Trim section offers, so a graph does not need a separate step to write a trimmed read.
+Write a Sanger read out in any of the eight formats the trace editor's Export section offers, and hand the file back as TEXT in the pipeline rather than as a download. Reports what the chosen target DROPPED (a read written as FASTA loses its annotations, and every target but FASTQ loses the per-base quality) because those losses are invisible in the file itself. Trims the ends first when asked, by the same three methods the Trim section offers, so a graph does not need a separate step to write a trimmed read.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -423,7 +461,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `carriedQuality` | boolean |  | whether the per-base Phred reached the file. False on every target but FASTQ, and on a read that never had one |
 | `firstBaseKept` | number |  | 1-based inclusive, the same convention `trim_trace` reports in and every trim readout in the editor uses |
 | `lastBaseKept` | number |  | 1-based inclusive |
-| `trimUsed` | string |  | which trim actually ran. `auto` answers `window` on a file with no Mott record, so a pipeline that assumed otherwise trimmed on a threshold nobody chose — the same trap `trim_trace`'s `methodUsed` exists for |
+| `trimUsed` | string |  | which trim actually ran. `auto` answers `window` on a file with no Mott record, so a pipeline that assumed otherwise trimmed on a threshold nobody chose: the same trap `trim_trace`'s `methodUsed` exists for |
 | `reading` | string |  | the same sentence the editor shows for this export, generated from it |
 
 </details>
@@ -469,8 +507,8 @@ What a construct was BUILT from: the recorded operations, the molecules they con
 |---|---|---|---|---|---|
 | `document` | string |  |  |  | File id or name. The focused document when omitted, exactly as the panel. |
 | `limit` | number |  |  | 1–500 | How many steps to return, oldest first. All of them when omitted. |
-| `molecule` | string |  |  |  | Keep only the steps that produced or consumed this molecule, by its recorded name — the panel’s graph-node filter. Names that are not in the history are refused with the list of the ones that are. |
-| `query` | string |  |  |  | Free text over the operation, the recorded command, its info field, the process id and name, and every molecule the step names — the panel’s step filter. Composes with `molecule` rather than replacing it. |
+| `molecule` | string |  |  |  | Keep only the steps that produced or consumed this molecule, by its recorded name: the panel’s graph-node filter. Names that are not in the history are refused with the list of the ones that are. |
+| `query` | string |  |  |  | Free text over the operation, the recorded command, its info field, the process id and name, and every molecule the step names: the panel’s step filter. Composes with `molecule` rather than replacing it. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -480,17 +518,17 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `conclusion` | string |  | one generated sentence: how much was recorded, over how many rounds, from how many starting materials, and on whose authority. The same `conclusionOf` the panel headlines |
 | `source` | string |  | which of the 5 records this came from: the workbench log, a SnapGene .dna reaction graph, a QUEEN build script, an OpenCloning strategy, or an SBOL 2/3 construction record |
-| `steps` | any |  | the recorded operations, oldest first, with their inputs, products and enzymes. A step that records a coordinate also carries `window`: the bounds as the file writes them, the molecule they are an index INTO (never this one), and the intervals of this record they project onto through the map QUEEN writes into it — empty, with a stated reason, when those bases are not in the finished molecule |
-| `matched` | number |  | how many steps the `molecule`/`query` filters kept — the panel prints `matched/total`, and collapsing the two would make "12 of 12" and "12 of 76" the same answer |
+| `steps` | any |  | the recorded operations, oldest first, with their inputs, products and enzymes. A step that records a coordinate also carries `window`: the bounds as the file writes them, the molecule they are an index INTO (never this one), and the intervals of this record they project onto through the map QUEEN writes into it; empty, with a stated reason, when those bases are not in the finished molecule |
+| `matched` | number |  | how many steps the `molecule`/`query` filters kept: the panel prints `matched/total`, and collapsing the two would make "12 of 12" and "12 of 76" the same answer |
 | `total` | number |  | recorded operations in the whole build, before any filter |
-| `origin` | string |  | the record this was decoded out of — NOT always the document asked for: a file with no history falls back to the project, and this names what actually answered |
+| `origin` | string |  | the record this was decoded out of, which is NOT always the document asked for: a file with no history falls back to the project, and this names what actually answered |
 | `enzymes` | any |  | the enzymes this build cut with, as the history records them |
 | `derivation` | any |  | the chain behind the answer: this history ← decoder ← read from ← graded against. The last link is absent for a build recorded here, which has no oracle behind it |
-| `depth` | number |  | longest chain of operations from a starting material to the construct — 1 is a single round, and more means it was built on builds |
+| `depth` | number |  | longest chain of operations from a starting material to the construct: 1 is a single round, and more means it was built on builds |
 | `graph` | any |  | the lineage itself: `levels`, the molecule names by round with the starting materials at 0, and `edges`, every parent → product pair. This is the Graph and Lineage tabs’ own derivation, and without it a caller holding `steps` would have to rebuild it from the recorded commands |
-| `process_flow` | any |  | the build as named processes: `groups` (the author’s process names, each with its operations in execution order), `operations` (the quinable call, its depth, what it consumed and produced, and its recorded arguments), and `depth`. Absent for a record that carries no re-executable command list — only a QUEEN history does — and `unavailable` with the upstream reason for the one build shape QUEEN cannot draw itself |
+| `process_flow` | any |  | the build as named processes: `groups` (the author’s process names, each with its operations in execution order), `operations` (the quinable call, its depth, what it consumed and produced, and its recorded arguments), and `depth`. Absent for a record that carries no re-executable command list (only a QUEEN history does) and `unavailable` with the upstream reason for the one build shape QUEEN cannot draw itself |
 | `inputs` | number |  | molecules the history starts from: nothing recorded produced them |
-| `cautions` | any |  | only what THIS history earned — a step the decoder could not follow, products a reaction could not have made, or a limitation of the source format. Empty is the healthy case |
+| `cautions` | any |  | only what THIS history earned: a step the decoder could not follow, products a reaction could not have made, or a limitation of the source format. Empty is the healthy case |
 | `protocol` | string |  | the same numbered bench-recipe protocol the panel renders and exports |
 
 </details>
@@ -518,7 +556,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **List workflow templates**
 
-The built-in starter workflows — id, name, what each does and which tools it chains. Pass an `id` to get that template’s graph back, ready to hand to `run_workflow`. This server is stateless, so these are the shipped templates only, not anything a person has saved in their own editor.
+The built-in starter workflows: id, name, what each does and which tools it chains. Pass an `id` to get that template’s graph back, ready to hand to `run_workflow`. This server is stateless, so these are the shipped templates only, not anything a person has saved in their own editor.
 
 <sub>read-only</sub>
 
@@ -557,7 +595,7 @@ How many biological replicates an RNA-seq experiment needs when the question is 
 - The per-gene α is derived from the FDR as m1·power·f / ((m − m1)(1 − f)), which is the FDR-to-α step both packages use.
 
 **Does not:**
-- `exact` solves power on a whole-percent grid, so a power it returns is quantised to 0.01 — that is upstream's resolution, not a rounding here.
+- `exact` solves power on a whole-percent grid, so a power it returns is quantised to 0.01: that is upstream's resolution, not a rounding here.
 - `average_power` reaches its answer through a minimizer whose critical value is pinned to about 1e-3; the sample size it returns is exact, the power behind it to about 2e-7.
 - A dispersion estimated from a small pilot is itself uncertain, and the answer is more sensitive to it than to the fold change.
 - Power by simulating whole experiments through edgeR, stratified by expression, is simulate_rnaseq_power's; ssizeRNA's own voom/limma simulation wrapper is not ported.
@@ -577,7 +615,7 @@ How many biological replicates an RNA-seq experiment needs when the question is 
 | `m1` | number |  | `200` | ≥ 1 | genes expected to be differentially expressed. Only applies when method is exact. |
 | `fold_change` | number |  | `2` | ≥ 0 | ρ, the minimum fold change to detect in a prognostic gene. Only applies when method is exact. |
 | `count` | number |  | `5` | ≥ 0 | λ₀, the average read count for a prognostic gene in the control group. Only applies when method is exact. |
-| `dispersion` | number |  | `0.5` | ≥ 0 | φ₀, the negative-binomial dispersion of a prognostic gene — the square of the biological coefficient of variation. Only applies when method is exact. |
+| `dispersion` | number |  | `0.5` | ≥ 0 | φ₀, the negative-binomial dispersion of a prognostic gene: the square of the biological coefficient of variation. Only applies when method is exact. |
 | `size_ratio` | number |  | `1` | ≥ 0 | k, the ratio of treatment to control group size. Only applies when method is exact. Advanced. |
 | `normalization_ratio` | number |  | `1` | ≥ 0 | w, the ratio of the two groups' normalization factors. Only applies when method is exact. Advanced. |
 | `counts` | number[] |  |  |  | a pilot's average read count per gene. With `dispersions`, the power is computed for each of these genes and averaged, instead of for one idealised gene. Only applies when method is exact. |
@@ -733,7 +771,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Run workflow**
 
-Run a workflow graph: nodes naming tools, wires carrying one node’s output into another’s input, `$whenExpression` to make a step conditional, and `scatter` to run a step once per element of a list. Returns the run record — per-node status, outputs and errors, in topological order.
+Run a workflow graph: nodes naming tools, wires carrying one node’s output into another’s input, `$whenExpression` to make a step conditional, and `scatter` to run a step once per element of a list. Returns the run record: per-node status, outputs and errors, in topological order.
 
 <sub>computes · open-world (reaches outside services)</sub>
 
@@ -741,10 +779,10 @@ Run a workflow graph: nodes naming tools, wires carrying one node’s output int
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `graph` | object | **yes** |  |  | A workflow graph: nodes naming tools, wires carrying one node’s output into another’s input, and the two constructs a single tool call cannot express — `$whenExpression` (run this node only if…) and `scatter` (run it once per element of a list input, gathering every output into an array). |
+| `graph` | object | **yes** |  |  | A workflow graph: nodes naming tools, wires carrying one node’s output into another’s input, and the two constructs a single tool call cannot express, `$whenExpression` (run this node only if…) and `scatter` (run it once per element of a list input, gathering every output into an array). |
 | `graph.id` | string |  |  |  | graph id; any stable string |
 | `graph.name` | string |  |  |  | a label for the run record |
-| `graph.nodes` | object[] | **yes** |  |  | one entry per step: `{ id, tool, params }`, where `params` are that tool’s own arguments as the tool listing documents them. Add `"$whenExpression": "subject.length > 500"` to make the step conditional — Operators: == != < > <= >= and or not && \|\| ! + - * / % ?? (`and`/`or`/`not` are the words for `&&`/`\|\|`/`!`). Functions: abs, ceil, contains, floor, isset, len, lower, max, min, number, round, upper. Property access and indexing work (`subject.length`, `rows[0].name`); method calls do not, and there is no ternary — a condition returns one verdict. — or `scatter: ["port"]` to run it once per element of that input. |
+| `graph.nodes` | object[] | **yes** |  |  | one entry per step: `{ id, tool, params }`, where `params` are that tool’s own arguments as the tool listing documents them. Add `"$whenExpression": "subject.length > 500"` to make the step conditional, Operators: == != < > <= >= and or not && \|\| ! + - * / % ?? (`and`/`or`/`not` are the words for `&&`/`\|\|`/`!`). Functions: abs, ceil, contains, floor, isset, len, lower, max, min, number, round, upper. Property access and indexing work (`subject.length`, `rows[0].name`); method calls do not, and there is no ternary — a condition returns one verdict. — or `scatter: ["port"]` to run it once per element of that input. |
 | `graph.edges` | object[] |  |  |  | the wires: `{ id, from: { node, port }, to: { node, port } }`, naming a node by its `id` and a port by the output or input name the tool listing gives. Wire an output into `$subject` to hand the product downstream, or into `$when` to gate a step on an upstream result. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -789,9 +827,9 @@ Save a set of enzymes as a named collection in your Enzyme Collections panel, so
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `name` | string | **yes** |  |  | what to call the collection, as it will read in the panel. |
-| `enzymes` | string[] | **yes** |  |  | the enzyme names to save — wire these from a scan (enzyme_cut_counts, digest_fragments) or from enzyme_collection rather than typing them, so the set is one the engine has already resolved. |
+| `enzymes` | string[] | **yes** |  |  | the enzyme names to save: wire these from a scan (enzyme_cut_counts, digest_fragments) or from enzyme_collection rather than typing them, so the set is one the engine has already resolved. |
 | `replace` | boolean |  | `false` |  | overwrite a collection that already has this name. Left false, a name clash refuses and says which collection it would have replaced. |
-| `activate` | boolean |  | `true` |  | make it the active collection, which is what the panel does when you create one — every enzyme parameter that is left unset then scopes to it. |
+| `activate` | boolean |  | `true` |  | make it the active collection, which is what the panel does when you create one: every enzyme parameter that is left unset then scopes to it. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -802,7 +840,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `collection` | string |  | the name it was saved under |
 | `count` | number |  | how many enzymes it holds |
 | `created` | boolean |  | true for a new collection, false when an existing one of the same name was replaced |
-| `enzymes` | any |  | the names as saved, de-duplicated in the order given — wireable straight into a scan |
+| `enzymes` | any |  | the names as saved, de-duplicated in the order given: wireable straight into a scan |
 | `active` | boolean |  | whether this collection is now the one an unset enzyme parameter resolves to |
 
 </details>
@@ -832,7 +870,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Validate workflow**
 
-Would this workflow graph run? Returns the blocking errors — an unknown tool, a wire into a port that does not exist, a cycle — each naming the node and the port, without running anything.
+Would this workflow graph run? Returns the blocking errors (an unknown tool, a wire into a port that does not exist, a cycle) each naming the node and the port, without running anything.
 
 <sub>read-only</sub>
 
@@ -840,10 +878,10 @@ Would this workflow graph run? Returns the blocking errors — an unknown tool, 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `graph` | object | **yes** |  |  | A workflow graph: nodes naming tools, wires carrying one node’s output into another’s input, and the two constructs a single tool call cannot express — `$whenExpression` (run this node only if…) and `scatter` (run it once per element of a list input, gathering every output into an array). |
+| `graph` | object | **yes** |  |  | A workflow graph: nodes naming tools, wires carrying one node’s output into another’s input, and the two constructs a single tool call cannot express, `$whenExpression` (run this node only if…) and `scatter` (run it once per element of a list input, gathering every output into an array). |
 | `graph.id` | string |  |  |  | graph id; any stable string |
 | `graph.name` | string |  |  |  | a label for the run record |
-| `graph.nodes` | object[] | **yes** |  |  | one entry per step: `{ id, tool, params }`, where `params` are that tool’s own arguments as the tool listing documents them. Add `"$whenExpression": "subject.length > 500"` to make the step conditional — Operators: == != < > <= >= and or not && \|\| ! + - * / % ?? (`and`/`or`/`not` are the words for `&&`/`\|\|`/`!`). Functions: abs, ceil, contains, floor, isset, len, lower, max, min, number, round, upper. Property access and indexing work (`subject.length`, `rows[0].name`); method calls do not, and there is no ternary — a condition returns one verdict. — or `scatter: ["port"]` to run it once per element of that input. |
+| `graph.nodes` | object[] | **yes** |  |  | one entry per step: `{ id, tool, params }`, where `params` are that tool’s own arguments as the tool listing documents them. Add `"$whenExpression": "subject.length > 500"` to make the step conditional, Operators: == != < > <= >= and or not && \|\| ! + - * / % ?? (`and`/`or`/`not` are the words for `&&`/`\|\|`/`!`). Functions: abs, ceil, contains, floor, isset, len, lower, max, min, number, round, upper. Property access and indexing work (`subject.length`, `rows[0].name`); method calls do not, and there is no ternary — a condition returns one verdict. — or `scatter: ["port"]` to run it once per element of that input. |
 | `graph.edges` | object[] |  |  |  | the wires: `{ id, from: { node, port }, to: { node, port } }`, naming a node by its `id` and a port by the output or input name the tool listing gives. Wire an output into `$subject` to hand the product downstream, or into `$when` to gate a step on an upstream result. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.

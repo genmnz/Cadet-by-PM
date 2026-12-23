@@ -2,7 +2,7 @@
 
 _Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant._
 
-12 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+16 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -14,12 +14,16 @@ _Tools that read or write the open project inside the Cadet workbench. Over this
 | [`get_open_record`](#get_open_record) | Which record is open in the editor? |
 | [`get_selection`](#get_selection) | What is the region selected on the canvas, as a record? |
 | [`list_experiments`](#list_experiments) | Which lab-notebook entries match this search, newest first? |
+| [`list_inventory`](#list_inventory) | What is in my registry, where is it, and how much of it is left? |
 | [`list_library`](#list_library) | Which sequence documents does the project hold? |
 | [`list_traces`](#list_traces) | Which Sanger trace files does this project hold? |
 | [`load_record`](#load_record) | What does a named project document hold, as a record? |
 | [`pick_first`](#pick_first) | Which branch of a conditional pipeline actually ran? |
+| [`place_entity`](#place_entity) | Where is this entity, after moving it? |
 | [`plan_next_tools`](#plan_next_tools) | Which tools can run on what this run produced, what would each add, and what is the shortest chain to the output I want? |
 | [`record_experiment`](#record_experiment) | Write this text into the lab notebook. |
+| [`register_entity`](#register_entity) | What accession does this new entity get, and what does the registry now hold? |
+| [`use_entity`](#use_entity) | How much of this is left after the run used some of it? |
 
 ---
 
@@ -83,7 +87,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Check value**: _Does this value meet its threshold, and should the pipeline continue?_
 
-A QC gate. Compares a wired value against a threshold and PASSES or FAILS the pipeline there — every node downstream of a failed gate is skipped, so a run stops at the first check that does not hold. This is how a pipeline expresses 'only continue if the clone is right'.
+A QC gate. Compares a wired value against a threshold and PASSES or FAILS the pipeline there: every node downstream of a failed gate is skipped, so a run stops at the first check that does not hold. This is how a pipeline expresses 'only continue if the clone is right'.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -99,7 +103,7 @@ A QC gate. Compares a wired value against a threshold and PASSES or FAILS the pi
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `value` | number | **yes** |  |  | the value to check — wire a number (cut count, product size, tip count, Tm) or any output; a list is compared by its length. |
+| `value` | number | **yes** |  |  | the value to check · wire a number (cut count, product size, tip count, Tm) or any output; a list is compared by its length. |
 | `operator` | `"=="` · `"!="` · `">"` · `">="` · `"<"` · `"<="` · `"between"` · `"in"` · `"not_in"` · `"contains"` · `"is_true"` · `"not_empty"` |  | `">="` |  | how to compare. Values: == (equals), != (does not equal), > (greater than), >= (at least), < (less than), <= (at most), between (between (inclusive)), in (is one of), not_in (is none of), contains (contains text), is_true (is true), not_empty (is not empty). |
 | `threshold` | number |  |  |  | the value to compare against. Leave it unset and wire `against` instead to compare two steps. Only applies when operator is == or != or > or >= or < or <=. |
 | `against` | number |  |  |  | optional: compare against another step's value instead of the fixed threshold. When wired, this wins over `threshold`. Only applies when operator is == or != or > or >= or < or <=. |
@@ -109,7 +113,7 @@ A QC gate. Compares a wired value against a threshold and PASSES or FAILS the pi
 | `max` | number |  |  |  | upper bound, inclusive. Only applies when operator is between. |
 | `set` | string[] |  |  |  | the values the checked value must be one of (or none of), compared as text, so `1` matches 1. Only applies when operator is in or not_in. |
 | `text` | string |  |  |  | the text the value must contain. Only applies when operator is contains. |
-| `label` | string |  |  |  | what this gate is checking, in your words — it becomes the message when the gate fails (e.g. 'single EcoRI site'). |
+| `label` | string |  |  |  | what this gate is checking, in your words: it becomes the message when the gate fails (e.g. 'single EcoRI site'). |
 | `report_only` | boolean |  | `false` |  | report the verdict instead of stopping the run: wire `passed` (or `failed`) into another step's condition to choose a branch. |
 | `record` | string |  |  |  | optional: the record this gate is guarding. It comes straight back out of the `record` output when the check passes, so the gate sits in the middle of a chain. |
 
@@ -121,7 +125,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `passed` | boolean |  | whether the check held. As a gate this is true whenever it is read downstream, since a failure stops the run; with `report_only` on it is the real verdict, for driving a branch |
 | `failed` | boolean |  | the opposite verdict, so the ELSE arm of a branch needs no extra step. Only meaningful with `report_only` on |
-| `record` | object or null |  | the guarded record, unchanged — wire it into the next node's $subject to make that step conditional on this check |
+| `record` | object or null |  | the guarded record, unchanged · wire it into the next node's $subject to make that step conditional on this check |
 | `value` | any |  | the value that was checked, passed straight through so the gate can sit mid-chain |
 | `message` | string |  | what was compared, in words |
 
@@ -201,7 +205,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Get open record**: _Which record is open in the editor?_
 
-Return the plasmid/sequence currently open in the editor. Emits it as a `record`, so it is the SOURCE node of a pipeline — wire its record into any downstream node's $subject.
+Return the plasmid/sequence currently open in the editor. Emits it as a `record`, so it is the SOURCE node of a pipeline: wire its record into any downstream node's $subject.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -304,7 +308,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **List experiments**: _Which lab-notebook entries match this search, newest first?_
 
-Your lab-notebook entries, newest first — id, title, tags, collection, when they changed, and the @plasmid / !action / &gel cross-references each one names. Filter by a tag, by collection, or by text in the title and body, so a run can find the entry it is continuing instead of starting a second one about the same experiment.
+Your lab-notebook entries, newest first: id, title, tags, collection, when they changed, and the @plasmid / !action / &gel cross-references each one names. Filter by a tag, by collection, or by text in the title and body, so a run can find the entry it is continuing instead of starting a second one about the same experiment.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -328,8 +332,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `entries` | any |  | the matching entries: id, title, tags, collection, created_at, updated_at, the three cross-reference lists and the body length. The BODY itself is not here — a notebook is long and a listing is for finding, so read one with the id this gives you |
-| `count` | number |  | how many matched — branch on this rather than counting the array |
+| `entries` | any |  | the matching entries: id, title, tags, collection, created_at, updated_at, the three cross-reference lists and the body length. The BODY itself is not here: a notebook is long and a listing is for finding, so read one with the id this gives you |
+| `count` | number |  | how many matched · branch on this rather than counting the array |
 | `total` | number |  | how many entries the notebook holds in all, so a filter that matched nothing can say whether the notebook is empty or the filter was wrong |
 | `collections` | any |  | every collection you have, with how many entries it holds |
 
@@ -340,6 +344,58 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 ```json
 {
   "name": "list_experiments",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### list_inventory
+
+**List inventory**: _What is in my registry, where is it, and how much of it is left?_
+
+What your lab registry holds: every entity with its accession, kind, amount, where it physically sits, its barcode and what it was made from, and which ones are at or below the minimum you set. Search the way you would in the panel: accession, name, kind, barcode, note, location path and field values, all terms matching. Use it before registering something to find out whether it is already there.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Does not:**
+- Only the registry held in this browser.
+
+**No scientific claim:** Reports the user's own inventory; computes nothing about a molecule.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `search` | string |  | `""` |  | narrow to entities matching every term, over accession, name, kind, barcode, note, location path and declared field values. Left unset, everything is listed. |
+| `lowOnly` | boolean |  | `false` |  | only entities at or below the minimum you set for them. An entity with no minimum or no recorded amount is never low, because absence is not zero. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `entities` | any |  | the matching entities, each with its accession, kind, amount, location path, barcode, declared fields, whether it is low, and the accessions it was made from |
+| `count` | number |  | how many matched: branch on this rather than counting the array |
+| `low` | any |  | the accessions at or below their minimum, so a run can re-order or warn without filtering the list again |
+| `containers` | any |  | every container, with its grid, how many slots are filled, and what it sits inside: the places `place_entity` will accept |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "list_inventory",
   "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
@@ -371,7 +427,7 @@ List the project's sequence documents (id, name, length, topology, kind).
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `kind` | `"plasmid"` · `"fragment"` · `"amplicon"` · `"protein"` |  |  |  | restrict to one document kind (all kinds when unset). Kind is derived from the record itself — `amplicon` is provenance, not a file property, so documents read from disk are never classified as one. |
+| `kind` | `"plasmid"` · `"fragment"` · `"amplicon"` · `"protein"` |  |  |  | restrict to one document kind (all kinds when unset). Kind is derived from the record itself: `amplicon` is provenance, not a file property, so documents read from disk are never classified as one. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -381,7 +437,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `items` | any |  | the library entries |
 | `count` | number |  | number of entries |
-| `ids` | any |  | just the entry ids, in the same order — the list to scatter a per-document step over |
+| `ids` | any |  | just the entry ids, in the same order: the list to scatter a per-document step over |
 | `names` | any |  | just the entry names, in the same order |
 
 </details>
@@ -409,7 +465,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **List traces**: _Which Sanger trace files does this project hold?_
 
-List the Sanger trace files in this project (.ab1 / .abi / .scf / .ztr) — the list a batch runs over. Wire its `names` into a trace reader's For-each so every read in the project is processed in one pipeline, instead of one node per read.
+List the Sanger trace files in this project (.ab1 / .abi / .scf / .ztr): the list a batch runs over. Wire its `names` into a trace reader's For-each so every read in the project is processed in one pipeline, instead of one node per read.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -425,7 +481,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `names` | any |  | the trace file names, in project order — the list to scatter a trace reader over |
+| `names` | any |  | the trace file names, in project order: the list to scatter a trace reader over |
 | `ids` | any |  | their project file ids, in the same order (unambiguous where two names match) |
 | `count` | number |  | how many traces that is |
 
@@ -454,7 +510,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Load record**: _What does a named project document hold, as a record?_
 
-Read a CHOSEN project document as a record — the pipeline's data-reader source, for running on a specific file instead of whatever happens to be open in the editor. Wire its `record` into any downstream node's $subject.
+Read a CHOSEN project document as a record: the pipeline's data-reader source, for running on a specific file instead of whatever happens to be open in the editor. Wire its `record` into any downstream node's $subject.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -467,7 +523,7 @@ Read a CHOSEN project document as a record — the pipeline's data-reader source
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `document` | string | **yes** |  |  | the project document to read — its id, or its exact name (`list_library` lists them). |
+| `document` | string | **yes** |  |  | the project document to read: its id, or its exact name (`list_library` lists them). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -555,6 +611,58 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### place_entity
+
+**Place entity**: _Where is this entity, after moving it?_
+
+Put a registered entity in a container, at a slot: Box 3 A4, or a shelf that has no slots. The slot names are the ones on the hardware (A1 to I9 for a 9 x 9 box, A1 to H12 for a 96-well plate). A slot the container has not got, a slot that already holds something, a kind the container does not take and a full container are each refused by name. Pass no container to take it out of wherever it is.
+
+<sub>returns new records · runs locally on the engine</sub>
+
+**Does not:**
+- Writes to the registry held in this browser.
+
+**No scientific claim:** Records where a sample sits in the user's own registry.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `id` | string | **yes** |  |  | the accession to move, as `register_entity` or `list_inventory` gives it. |
+| `container` | string |  |  |  | the container to put it in, by its name or its id, as `list_inventory` lists them. Leave it out to take the entity out of wherever it is. |
+| `slot` | string |  |  |  | the slot within the container, for a container with a grid. Leave it out for a shelf, which holds without slots. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `location` | string |  | where it now sits, as the whole path (`Freezer −80 › Box 3 › A4`), or empty when it was taken out |
+| `free` | any |  | the slots still empty in that container, so a run placing several does not have to ask again between them |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "place_entity",
+  "arguments": {
+    "id": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### plan_next_tools
 
 **Plan next tools**: _Which tools can run on what this run produced, what would each add, and what is the shortest chain to the output I want?_
@@ -564,7 +672,7 @@ What can run next, and what each next step would add. Give it a tool whose run j
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
-- A hand-off is a declared domain-typed output meeting a declared input of the same type — the builder's own rule.
+- A hand-off is a declared domain-typed output meeting a declared input of the same type: the builder's own rule.
 - What a candidate claims and reads is its own declared contract.
 
 **Does not:**
@@ -578,8 +686,8 @@ What can run next, and what each next step would add. Give it a tool whose run j
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `after` | string |  |  |  | the tool whose run just finished — its declared outputs are what is in hand. Leave unset and give `output_types` instead. |
-| `output_types` | string[] |  |  |  | the port types in hand, when no single tool produced them (`sequence`, `record`, `bands`, `sites`, `protocol`, `matrix`, `series`). |
+| `after` | string |  |  |  | the tool whose run just finished: its declared outputs are what is in hand. Leave unset and give `output_types` instead. |
+| `output_types` | string[] |  |  |  | the port types in hand, when no single tool produced them (`record`, `sequence`, `sites`, `bands`, `starsites`, `counts`, `svg`, `series`, `matrix`, `protocol`, `codonTable`, `tree`, `alignment`, `variantSet`, `measurement`, `expressionTable`, `peptideEvidence`, `residueSites`, `structure`, `guideSet`, `molecule`, `allelicProfile`). |
 | `target_type` | string |  |  |  | optional: the output type you want to reach. Returns the shortest chains of tools that get there. |
 | `max_steps` | number |  | `3` | 1–6 | longest chain to consider when a `target_type` is given. |
 | `read_only` | boolean |  | `false` |  | keep only steps that write nothing. |
@@ -592,9 +700,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `count` | number |  | how many tools can consume these outputs by their declared types |
 | `tools` | any |  | the candidates, in catalog order: the parameter each wire lands on, the question that tool answers, its limits, what grades it, and what it reads |
-| `untyped` | any |  | tools declaring an untyped parameter the builder would let this be wired into — a wire the graph cannot vouch for |
+| `untyped` | any |  | tools declaring an untyped parameter the builder would let this be wired into: a wire the graph cannot vouch for |
 | `paths` | any |  | the shortest chains of tools reaching `target_type`, when one was asked for |
 | `outputs` | any |  | the types the walk started from |
+| `port_types` | any |  | the carrier contract of every port type named in this answer: what it carries, the shape a producer fills, its defining format, and the carrier it refines |
 | `message` | string |  | what was walked, in words |
 
 </details>
@@ -622,7 +731,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Record experiment**: _Write this text into the lab notebook._
 
-Write what just happened into your lab notebook: a new entry, or more text appended to one you name. The body is markdown and its @plasmid / !action / &gel references are extracted as you write, so an entry made by a run is cross-linked exactly like one you typed — and carries the `automated` tag, so you can always tell which is which. Use it to end a pipeline with a record of itself instead of a reminder to write one.
+Write what just happened into your lab notebook: a new entry, or more text appended to one you name. The body is markdown and its @plasmid / !action / &gel references are extracted as you write, so an entry made by a run is cross-linked exactly like one you typed, and carries the `automated` tag, so you can always tell which is which. Use it to end a pipeline with a record of itself instead of a reminder to write one.
 
 <sub>returns new records · runs locally on the engine · long-running</sub>
 
@@ -637,9 +746,9 @@ Write what just happened into your lab notebook: a new entry, or more text appen
 |---|---|---|---|---|---|
 | `title` | string |  |  |  | the entry title. A new entry needs one. On an append, giving a title RENAMES the experiment, so leave it out to keep the name it has. |
 | `body_md` | string | **yes** |  |  | the entry body, markdown. `@plasmid-name`, `!action-id` and `&gel-id` references in it are extracted into the entry's cross-reference lists, which is what makes a notebook searchable by construct. |
-| `entry_id` | string |  |  |  | append to this entry instead of creating one — the id `list_experiments` returns. A pipeline that runs twice should append to its own entry rather than leaving two. |
+| `entry_id` | string |  |  |  | append to this entry instead of creating one: the id `list_experiments` returns. A pipeline that runs twice should append to its own entry rather than leaving two. |
 | `tags` | string[] |  |  |  | tags to file it under, beyond the `automated` tag every entry written here carries. |
-| `collection` | string |  |  |  | file it in this collection, creating the collection if it does not exist — the notebook's own grouping, the same one the panel lists. |
+| `collection` | string |  |  |  | file it in this collection, creating the collection if it does not exist: the notebook's own grouping, the same one the panel lists. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -647,14 +756,14 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `entry_id` | string |  | the entry written — pass it back to append to this same experiment next time |
+| `entry_id` | string |  | the entry written · pass it back to append to this same experiment next time |
 | `created` | boolean |  | true for a new entry, false when text was appended to an existing one |
 | `title` | string |  | the title it now carries |
-| `tags` | any |  | the tags as stored, including `automated` — the engine caps and cleans these, so read them back rather than assuming |
-| `crossRefs` | any |  | the @plasmid / !action / &gel references the engine extracted from the body — empty lists are a real answer and mean the body named no construct, which is worth noticing in an entry about one |
+| `tags` | any |  | the tags as stored, including `automated`: the engine caps and cleans these, so read them back rather than assuming |
+| `crossRefs` | any |  | the @plasmid / !action / &gel references the engine extracted from the body: empty lists are a real answer and mean the body named no construct, which is worth noticing in an entry about one |
 | `collection` | string |  | the collection it is filed in, or an empty string when it is filed in none |
 | `unresolved` | any |  | `{ references, citations }`: every `@` / `!` / `&` reference in the stored body that names nothing in this workspace, as written, and every citation key that is not a DOI, PMID or PMCID. Empty lists mean every reference resolves; fix and append when they are not. Null when the write ran without the check (a blocking workflow run) |
-| `bodyChars` | number |  | the stored body length. The engine caps a body at 1,000,000 bytes, so a long append can be shorter here than what was sent — read it rather than assuming the write was whole |
+| `bodyChars` | number |  | the stored body length. The engine caps a body at 1,000,000 bytes, so a long append can be shorter here than what was sent: read it rather than assuming the write was whole |
 
 </details>
 
@@ -665,6 +774,123 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "record_experiment",
   "arguments": {
     "body_md": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### register_entity
+
+**Register entity**: _What accession does this new entity get, and what does the registry now hold?_
+
+Register something in your lab registry: a plasmid, a strain, an oligo tube, a prep: anything you want to find again. It gets a stable accession derived from the kind you name (a plasmid becomes PLA-0001), never reused. Say how much there is and in what unit, the barcode printed on the tube, and a minimum to be warned at. Register what a pipeline just made so the next person can find it.
+
+<sub>returns new records · runs locally on the engine</sub>
+
+**Does not:**
+- Writes to the registry held in this browser.
+- A barcode already on something else is refused rather than duplicated.
+
+**No scientific claim:** Records an entity in the user's own registry.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `name` | string | **yes** |  |  | what you call it. |
+| `kind` | string | **yes** |  |  | your own word for what this is: plasmid, strain, oligo, antibody. It also sets the accession prefix, so the same word always gives the same series. |
+| `amount` | number |  |  |  | how much there is now; leave it out if it has not been measured. |
+| `unit` | `"ng"` · `"µg"` · `"mg"` · `"g"` · `"nL"` · `"µL"` · `"mL"` · `"L"` · `"fmol"` · `"pmol"` · `"nmol"` · `"µmol"` · `"mmol"` · `"mol"` · `"vial"` · `"tube"` · `"plate"` |  |  |  | the unit the amount is in: ng, µg, mg, g, nL, µL, mL, L, fmol, pmol, nmol, µmol, mmol, mol, vial, tube, plate. |
+| `barcode` | string |  | `""` |  | what is printed on the tube. Kept unique across the registry, so a clash is refused naming what already carries it. |
+| `minimum` | number |  | `0` |  | warn when the amount falls to or below this. 0 is no minimum, and an entity without one is never low. |
+| `minimumUnit` | `"ng"` · `"µg"` · `"mg"` · `"g"` · `"nL"` · `"µL"` · `"mL"` · `"L"` · `"fmol"` · `"pmol"` · `"nmol"` · `"µmol"` · `"mmol"` · `"mol"` · `"vial"` · `"tube"` · `"plate"` |  |  |  | the minimum’s unit. Left unset, it is the amount’s own unit. |
+| `notes` | string |  | `""` |  | anything else worth finding it by. |
+| `externalId` | string |  | `""` |  | the record this IS at its own authority, as a reference rather than a copy: taxon:559292, addgene:50005. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `id` | string |  | the accession it was given: wire this into `place_entity` or `use_entity` rather than searching for the name again |
+| `entity` | any |  | the whole entity as the registry now holds it |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "register_entity",
+  "arguments": {
+    "name": "<string>",
+    "kind": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### use_entity
+
+**Use entity**: _How much of this is left after the run used some of it?_
+
+Take an amount out of a registered entity (because a step used it) or transfer it into another entity, which records that the receiver came from the source. Units convert within mass, volume, moles and counts; taking more than is left is refused with how much there is. This is how an inventory stays true after a pipeline has run.
+
+<sub>returns new records · runs locally on the engine</sub>
+
+**Does not:**
+- Writes to the registry held in this browser.
+- A volume is never converted to a mass: that needs a concentration you state.
+
+**No scientific claim:** Updates amounts in the user's own registry.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `id` | string | **yes** |  |  | the accession to take from. |
+| `amount` | number | **yes** |  |  | how much to take out. |
+| `unit` | `"ng"` · `"µg"` · `"mg"` · `"g"` · `"nL"` · `"µL"` · `"mL"` · `"L"` · `"fmol"` · `"pmol"` · `"nmol"` · `"µmol"` · `"mmol"` · `"mol"` · `"vial"` · `"tube"` · `"plate"` | **yes** |  |  | the unit it is in. |
+| `into` | string |  |  |  | the accession to transfer it into. Left out, the amount is used up; given, the total is conserved and the receiver records that it came from the source. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `left` | any |  | what the source holds now, as a value and its unit |
+| `low` | boolean |  | whether the source is now at or below the minimum set for it: the moment to re-order, reported from the same rule the panel marks with |
+| `received` | any |  | what the receiving entity holds now, when the amount was transferred rather than used up |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "use_entity",
+  "arguments": {
+    "id": "<string>",
+    "amount": "<number>",
+    "unit": "ng",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

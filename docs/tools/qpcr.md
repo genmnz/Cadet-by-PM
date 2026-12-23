@@ -2,7 +2,7 @@
 
 _Amplification and melt curves, RDML runs, droplet gating, uncertainty and relative quantification._
 
-13 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+14 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -17,6 +17,7 @@ _Amplification and melt curves, RDML runs, droplet gating, uncertainty and relat
 | [`gate_droplets`](#gate_droplets) | What is the template concentration in each ddPCR well, from the raw droplet amplitudes rather than the instrument's count? |
 | [`melt_profile`](#melt_profile) | How does this molecule melt: the helicity curve, its Tm50, and the domains that melt together behind each HRM peak? |
 | [`melting_temperature`](#melting_temperature) | What is this oligo's melting temperature in this buffer under this model, step by step? |
+| [`plan_qpcr_standards`](#plan_qpcr_standards) | What DNA do I order as the standard for this assay, and how do I dilute it to known copies per reaction? |
 | [`propagate_uncertainty`](#propagate_uncertainty) | How uncertain is a reported qPCR quantity, given the uncertainty of each measurement in it, and which measurement contributes most? |
 | [`quantify_dpcr`](#quantify_dpcr) | What is the absolute concentration of a target from digital PCR partition counts, with a confidence interval? |
 | [`read_rdml_run`](#read_rdml_run) | What does an RDML export hold, and what are one run's curves, Cq values, melts and partition counts as tables? |
@@ -28,7 +29,7 @@ _Amplification and melt curves, RDML runs, droplet gating, uncertainty and relat
 
 **Analyze melt curves**: _What is each reaction's melting temperature, and does its melt show the product, an artifact, or no amplification?_
 
-Melt curves to melting temperature, under any of THREE engines that answer different questions and none of which is a fallback for another. `plate` (RDML-Python) normalises, derives twice, calls the peaks of -dF/dT and CLASSIFIES them against the target's expected Tm into per-reaction verdicts — one peak in the window is the product, an extra peak is an artifact or a primer dimer, no peak at all is a reaction that did not amplify; it is the only engine that produces a verdict. `vertex` (MBmca diffQ) fits a quadratic near the extremum and reports its vertex, so the Tm is NOT one of the sampled temperatures — the only sub-grid answer. `curve` (qpcR) does no plate normalisation and gives no verdicts, but reports every melting peak with the AREA under it. Replicate spread travels with all three, because it describes the readings rather than the method.
+Melt curves to melting temperature, under any of THREE engines that answer different questions and none of which is a fallback for another. `plate` (RDML-Python) normalises, derives twice, calls the peaks of -dF/dT and CLASSIFIES them against the target's expected Tm into per-reaction verdicts: one peak in the window is the product, an extra peak is an artifact or a primer dimer, no peak at all is a reaction that did not amplify; it is the only engine that produces a verdict. `vertex` (MBmca diffQ) fits a quadratic near the extremum and reports its vertex, so the Tm is NOT one of the sampled temperatures: the only sub-grid answer. `curve` (qpcR) does no plate normalisation and gives no verdicts, but reports every melting peak with the AREA under it. Replicate spread travels with all three, because it describes the readings rather than the method.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -49,7 +50,7 @@ Melt curves to melting temperature, under any of THREE engines that answer diffe
 | `melt_table` | string | **yes** |  |  | the melt table: a header row, first column the temperature and every other column one reaction's fluorescence. The same table the Melt tab takes. |
 | `engine` | `"plate"` · `"vertex"` · `"curve"` |  | `"plate"` |  | which of the three engines runs. They answer DIFFERENT questions: `plate` is the only one that produces a verdict, `vertex` the only one whose Tm is not a sampled temperature, `curve` the only one that reports peak areas. Values: plate (Plate (RDML-Python) - normalise, classify, verdicts), vertex (Vertex (MBmca diffQ) - sub-grid Tm), curve (Per curve (qpcR) - peak areas). |
 | `expected_tm` | number |  |  | 40–100 | the product's expected melting temperature, which is what turns a peak list into a verdict. Left unset, every peak is reported and none is classified - an honest absence rather than a guess. Read by the `plate` engine only, because it is the only one that classifies. In C. Only applies when engine is plate. |
-| `extremum` | `"auto"` · `"min"` · `"max"` |  | `"auto"` |  | `vertex` only: which extremum the melt sits at. `auto` reads each curve's direction, because upstream assumes a signal that RISES with temperature and a solution-phase melt FALLS — on which the default walks to the far end of the curve and returns a plausible-looking wrong Tm. Only applies when engine is vertex. |
+| `extremum` | `"auto"` · `"min"` · `"max"` |  | `"auto"` |  | `vertex` only: which extremum the melt sits at. `auto` reads each curve's direction, because upstream assumes a signal that RISES with temperature and a solution-phase melt FALLS: on which the default walks to the far end of the curve and returns a plausible-looking wrong Tm. Only applies when engine is vertex. |
 | `window_ceiling` | number |  | `8` | 2–20 | `vertex` only: the largest neighbourhood half-width the quadratic is tried at. Every width from 2 up to this is fitted and the one with the best adjusted R-squared wins, so the Tm arrives with the fit quality that chose it. Only applies when engine is vertex. |
 | `second_derivative` | boolean |  | `false` |  | `vertex` only: locate the inflection points of the melt (diffQ2) rather than the peak of the first derivative. Only applies when engine is vertex. Advanced. |
 | `all_peaks` | boolean |  | `false` |  | `vertex` only: report every peak the curve carries, not the dominant one alone. Only applies when engine is vertex. Advanced. |
@@ -69,9 +70,9 @@ Melt curves to melting temperature, under any of THREE engines that answer diffe
 | `bilin_low_start_temp` | number |  | `65` | 40–100 | `plate` only: start of the LOW seed window the bilinear background is fitted from. In C. Only applies when norm_method is bilinear or combined. Advanced. |
 | `bilin_low_stop_temp` | number |  | `67` | 40–100 | `plate` only: end of the low seed window. In C. Only applies when norm_method is bilinear or combined. Advanced. |
 | `bilin_high_start_temp` | number |  | `93` | 40–100 | `plate` only: start of the high seed window. NARROWER THAN IT LOOKS, and upstream's own quirk reproduced: the high baseline scan walks a hard-coded 90-91 C seed, so this knob feeds ONLY the first exponential-free fit and moves the result far less than the low window does. The windows actually chosen come back in the result. In C. Only applies when norm_method is bilinear or combined. Advanced. |
-| `bilin_high_stop_temp` | number |  | `94` | 40–100 | `plate` only: end of the high seed window — same narrow effect as its start, for the same reproduced reason. In C. Only applies when norm_method is bilinear or combined. Advanced. |
+| `bilin_high_stop_temp` | number |  | `94` | 40–100 | `plate` only: end of the high seed window (same narrow effect as its start, for the same reproduced reason). In C. Only applies when norm_method is bilinear or combined. Advanced. |
 | `norm_method` | `"exponential"` · `"bilinear"` · `"combined"` |  | `"exponential"` |  | `plate` only: how each curve is normalised before it is derived. Only applies when engine is plate. Advanced. |
-| `fluor_source` | `"normalised"` · `"smooth"` |  | `"normalised"` |  | `plate` only: which matrix a peak's fluorescence drop is read from — the normalised curve or the smoothed raw one. Only applies when engine is plate. Advanced. |
+| `fluor_source` | `"normalised"` · `"smooth"` |  | `"normalised"` |  | `plate` only: which matrix a peak's fluorescence drop is read from (the normalised curve or the smoothed raw one). Only applies when engine is plate. Advanced. |
 | `artifact_peak_width` | number |  | `1` | 0.1–10 | `plate` only: half-width used when an extra peak is measured as an artifact. In C. Only applies when engine is plate. Advanced. |
 | `peak_low_temp` | number |  | `60` | 40–100 | `plate` only: lowest temperature a peak is looked for at. In C. Only applies when engine is plate. Advanced. |
 | `peak_high_temp` | number |  | `98` | 40–100 | `plate` only: highest temperature a peak is looked for at. In C. Only applies when engine is plate. Advanced. |
@@ -88,7 +89,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `count` | number |  | how many reactions were analysed |
 | `meanTm` | number | °C | mean dominant Tm over the reactions that produced a peak |
 | `noPeak` | number |  | reactions with no melting peak at all: a reaction that did not amplify, reported rather than dropped |
-| `classified` | string |  | whether the peaks were classified, and why not when they were not — including 'this engine does not classify', which is a property of the choice and not a failure |
+| `classified` | string |  | whether the peaks were classified, and why not when they were not: including 'this engine does not classify', which is a property of the choice and not a failure |
 | `engine` | string |  | which engine produced these rows, named: the three answer different questions and a Tm without its engine is not comparable |
 | `replicateSpread` | any |  | location and deviation per temperature per target, from the plate's own replicates. Engine-independent: it describes the readings, not the method, so every run carries it |
 | `targets` | any |  | `plate` only: per target, the reactions that contributed a product peak and their averaged Tm against the expected one. Empty for `vertex` and `curve` |
@@ -162,14 +163,14 @@ Resampling error bars on ONE reaction's Cq. A Cq is read off a fitted model, so 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `curves` | string | **yes** |  |  | the amplification table: a header row, first column the cycle number and every other column one reaction's fluorescence. The same parser `call_cq` and the Curve->Cq tab use. |
-| `reaction` | string |  | `""` |  | which reaction to resample, by its column name. Blank takes the first column — this is a per-reaction run by design, because at the default 200 iterations a 47-reaction plate would be 9,400 refits nobody asked for. |
+| `reaction` | string |  | `""` |  | which reaction to resample, by its column name. Blank takes the first column: this is a per-reaction run by design, because at the default 200 iterations a 47-reaction plate would be 9,400 refits nobody asked for. |
 | `model` | `"l4"` · `"l5"` · `"l6"` · `"l7"` · `"b4"` · `"b5"` · `"b6"` · `"b7"` |  | `"l4"` |  | the sigmoid fitted once and REFITTED on every iteration. It is not re-chosen per resample: Cqs fitted under different models are not comparable, so a mixture over models would make the quantiles mean nothing. Values: l4 (l4 · 4-param log-logistic), l5 (l5 · + asymmetry), l6 (l6 · + linear baseline drift), l7 (l7 · + quadratic baseline), b4 (b4 · 4-param logistic (raw scale)), b5 (b5 · + asymmetry), b6 (b6 · + linear baseline drift), b7 (b7 · + quadratic baseline). |
 | `cq_method` | `"cpD2"` · `"cpD1"` · `"maxE"` · `"expR"` · `"Cy0"` · `"CQ"` · `"maxRatio"` |  | `"cpD2"` |  | which Cq definition the resampled efficiency readouts report. Values: cpD2 (cpD2 · second-derivative max), cpD1 (cpD1 · first-derivative max), maxE (maxE · cycle of maximum efficiency), expR (expR · exponential region), Cy0 (Cy0 · tangent x-intercept (Guescini)), CQ (CQ · 20 % of the Cq fluorescence), maxRatio (maxRatio · spline, model-free (Shain)). |
 | `scheme` | `"boot"` · `"jack"` |  | `"boot"` |  | `boot` resamples the fit's residuals (upstream's default); `jack` leaves observations out. The bootstrap answers "how would this Cq move under the same noise?", the jackknife "how much does any single cycle carry it?". |
 | `iterations` | number |  | `200` | 20–2000 | each iteration is a full nonlinear refit, so this is the run's whole cost. 100 is upstream's default and puts a 95 % bound on a single order statistic, which is why both doors open on 200. |
 | `drop` | number |  | `1` | 1–10 | jackknife only: observations left out of each refit. 1 is the delete-one jackknife; more is a delete-d jackknife, which is less sensitive to a single influential cycle. Only applies when scheme is jack. |
-| `conf_level` | number |  | `0.95` | 0.5–0.999 | the level the reported bounds are read at — 0.95 puts them at the 2.5 % and 97.5 % quantiles of the iterations. |
-| `include_readouts` | boolean |  | `true` |  | also resample every efficiency readout — the Cq definitions, the efficiency, the initial fluorescence — not just the model coefficients. On, because an interval on the Cq is the point; off is faster and returns coefficients alone. Advanced. |
+| `conf_level` | number |  | `0.95` | 0.5–0.999 | the level the reported bounds are read at: 0.95 puts them at the 2.5 % and 97.5 % quantiles of the iterations. |
+| `include_readouts` | boolean |  | `true` |  | also resample every efficiency readout (the Cq definitions, the efficiency, the initial fluorescence) not just the model coefficients. On, because an interval on the Cq is the point; off is faster and returns coefficients alone. Advanced. |
 | `seed` | number |  | `1` | ≥ 1 | R's `set.seed` value, so the interval is reproducible and citable. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -178,11 +179,11 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `reaction` | string |  | the reaction actually resampled, named — "the first column" is not a citation |
+| `reaction` | string |  | the reaction actually resampled, named: "the first column" is not a citation |
 | `model` | string |  | the model refitted on every iteration |
-| `readouts` | any |  | one row per resampled readout — Cq under each definition, efficiency, initial fluorescence — with mean, SD, median and the interval quantiles. Empty when `include_readouts` is off |
+| `readouts` | any |  | one row per resampled readout (Cq under each definition, efficiency, initial fluorescence) with mean, SD, median and the interval quantiles. Empty when `include_readouts` is off |
 | `coefficients` | any |  | one row per model coefficient, in the model's own parameter order, same fields |
-| `converged` | number |  | iterations whose refit converged — the ONLY ones any number here is computed from. Well below `iterations` is a finding about the curve, not a warning to swallow |
+| `converged` | number |  | iterations whose refit converged: the ONLY ones any number here is computed from. Well below `iterations` is a finding about the curve, not a warning to swallow |
 | `iterations` | number |  | iterations requested |
 | `confLevel` | number |  | the level the bounds above are read at |
 | `rmse` | any |  | residual standard error across the iterations |
@@ -235,7 +236,7 @@ Amplification curves to Cq, one row per reaction. Fits each raw fluorescence cur
 | `curves` | string | **yes** |  |  | the amplification table: a header row, first column the cycle number and every other column one reaction's fluorescence. Tab- or comma-separated, and read by the same parser the Curve->Cq tab uses. |
 | `model` | `"l4"` · `"l5"` · `"l6"` · `"l7"` · `"b4"` · `"b5"` · `"b6"` · `"b7"` |  | `"l4"` |  | which sigmoid is fitted before a Cq is read off it. Ignored when `auto_model` is on, except as the starting point mselect ranks from. Values: l4 (l4 · 4-param log-logistic), l5 (l5 · + asymmetry), l6 (l6 · + linear baseline drift), l7 (l7 · + quadratic baseline), b4 (b4 · 4-param logistic (raw scale)), b5 (b5 · + asymmetry), b6 (b6 · + linear baseline drift), b7 (b7 · + quadratic baseline). |
 | `cq_method` | `"cpD2"` · `"cpD1"` · `"maxE"` · `"expR"` · `"Cy0"` · `"CQ"` · `"maxRatio"` |  | `"cpD2"` |  | which Cq definition. These are genuinely different quantities, not one number under several names. Values: cpD2 (cpD2 · second-derivative max), cpD1 (cpD1 · first-derivative max), maxE (maxE · cycle of maximum efficiency), expR (expR · exponential region), Cy0 (Cy0 · tangent x-intercept (Guescini)), CQ (CQ · 20 % of the Cq fluorescence), maxRatio (maxRatio · spline, model-free (Shain)). |
-| `auto_model` | boolean |  | `false` |  | let the plate choose its own model. mselect runs on the FIRST reaction and its winner is applied to every reaction, because Cqs fitted under different models are not comparable — the result reports which model won and the full ranking table. |
+| `auto_model` | boolean |  | `false` |  | let the plate choose its own model. mselect runs on the FIRST reaction and its winner is applied to every reaction, because Cqs fitted under different models are not comparable: the result reports which model won and the full ranking table. |
 | `criterion` | `"ftest"` · `"ratio"` · `"weights"` · `"chisq"` |  | `"ftest"` |  | how auto_model ranks. The nested tests are only meaningful inside one family (l4-l7 or b4-b7); AICc weights is the one that can rank all eight. The reduced chi-square needs a measurement error per cycle and the only honest source is the plate's own replicates, so it REFUSES a plate with none. Values: ftest (Nested F-test (within family)), ratio (Likelihood ratio (within family)), weights (AICc weights (all eight models)), chisq (Reduced chi-square (needs replicates)). Only applies when auto_model is true. |
 | `outlier_method` | `"uni1"` · `"uni2"` · `"multi1"` · `"multi2"` · `"multi3"` |  | `"uni2"` |  | which kinetic-outlier test judges the reaction shapes. Two are univariate and three judge a curve's whole shape against a robust MCD covariance of the plate, so a plate can look clean under one and dirty under another. Values: uni1 (Efficiency Z-score (Bar)), uni2 (Shape: cpD1 − cpD2 (Tichopad)), multi1 (Multivariate: cpD1 vs cpD2 residual (Tichopad MOD1)), multi2 (Multivariate: slope, Fmax (Tichopad MOD2)), multi3 (Multivariate: slope, F at cpD1, Fmax (Sisti)). Advanced. |
 | `baseline_from` | number |  | `1` | 1–40 | first cycle of the window the sliwin and LRE estimators scan a baseline over. Affects the all-methods table only: the sigmoidal fit and its Cq do not use a baseline scan. In cycle. Advanced. |
@@ -246,6 +247,8 @@ Amplification curves to Cq, one row per reaction. Fits each raw fluorescence cur
 | `amounts` | string |  |  |  | the known template amount of each reaction, in column order (comma- or space-separated, `-` for a reaction with none). Each reaction given one reports its calibration factor `cf`, the amount over `init1`, the fit's fluorescence at cycle 0, which is what an absolute quantification scales an unknown's `init1` by. Advanced. |
 | `max_ratio_baseshift` | number |  | `0` |  | fluorescence added to every cycle before the maxRatio spline is drawn. qpcR's own remedy when a baseline near zero makes the cycle-to-cycle ratio explode; it moves only the `maxRatio` Cq. Only applies when cq_method is maxRatio. Advanced. |
 | `max_ratio_smooth` | boolean |  | `false` |  | smooth the raw curve before the maxRatio spline is drawn, as qpcR's `eff(smooth = TRUE)` does. Moves only the `maxRatio` Cq. Only applies when cq_method is maxRatio. Advanced. |
+| `amplicon_mode` | `"outlier"` · `"mean"` · `"include"` |  | `"outlier"` |  | which reactions contribute to a target's mean efficiency: `outlier` drops the ones Grubbs calls outliers, `mean` keeps those within `amplicon_exclude_width` of the target median, `include` applies no efficiency policy at all. Advanced. |
+| `amplicon_exclude_width` | number |  | `0.05` | 0–1 | `mean` only: how far from the target's median efficiency a reaction may sit and still contribute. Only applies when amplicon_mode is mean. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -259,9 +262,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `meanEfficiency` | number | % | mean per-reaction efficiency over the reactions that fitted, as a percentage |
 | `model` | string |  | the model that produced these Cqs, named: a Cq without its model is not comparable, and under `auto_model` this is the one that WON rather than the one you asked for |
 | `cqMethod` | string |  | the Cq definition used: `cpT` when a `threshold` was set, since a threshold overrides `cq_method` |
-| `modelTable` | any |  | the full model ranking when `auto_model` chose one — logLik, AIC, AICc, residual variance, F test, likelihood ratio, AICc weight and reduced chi-square per model. Null when the model was given rather than chosen |
+| `modelTable` | any |  | the full model ranking when `auto_model` chose one: logLik, AIC, AICc, residual variance, F test, likelihood ratio, AICc weight and reduced chi-square per model. Null when the model was given rather than chosen |
 | `methods` | any |  | the all-methods table: the same reactions measured four independent ways (sigmoidal fit, sliwin, expfit, LRE) with each failure NAMED, plus what sliwin returns under the other baseline setting. Agreement between them is the evidence a well is clean |
-| `outliers` | any |  | the kinetic-outlier verdicts, including the reactions the test could not MEASURE — reported as not judged with the reason, never as passing |
+| `amplicons` | any |  | the per-amplicon layer over this plate: each target's mean efficiency and its spread, which of its reactions contributed, and every excluded well NAMED with the engine's own reason, plus how the target was recovered from each reaction id, so the grouping is never a silent guess |
+| `outliers` | any |  | the kinetic-outlier verdicts, including the reactions the test could not MEASURE: reported as not judged with the reason, never as passing |
 | `outlierStat` | string |  | which statistic judged them, or the refusal when the plate could not support the test |
 | `zeroCrossing` | any |  | reactions whose fluorescence crosses zero after `max_ratio_baseshift` is added, where the spline estimators put a pole in the series and would return a confident 1e16. Named rather than printed |
 | `threshold` | number or null |  | the fluorescence threshold every Cq was read at; null when the Cq came from `cq_method` instead |
@@ -306,7 +310,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Check qPCR multiplex**: _Which of these qPCR assays can be pooled in one reaction, and which pair clashes?_
 
-Can these qPCR assays share a tube? Every unordered pair is scored on MultiPLX's five primer-primer and primer-product interactions and, beyond MultiPLX, on each assay's hydrolysis PROBE against the other assay's oligos (primer3 thal) — a probe consumed by a neighbour's primer loses signal while the PCR works perfectly, which reads as poor efficiency and is blamed on the primers. Returns the pairs that clash with the cutoffs they break, and the assays that clash with nothing.
+Can these qPCR assays share a tube? Every unordered pair is scored on MultiPLX's five primer-primer and primer-product interactions and, beyond MultiPLX, on each assay's hydrolysis PROBE against the other assay's oligos (primer3 thal): a probe consumed by a neighbour's primer loses signal while the PCR works perfectly, which reads as poor efficiency and is blamed on the primers. Returns the pairs that clash with the cutoffs they break, and the assays that clash with nothing.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -336,11 +340,11 @@ Can these qPCR assays share a tube? Every unordered pair is scored on MultiPLX's
 | `conditions.dnac2` | number |  |  | ≥ 0 | template / other strand [nM]. In nM. |
 | `conditions.saltcorr` | number |  |  | 0–7 | Biopython salt-correction method 0–7 (0 = none). It moves the answer more than any other knob here: on a 24-mer at the Taq buffer the eight span 79.302 °C (method 0) to 66.009 °C (method 2). |
 | `conditions.selfcomp` | boolean |  |  |  | both strands are one self-complementary oligo (the concentration term becomes dnac1 rather than dnac1 − dnac2/2). |
-| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer — santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
+| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer: santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
 | `conditions.nnTable` | string |  |  |  | override the method's nearest-neighbour table; the buffer convention is unchanged. |
 | `conditions.additives` | object |  |  |  | DMSO and formamide, applied AFTER the nearest-neighbour Tm. |
 | `conditions.additives.DMSO` | number |  |  | 0–100 | DMSO [% v/v]. In %. |
-| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide — percent when `fmdmethod` is 1, molar when it is 2. |
+| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide: percent when `fmdmethod` is 1, molar when it is 2. |
 | `conditions.additives.dmsoMethod` | `"ahs01"` · `"mus81"` · `"cul76"` · `"esc80"` |  |  |  | which published DMSO depression sets the coefficient. Values: ahs01 (Ahsen et al. (2001) (0.75 °C per %)), mus81 (Musielski et al. (1981) (0.6 °C per %)), cul76 (Cullen and Bick (1976) (0.5 °C per %)), esc80 (Escara and Hutton (1980) (0.675 °C per %)). |
 | `conditions.additives.DMSOfactor` | number |  |  | ≥ 0 | °C of Tm lost per % DMSO, as an explicit override. Supplying it WINS over `dmsoMethod`, and detaches the number from its citation. |
 | `conditions.additives.fmdfactor` | number |  |  | ≥ 0 | °C lost per % formamide (method 1). Papers report 0.6 to 0.72. |
@@ -353,7 +357,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `pairs` | any |  | every unordered pair: its five MultiPLX scores, its probe interactions, the cutoffs it breaks, whether it is compatible, and why not in words |
-| `compatible` | any |  | assay names that clashed with nothing — the ones that can be pooled |
+| `compatible` | any |  | assay names that clashed with nothing: the ones that can be pooled |
 | `conflicting` | any |  | assay names involved in at least one clash |
 | `poolable` | boolean |  | true when NO pair clashes, so the whole set can go in one tube. Branch a workflow on this rather than counting the rows |
 | `cutoffs` | any |  | the cutoff set the verdicts were judged against, so a report says what it means by compatible |
@@ -384,7 +388,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Classify droplets**: _Which population (NN, NP, PN, PP) does each two-channel ddPCR droplet belong to, under a fixed grid, k-means or a k-nearest-neighbour vote?_
 
-ddPCR droplet amplitudes to populations. For TWO targets, a four-way classification — NN, NP, PN, PP — under any of THREE published methods that answer different questions and none of which is a fallback for another. `grid` applies eight fixed thresholds: reproducible and auditable, the only one that does not move when the data does, and the only one that needs someone to have chosen the numbers. `kmeans` clusters both channels at once and names the clusters by where they sit, so it adapts to the well, and it CANNOT abstain because k-means partitions everything. `knn` classifies against a well you have already labelled and abstains into `Rain` when the neighbour vote is weaker than a floor you set, so it is the only one that can decline per droplet. They disagree on the droplets between the populations, and that disagreement is the honest measure of how much an answer rests on the method rather than on the data. Distinct from `gate_droplets`, which asks whether a droplet is EMPTY per channel and ends in a concentration; this asks which of four populations it belongs to. For ONE to FOUR targets multiplexed by amplitude, ddPCRclust names up to sixteen populations from the primary clusters and reports each target's copies per droplet, by any of three first clusterings or their consensus: `density` places the primaries from density gates, `samspectral` from spectral clustering of a faithful sample, `flowpeaks` from the density peaks k-means clusters climb to, and `ensemble` (ddPCRclust's own default) runs all three and keeps the partition that agrees most with the others, with their mean corrected Rand index as the confidence. A plate of exports with ddPCRclust's run template is classified well by well and can be normalised to a constant control.
+ddPCR droplet amplitudes to populations. For TWO targets, a four-way classification (NN, NP, PN, PP) under any of THREE published methods that answer different questions and none of which is a fallback for another. `grid` applies eight fixed thresholds: reproducible and auditable, the only one that does not move when the data does, and the only one that needs someone to have chosen the numbers. `kmeans` clusters both channels at once and names the clusters by where they sit, so it adapts to the well, and it CANNOT abstain because k-means partitions everything. `knn` classifies against a well you have already labelled and abstains into `Rain` when the neighbour vote is weaker than a floor you set, so it is the only one that can decline per droplet. They disagree on the droplets between the populations, and that disagreement is the honest measure of how much an answer rests on the method rather than on the data. Distinct from `gate_droplets`, which asks whether a droplet is EMPTY per channel and ends in a concentration; this asks which of four populations it belongs to. For ONE to FOUR targets multiplexed by amplitude, ddPCRclust names up to sixteen populations from the primary clusters and reports each target's copies per droplet, by any of three first clusterings or their consensus: `density` places the primaries from density gates, `samspectral` from spectral clustering of a faithful sample, `flowpeaks` from the density peaks k-means clusters climb to, and `ensemble` (ddPCRclust's own default) runs all three and keeps the partition that agrees most with the others, with their mean corrected Rand index as the confidence. A plate of exports with ddPCRclust's run template is classified well by well and can be normalised to a constant control.
 
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
 
@@ -401,15 +405,17 @@ ddPCR droplet amplitudes to populations. For TWO targets, a four-way classificat
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `droplets` | string | **yes** |  |  | the well to classify: two amplitude columns, `Ch1` then `Ch2`, one row per droplet. A header line is optional. This is the whole well, not a summary. For the ddPCRclust methods it may instead be a PLATE: each export as `# <file name>` then its CSV, separated by a line of `---`, the well id read from the file name (`..._B01_Amplitude.csv`). |
+| `droplets` | string | **yes** |  |  | the well to classify: two amplitude columns, `Ch1` then `Ch2`, one row per droplet. A header line is optional, and a QuantaSoft or QX Manager export can be given as it is. This is the whole well, not a summary. For the ddPCRclust methods it may instead be a PLATE: each export as `# <file name>` then its CSV, separated by a line of `---`, the well id read from the file name (`..._B01_Amplitude.csv`). |
 | `method` | `"grid"` · `"kmeans"` · `"knn"` · `"density"` · `"samspectral"` · `"flowpeaks"` · `"ensemble"` |  | `"kmeans"` |  | which classifier. `grid` needs its eight thresholds to suit your assay; `kmeans` needs nothing and cannot abstain; `knn` needs `training` and is the only one that can leave a droplet unassigned; `density`, `samspectral`, `flowpeaks` and `ensemble` (ddPCRclust) are for one to four targets and name populations by marker number (`1`, `1+2`, ...); `ensemble` runs the other three and is the slowest. |
+| `first_channel` | number |  | `1` | 1–6 | which exported channel is `Ch1` here, by the number in its column header (by position when there is no header). A six-color run is classified two channels at a time. |
+| `second_channel` | number |  | `2` | 1–6 | which exported channel is `Ch2` here, by the number in its column header. |
 | `markers` | string |  | `"M1,M2,M3,M4"` |  | for `density`: the well's four marker slots, comma-separated, as in ddPCRclust's run template. A name is a target the reaction carries; an EMPTY slot is one it does not, so `a,,c,d` is a three-target well whose cluster 2 is missing. The number of names is the number of targets. Only applies when method is density or samspectral or flowpeaks or ensemble. |
 | `sensitivity` | number |  | `1` | 0.1–2 | for `density`: how finely the initial cluster search resolves density peaks (its step is 0.02 / sensitivity³). Higher divides the data into more clusters, lower merges more. Only applies when method is density or samspectral or flowpeaks or ensemble. |
 | `distance_param` | number |  | `0.2` | 0–1 | for `density`: the share of the path between two clusters within which rain goes to the LOWER one; the rest goes to the higher one. Only applies when method is density or samspectral or flowpeaks or ensemble. |
 | `sam_seed` | number |  | `1` | 1–2147483647 | for `samspectral` and `ensemble`: R's `set.seed` before the run. SamSPECTRAL keeps the best of 1000 k-means starts drawn from it, and on a plate one stream runs through the wells in order, as `ddPCRclust()` does. Only applies when method is samspectral or ensemble. |
 | `template` | string |  |  |  | for a PLATE under the ddPCRclust methods: ddPCRclust's run template (a `>name, channel1=..., channel2=..., description` line, then `Well,Sample type,# of markers,Marker 1..Marker 4`). Each well then takes its own row's markers instead of `markers`. Only applies when method is density or samspectral or flowpeaks or ensemble. |
 | `constant_control` | string |  | `""` |  | for a PLATE under the ddPCRclust methods: the marker that should read the same in every well. Every well's copies per droplet are multiplied by the control's highest value on the plate over its own, as `calculateCPDs(constantControl =)` does. Empty: no normalisation. Only applies when method is density or samspectral or flowpeaks or ensemble. |
-| `training` | string |  |  |  | for `knn` only: an already-labelled well, as `Ch1,Ch2,class` with class one of NN, NP, PN, PP or Rain. Rain IS a class here and not a rejection — a droplet can be assigned to it on the strength of its neighbours, separately from the probability floor below. Only applies when method is knn. |
+| `training` | string |  |  |  | for `knn` only: an already-labelled well, as `Ch1,Ch2,class` with class one of NN, NP, PN, PP or Rain. Rain IS a class here and not a rejection: a droplet can be assigned to it on the strength of its neighbours, separately from the probability floor below. Only applies when method is knn. |
 | `k` | number |  | `5` | 1–999 | for `knn`: how many nearest labelled neighbours vote. Only applies when method is knn. |
 | `prob` | number |  | `0` | 0–1 | for `knn`: the smallest winning share of the vote that counts as a call. Below it the droplet is `Rain`. 0 disables the floor. At k = 5 a bare 3-2 majority is 0.6, so any floor at or below 0.5 accepts every droplet the vote decided at all. Only applies when method is knn. |
 | `ch1_nn` | number |  | `6500` | 0–100000 | grid: Ch1 below this and Ch2 below `ch2_nn` is NN. Only applies when method is grid. |
@@ -430,7 +436,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `classes` | any |  | one label per droplet, in the order given: NN, NP, PN, PP, or Rain where the method abstained |
 | `counts` | any |  | droplets per class, which is what a copy-number read consumes next. Rain is reported separately and is never folded into a population |
-| `total` | number |  | droplets classified — the denominator the counts sum to |
+| `total` | number |  | droplets classified: the denominator the counts sum to |
 | `method` | string |  | which classifier produced this. A classification without its method is not comparable with another, because the three disagree on the droplets between populations |
 | `centres` | any |  | for `kmeans`: the final cluster centres with the name geometry gave each one; for `density`: the primary cluster centres, named by marker. Empty for the other methods, which have no centres |
 | `params` | any |  | every parameter the run used, defaults included: the thresholds, k and the floor each move the answer |
@@ -466,7 +472,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Design qPCR assay**: _Which primer pair and hydrolysis probe make a qPCR assay on this target, ranked by penalty?_
 
-Design qPCR assays over the subject — primer pair plus hydrolysis probe, ranked by penalty, with amplicon size/GC, per-oligo Tm and whether both primers bind a single site.
+Design qPCR assays over the subject: primer pair plus hydrolysis probe, ranked by penalty, with amplicon size/GC, per-oligo Tm and whether both primers bind a single site.
 
 <sub>returns new records · runs locally on the engine</sub>
 
@@ -497,11 +503,11 @@ Design qPCR assays over the subject — primer pair plus hydrolysis probe, ranke
 | `conditions.dnac2` | number |  |  | ≥ 0 | template / other strand [nM]. In nM. |
 | `conditions.saltcorr` | number |  |  | 0–7 | Biopython salt-correction method 0–7 (0 = none). It moves the answer more than any other knob here: on a 24-mer at the Taq buffer the eight span 79.302 °C (method 0) to 66.009 °C (method 2). |
 | `conditions.selfcomp` | boolean |  |  |  | both strands are one self-complementary oligo (the concentration term becomes dnac1 rather than dnac1 − dnac2/2). |
-| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer — santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
+| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer: santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
 | `conditions.nnTable` | string |  |  |  | override the method's nearest-neighbour table; the buffer convention is unchanged. |
 | `conditions.additives` | object |  |  |  | DMSO and formamide, applied AFTER the nearest-neighbour Tm. |
 | `conditions.additives.DMSO` | number |  |  | 0–100 | DMSO [% v/v]. In %. |
-| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide — percent when `fmdmethod` is 1, molar when it is 2. |
+| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide: percent when `fmdmethod` is 1, molar when it is 2. |
 | `conditions.additives.dmsoMethod` | `"ahs01"` · `"mus81"` · `"cul76"` · `"esc80"` |  |  |  | which published DMSO depression sets the coefficient. Values: ahs01 (Ahsen et al. (2001) (0.75 °C per %)), mus81 (Musielski et al. (1981) (0.6 °C per %)), cul76 (Cullen and Bick (1976) (0.5 °C per %)), esc80 (Escara and Hutton (1980) (0.675 °C per %)). |
 | `conditions.additives.DMSOfactor` | number |  |  | ≥ 0 | °C of Tm lost per % DMSO, as an explicit override. Supplying it WINS over `dmsoMethod`, and detaches the number from its citation. |
 | `conditions.additives.fmdfactor` | number |  |  | ≥ 0 | °C lost per % formamide (method 1). Papers report 0.6 to 0.72. |
@@ -509,6 +515,8 @@ Design qPCR assays over the subject — primer pair plus hydrolysis probe, ranke
 | `structure_check` | boolean |  | `true` |  | run the `thal` secondary-structure check on the RETURNED assays: hairpin and cross-dimer melting temperatures for all three oligos and every pairing between them. On by default, because a qPCR assay that dimerises is the commonest design failure and penalty ranking alone will happily put one first. Off returns null structures and is measurably faster - the check is a dynamic-programming alignment per oligo pair. Advanced. |
 | `probe_chemistry` | `"dna"` · `"lna"` |  | `"dna"` |  | what the hydrolysis probe is made of. `dna` is unmodified DNA; `lna` locks the bases named by `probe_locked_positions`, which raises the probe Tm and is how a short probe reaches the TaqMan offset over its primers. MGB and Scorpion chemistries are not offered: neither has a published nearest-neighbour parameter set to compute a Tm from. |
 | `probe_locked_positions` | string |  | `""` |  | which bases to lock, 1-based from the probe's 5′ end, e.g. `3, 6, 9`. Read only when `probe_chemistry` is `lna`. Positions must be interior to the SHORTEST probe the search will try and never adjacent, because McTigue et al. (2004) measured one locked base per nearest neighbour and none at a duplex end - a position that breaks either rule is refused by name rather than silently dropped. Only applies when probe_chemistry is lna. |
+| `junction` | `"any"` · `"amplicon"` · `"primer"` · `"probe"` |  | `"any"` |  | which part of the assay must meet an exon junction of the spliced transcript, so genomic DNA in the sample is not amplified with the cDNA. A crossing primer has at least 7 bases on its 5' side of the junction and 4 on its 3' side, primer3's own rule. Values: any (Anywhere), amplicon (Primers in different exons), primer (A primer across a junction), probe (The probe across a junction). |
+| `exon_junctions` | number[] |  |  |  | where the junctions are: the 1-based position of the first base of each exon after the first. Leave unset to read them from the open record's own `exon` features, as a RefSeq mRNA record carries. Advanced. |
 | `amplicon_min` | number |  | `70` | 40–500 | shortest acceptable amplicon. In bp. |
 | `amplicon_max` | number |  | `150` | 50–1000 | longest acceptable amplicon - qPCR amplicons are short on purpose, because a short product amplifies efficiently enough for the exponential phase to be clean. In bp. |
 | `primer_tm_opt` | number |  | `59` | 50–72 | target primer Tm; the penalty ranks candidates by their distance from it. In °C. |
@@ -544,6 +552,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `reverse` | string |  | the best assay's reverse primer |
 | `probe` | string |  | the best assay's probe |
 | `probe_ordered` | string |  | the best assay's probe as it must be ORDERED: plain DNA, or the locked-base notation (`GTCGLAAC`) when the probe was designed as LNA |
+| `amplicon` | string |  | the best assay's amplicon, top strand: what a synthetic standard has to contain |
+| `junctions` | any |  | the exon junctions the best assay meets: which its primers and probe cross, and which lie inside the amplicon. Empty when the record marks no exons that meet |
 | `offset` | number |  | where the designed-in stretch starts in the record: add it to every position above for record coordinates. 0 unless a region was given |
 
 </details>
@@ -589,7 +599,7 @@ Two-channel ddPCR droplet-amplitude exports to a template concentration, by CLAS
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `files` | string | **yes** |  |  | the droplet exports, as `<filename>` and its CSV body. QuantaSoft writes one `<name>_<well>_Amplitude.csv` per well with columns `Assay1 Amplitude, Assay2 Amplitude, Cluster`; the well id is read from the FILE NAME because the body does not carry it. Separate files with a line containing only `---`, and start each with `# <filename>`. |
+| `files` | string | **yes** |  |  | the droplet exports, as `<filename>` and its CSV body. QuantaSoft and QX Manager write one `<name>_<well>_Amplitude.csv` per well, with one amplitude column per channel (`Assay1 Amplitude, Assay2 Amplitude, Cluster`, or `Ch1Amplitude, Ch2Amplitude, ...` under QX Manager's `Target Value of ...` lines, which may stay in); the well id is read from the FILE NAME because the body does not carry it. Separate files with a line containing only `---`, and start each with `# <filename>`. |
 | `random_seed` | number |  | `8` | 1–2147483647 | re-seeded before EVERY k-means and EVERY mixture fit, not once per run. Neither has a deterministic start, so this value IS part of the answer: a different seed lands the mixture on a different local optimum and moves the empty cutoff. Upstream's default is 8. |
 | `droplet_volume_ul` | number |  | `0.00085` | 1e-06–1 | mean volume of ONE droplet, in µL. A per-platform constant: 0.85e-3 µL (0.85 nL) for the Bio-Rad QX200, which is what the QuantaSoft export comes from. |
 | `total_drops_t` | number |  | `5000` | 0–100000 | fewer accepted droplets than this and the well is rejected before it is clustered at all. |
@@ -598,8 +608,10 @@ Two-channel ddPCR droplet-amplitude exports to a template concentration, by CLAS
 | `top_percent` | number |  | `1` | 0.1–100 | the top slice of droplets, pooled across the SUCCESSFUL wells, that the outlier cutoff is computed on. One cutoff per axis for the whole plate, not one per well. |
 | `cutoff_iqr` | number |  | `5` | 0–50 | how many interquartile ranges above the third quartile of that slice a droplet must sit to be an outlier. |
 | `cutoff_sd` | number |  | `7` | 0–30 | how many standard deviations above the LOWER mixture component's mean the empty cutoff sits. This is the knob that decides which droplets are empty, and therefore the concentration. |
-| `x_var` | string |  | `"HEX"` |  | name for the X channel, which is the file's SECOND amplitude column. Bio-Rad's Ch2 is usually HEX or VIC. |
-| `y_var` | string |  | `"FAM"` |  | name for the Y channel, which is the file's FIRST amplitude column. Bio-Rad's Ch1 is usually FAM. |
+| `x_var` | string |  | `"HEX"` |  | name for the X channel, which is the export's Ch2 unless `x_channel` says otherwise. Bio-Rad's Ch2 is usually HEX or VIC. |
+| `y_var` | string |  | `"FAM"` |  | name for the Y channel, which is the export's Ch1 unless `y_channel` says otherwise. Bio-Rad's Ch1 is usually FAM. |
+| `x_channel` | number |  | `2` | 1–6 | which exported channel the X axis reads, by the number in its column header. A six-color run carries Ch1 to Ch6 and is gated two channels at a time. |
+| `y_channel` | number |  | `1` | 1–6 | which exported channel the Y axis reads, by the number in its column header. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -607,12 +619,12 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `wells` | any |  | one row per well: droplet counts by cluster, the empty fraction, the per-well cutoffs, and the concentration in copies/uL — null for a rejected well, never a number |
+| `wells` | any |  | one row per well: droplet counts by cluster, the empty fraction, the per-well cutoffs, and the concentration in copies/uL (null for a rejected well, never a number) |
 | `count` | number |  | how many wells were read |
 | `rejected` | number |  | how many wells were rejected by the quality check and so carry no concentration |
 | `verdicts` | any |  | why each well passed or was rejected, with the k-means the verdict was taken from: both cluster centres, their sizes, their distances to the origin and the gap between them |
 | `outlierCutoff` | any |  | the two plate-wide outlier cutoffs, echoed because they were computed from the successful wells only and so depend on which wells passed |
-| `totalDroplets` | number |  | every droplet read, across every well — the denominator the cluster counts account for |
+| `totalDroplets` | number |  | every droplet read, across every well: the denominator the cluster counts account for |
 | `params` | any |  | every parameter the run used, including the ones left at their defaults: the seed and the two cutoff multipliers change the concentration, so a reading without them is not comparable |
 
 </details>
@@ -728,7 +740,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Melting temperature**: _What is this oligo's melting temperature in this buffer under this model, step by step?_
 
-The melting temperature of an oligo IN A BUFFER, UNDER A MODEL — and the working, not just the number. Nearest-neighbor (SantaLucia & Hicks 2004 · Allawi & SantaLucia 1997 · Sugimoto 1996 · Breslauer 1986), pydna's dsDNA-binding-domain model, the GC formula, the Wallace rule or NEB, over the salt correction you name, then DMSO and formamide depression under the published model you name. LOCKED NUCLEIC ACID is understood: write the probe as it is ordered, with an L after each locked base (GTCGLAACAGC), and McTigue, Peterson & Kahn's (2004) per-neighbor increments are added to the nearest-neighbor sum. Returns the per-step breakdown the panel shows, so a pipeline can read WHICH coefficient produced a ΔTm rather than a bare temperature.
+The melting temperature of an oligo IN A BUFFER, UNDER A MODEL, and the working, not just the number. Nearest-neighbor (SantaLucia & Hicks 2004 · Allawi & SantaLucia 1997 · Sugimoto 1996 · Breslauer 1986), pydna's dsDNA-binding-domain model, the GC formula, the Wallace rule or NEB, over the salt correction you name, then DMSO and formamide depression under the published model you name. LOCKED NUCLEIC ACID is understood: write the probe as it is ordered, with an L after each locked base (GTCGLAACAGC), and McTigue, Peterson & Kahn's (2004) per-neighbor increments are added to the nearest-neighbor sum. Returns the per-step breakdown the panel shows, so a pipeline can read WHICH coefficient produced a ΔTm rather than a bare temperature.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -745,9 +757,9 @@ The melting temperature of an oligo IN A BUFFER, UNDER A MODEL — and the worki
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `oligo` | string | **yes** |  |  | the oligo to melt, 5'→3'. IUPAC ambiguity codes and whitespace are tolerated; at least 2 bases. An L after a base marks it LOCKED (LNA), e.g. GTCGLAACAGC — the marker is not a base and does not count toward the length. |
-| `model` | string |  | `"nn_unified"` |  | which melting model — nn_santalucia (Nearest-neighbor, SantaLucia 1997) · nn_unified (Nearest-neighbor, unified 2004) · nn_sugimoto (Nearest-neighbor, Sugimoto 1996) · nn_breslauer (Nearest-neighbor, Breslauer 1986) · nn_rna_xia (RNA/RNA, Xia 1998) · nn_rna_chen (RNA/RNA, Chen 2012 (GU wobble)) · nn_rna_freier (RNA/RNA, Freier 1986) · nn_hybrid_sugimoto (RNA/DNA hybrid, Sugimoto 1995) · bresluc_dbd (Breslauer (dsDNA-binding polymerase)) · gc (GC-based (Tm_GC)) · wallace (Wallace rule (2·AT + 4·GC)) · neb (NEB). Advanced. |
-| `dmso_method` | string |  | `"ahs01"` |  | which published DMSO depression — ahs01 (Ahsen et al. (2001), 0.75 °C per %) · mus81 (Musielski et al. (1981), 0.6 °C per %) · cul76 (Cullen and Bick (1976), 0.5 °C per %) · esc80 (Escara and Hutton (1980), 0.675 °C per %). Only read when the conditions carry DMSO. Only applies when dmso is set. Advanced. |
+| `oligo` | string | **yes** |  |  | the oligo to melt, 5'→3'. IUPAC ambiguity codes and whitespace are tolerated; at least 2 bases. An L after a base marks it LOCKED (LNA), e.g. GTCGLAACAGC: the marker is not a base and does not count toward the length. |
+| `model` | string |  | `"nn_unified"` |  | which melting model · nn_santalucia (Nearest-neighbor, SantaLucia 1997) · nn_unified (Nearest-neighbor, unified 2004) · nn_sugimoto (Nearest-neighbor, Sugimoto 1996) · nn_breslauer (Nearest-neighbor, Breslauer 1986) · nn_rna_xia (RNA/RNA, Xia 1998) · nn_rna_chen (RNA/RNA, Chen 2012 (GU wobble)) · nn_rna_freier (RNA/RNA, Freier 1986) · nn_hybrid_sugimoto (RNA/DNA hybrid, Sugimoto 1995) · bresluc_dbd (Breslauer (dsDNA-binding polymerase)) · gc (GC-based (Tm_GC)) · wallace (Wallace rule (2·AT + 4·GC)) · neb (NEB). Advanced. |
+| `dmso_method` | string |  | `"ahs01"` |  | which published DMSO depression · ahs01 (Ahsen et al. (2001), 0.75 °C per %) · mus81 (Musielski et al. (1981), 0.6 °C per %) · cul76 (Cullen and Bick (1976), 0.5 °C per %) · esc80 (Escara and Hutton (1980), 0.675 °C per %). Only read when the conditions carry DMSO. Only applies when dmso is set. Advanced. |
 | `conditions` | object |  |  |  | the buffer this temperature is measured in: Na⁺/K⁺/Tris/Mg²⁺/dNTP under `salt`, the strand concentrations under `oligo`, and any DMSO or formamide under `additives`. Left unset it is filled from your reaction-conditions settings, which is what the Melting Temperature panel is showing, so the two doors cannot quote different temperatures for one oligo. Advanced. |
 | `conditions.model` | string |  |  |  | which melting model this buffer is read under. Named here as well as at the top level because a conditions object is a complete description of one measurement. |
 | `conditions.gcValueSet` | string |  |  |  | which published GC-formula parameter set, for the GC model. |
@@ -766,7 +778,7 @@ The melting temperature of an oligo IN A BUFFER, UNDER A MODEL — and the worki
 | `conditions.additives.dmso` | number |  |  | 0–100 | DMSO [% v/v]. In %. |
 | `conditions.additives.dmsoMethod` | `"ahs01"` · `"mus81"` · `"cul76"` · `"esc80"` |  |  |  | which published DMSO depression sets the coefficient. Values: ahs01 (Ahsen et al. (2001) (0.75 °C per %)), mus81 (Musielski et al. (1981) (0.6 °C per %)), cul76 (Cullen and Bick (1976) (0.5 °C per %)), esc80 (Escara and Hutton (1980) (0.675 °C per %)). |
 | `conditions.additives.dmsoFactor` | number |  |  | ≥ 0 | °C lost per % DMSO. Setting it directly detaches the number from its citation. |
-| `conditions.additives.formamide` | number |  |  | ≥ 0 | formamide — % (v/v) for method 1, mol/L for method 2. |
+| `conditions.additives.formamide` | number |  |  | ≥ 0 | formamide · % (v/v) for method 1, mol/L for method 2. |
 | `conditions.additives.formamideMethod` | `1` · `2` |  |  |  | 1 = linear % (McConaughy 1969) · 2 = GC-dependent, molar (Blake & Delcourt 1996). Values: 1 (Linear %, McConaughy 1969), 2 (GC-dependent molar, Blake & Delcourt 1996). |
 | `conditions.additives.formamideFactor` | number |  |  | ≥ 0 | °C lost per % formamide (method 1). Papers report 0.6 to 0.72. |
 
@@ -777,13 +789,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `tm` | number | °C | melting temperature [°C] after every correction the conditions asked for |
-| `steps` | any |  | the derivation, one row per correction: the base model with its table and salt method, then each additive with the degrees it removed AND the published model that set the coefficient — the same rows the panel prints, from the same generator |
+| `steps` | any |  | the derivation, one row per correction: the base model with its table and salt method, then each additive with the degrees it removed AND the published model that set the coefficient (the same rows the panel prints, from the same generator) |
 | `baseTm` | number | °C | the temperature BEFORE any additive, so a pipeline can see what DMSO or formamide cost rather than inferring it |
-| `model` | string |  | the model that produced it, named — never the id alone |
+| `model` | string |  | the model that produced it, named: never the id alone |
 | `gc` | number | % | GC content [%] of the oligo, weighted for ambiguity codes |
 | `thermodynamics` | any |  | ΔH, ΔS and ΔG(37 °C) from the SAME table as the temperature, so a row never mixes two models. Absent for models that carry no nearest-neighbor table (GC formula, Wallace, NEB) |
 | `lockedBases` | number |  | how many bases of this oligo were read as LOCKED (LNA). 0 for ordinary DNA, so a pipeline can tell whether McTigue's increments were in play without parsing the steps |
-| `caveat` | string |  | why this model's number should not be read for an oligo of this length, or empty when it can be — Wallace above its published 14–20 nt domain is the case this exists for |
+| `caveat` | string |  | why this model's number should not be read for an oligo of this length, or empty when it can be: Wallace above its published 14–20 nt domain is the case this exists for |
 
 </details>
 
@@ -794,6 +806,76 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "melting_temperature",
   "arguments": {
     "oligo": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### plan_qpcr_standards
+
+**Plan qPCR standards**: _What DNA do I order as the standard for this assay, and how do I dilute it to known copies per reaction?_
+
+A synthetic standard for a qPCR assay and its dilution series: the DNA to order for an amplicon, grown with the record's own bases to the length a supplier makes, and how to pipette it down to reactions of known copy number. Returns the copies in every tube, each transfer and diluent volume, the intermediate dilutions a concentrated stock needs, the chance that a reaction receives a molecule at all, and IDT's gene-fragment order sheet for the fragment.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The concentration given is the measured one, and all of that mass is the intended full-length sequence.
+- Molecules land in reactions at random, so a mean of a few copies leaves some reactions empty (Poisson).
+
+**Does not:**
+- Does not model DNA lost on tube walls, which matters most below about a hundred copies.
+- The order sheet is IDT's; no other supplier's template is written.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequence` | string |  |  |  | the standard's own DNA, 5'→3', used exactly as given. Leave unset to take the open record, or the region of it named below. |
+| `region_start` | number |  |  | ≥ 0 | 0-based inclusive start of the region to make a standard for, usually the amplicon. Unset = the whole sequence; pass the selection's start to scope to it. Advanced. |
+| `region_end` | number |  |  | ≥ 0 | 0-based inclusive end. Unset = the whole sequence. Advanced. |
+| `name` | string |  | `"qPCR standard"` |  | what the tube and the order sheet call the standard. |
+| `product` | `"idt-gblocks"` · `"idt-eblocks"` |  | `"idt-gblocks"` |  | which IDT gene fragment to order it as. A region of the open record is grown on both sides to this product's shortest length. Values: idt-gblocks (gBlocks Gene Fragments (125–3,000 bp)), idt-eblocks (eBlocks Gene Fragments (300–1,500 bp)). |
+| `strands` | `"double"` · `"single"` |  | `"double"` |  | what the tube holds: a double-stranded fragment, or a single-stranded oligo, which is twice the copies per ng. A single strand is not laid out on the fragment sheet. Values: double (Both strands), single (One strand). Advanced. |
+| `concentration` | number |  | `10` | ≥ 0 | the resuspended standard's concentration, as you measured it. In ng/µL. |
+| `template_volume` | number |  | `2` | ≥ 0 | how much of a tube goes into one reaction. In µL. |
+| `top_copies` | number |  | `1000000` | ≥ 1 | copies per reaction in the most concentrated standard. |
+| `fold` | number |  | `10` | ≥ 1.1 | the dilution from one standard to the next (1:10 is 10). |
+| `levels` | number |  | `7` | 2–24 | how many standards. |
+| `replicates` | number |  | `3` | ≥ 1 | reactions run from each standard, which the tube must be large enough for. |
+| `tube_volume` | number |  | `100` | ≥ 1 | each tube's volume after mixing. In µL. Advanced. |
+| `max_fold` | number |  | `100` | ≥ 2 | the most one intermediate dilution may dilute: a larger one needs a transfer too small to pipette well. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `fragment` | string |  | the DNA to order |
+| `tubes` | any |  | every tube in pipetting order: what it is taken from, the transfer and diluent in µL, copies per µL and per reaction, and the chance a reaction receives a molecule |
+| `stock` | number | copies/µL | copies per µL of the resuspended standard |
+| `order` | any |  | IDT's gene-fragment plate upload for it, as header-first rows; empty when the product cannot be made at this length |
+| `csv` | string |  | the pipetting table |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "plan_qpcr_standards",
+  "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -833,12 +915,12 @@ Uncertainty through any qPCR quantity, three independent ways at once. Give it t
 | `variables` | string | **yes** |  |  | the numbers. In `stat` mode: a header row `variable, mean, sd` and one row per variable. In `raw` mode: a header row of variable names and one row per replicate, blank cells left blank (they are dropped pairwise, never read as zero). Tab- or comma-separated. |
 | `second_order` | boolean |  | `true` |  | include the second-order Taylor terms. On is upstream's default and is what makes the analytic arm usable on a ratio; off gives the classic first-order propagation of error. |
 | `use_cov` | boolean |  | `false` |  | `raw` only: propagate the measured covariance between the variables, not just their variances. Two Ct values read off the same plate are not independent, and treating them as independent understates the error of their ratio. Only applies when input is raw. |
-| `do_sim` | boolean |  | `true` |  | run the Monte-Carlo arm — draw from the joint normal and push every draw through the expression. Correct for any nonlinearity, at the cost of being a sample. |
+| `do_sim` | boolean |  | `true` |  | run the Monte-Carlo arm · draw from the joint normal and push every draw through the expression. Correct for any nonlinearity, at the cost of being a sample. |
 | `nsim` | number |  | `10000` | 5000–1000000 | Monte-Carlo draws. Only applies when do_sim is true. |
-| `dist_sim` | `"norm"` · `"tnorm"` |  | `"norm"` |  | the distribution drawn from: `norm`, or `tnorm` truncated at zero — the one to use when a variable is a concentration or a fluorescence and a negative draw is not a possible measurement. Only applies when do_sim is true. |
+| `dist_sim` | `"norm"` · `"tnorm"` |  | `"norm"` |  | the distribution drawn from: `norm`, or `tnorm` truncated at zero; the one to use when a variable is a concentration or a fluorescence and a negative draw is not a possible measurement. Only applies when do_sim is true. |
 | `do_perm` | boolean |  | `false` |  | `raw` only: run the permutation arm, which resamples the observed rows and so assumes no distribution at all. It also returns p-values for the three hypotheses upstream tests. Only applies when input is raw. |
 | `nperm` | number |  | `2000` | 100–200000 | permutations. Only applies when do_perm is true. |
-| `ties` | string |  | `""` |  | `raw` only: which columns are resampled together, as one whole number per column — `1,1,2` permutes the first two as a block. Blank permutes every column on its own. Use it when two columns are readings of the same tube. Only applies when do_perm is true. |
+| `ties` | string |  | `""` |  | `raw` only: which columns are resampled together, as one whole number per column (`1,1,2` permutes the first two as a block). Blank permutes every column on its own. Use it when two columns are readings of the same tube. Only applies when do_perm is true. |
 | `conf_level` | number |  | `0.95` | 0.5–0.999 | the level the reported bounds are read at. |
 | `seed` | number |  | `1` | ≥ 1 | R's `set.seed` value, so a simulated or permuted run is reproducible and citable. Advanced. |
 
@@ -851,15 +933,15 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `propagatedMean` | number or null |  | the expression evaluated at the input means, with the second-order correction when it is on |
 | `firstOrderMean` | number or null |  | the expression evaluated at the input means, before the second-order correction |
 | `secondOrderMean` | number or null |  | the mean with the second-order Taylor correction applied, whether or not the reported mean uses it |
-| `propagatedSd` | number or null |  | the analytic (Taylor) standard error — the number to report when the expression is close to linear |
+| `propagatedSd` | number or null |  | the analytic (Taylor) standard error: the number to report when the expression is close to linear |
 | `confLower` | number or null |  | lower analytic bound at `conf_level` |
 | `confUpper` | number or null |  | upper analytic bound |
-| `simulated` | any |  | the Monte-Carlo arm: mean, sd, median, mad and its own interval. Every field null when it was not run — a nonlinear expression whose two arms disagree is the finding, not a display detail |
+| `simulated` | any |  | the Monte-Carlo arm: mean, sd, median, mad and its own interval. Every field null when it was not run: a nonlinear expression whose two arms disagree is the finding, not a display detail |
 | `permuted` | any |  | the permutation arm, same fields. Null in `stat` mode, which has no rows to resample |
 | `permPValues` | any |  | permutation p-values for the three hypotheses upstream tests, in `perm > init` / `perm == init` / `perm < init` order |
-| `contributions` | any |  | how much of the propagated variance each variable contributes, in %, first-order — which measurement to make more precisely |
+| `contributions` | any |  | how much of the propagated variance each variable contributes, in %, first-order: which measurement to make more precisely |
 | `gradient` | any |  | the printed partial derivative per variable, and its value at the means |
-| `variables` | any |  | the variable names the run used, in expression order — every other array here is in this order |
+| `variables` | any |  | the variable names the run used, in expression order: every other array here is in this order |
 
 </details>
 
@@ -914,7 +996,7 @@ Digital PCR (dPCR) partition counts to absolute concentration, with no standard 
 | `ci_method` | `"agresti-coull"` · `"asymptotic"` · `"bayes"` · `"cloglog"` · `"exact"` · `"logit"` · `"lrt"` · `"probit"` · `"prop.test"` · `"profile"` · `"wilson"` |  | `"wilson"` |  | which binomial confidence interval is carried onto the lambda scale. Values: agresti-coull (Agresti–Coull), asymptotic (Asymptotic (normal approximation)), bayes (Bayes (Jeffreys prior, highest-density)), cloglog (Complementary log-log), exact (Exact (Clopper–Pearson)), logit (Logit), lrt (Likelihood ratio), probit (Probit), prop.test (Score test inverted, continuity-corrected), profile (Profile likelihood), wilson (Wilson score). Advanced. |
 | `conf_level` | number |  | `0.95` | 0.5–0.999 | confidence level for the interval. Advanced. |
 | `merge_replicates` | boolean |  | `true` |  | pool wells that share a sample and target before quantifying. Replicates of one measurement are one measurement, and pooling the COUNTS is the correct way to combine them, never averaging concentrations. |
-| `ratio_target` | string |  |  |  | the assay whose COPY NUMBER you want, named as it appears in the table's Target column. Leave it and `ratio_reference` unset and no copy number is reported at all — a guessed pair is a fabricated comparison. |
+| `ratio_target` | string |  |  |  | the assay whose COPY NUMBER you want, named as it appears in the table's Target column. Leave it and `ratio_reference` unset and no copy number is reported at all: a guessed pair is a fabricated comparison. |
 | `ratio_reference` | string |  |  |  | the assay it is measured against: the single-copy or known-ploidy reference, again by its Target name. |
 | `reference_copies` | number |  | `2` | 1–100 | copies of the REFERENCE target per genome. 2 is a diploid autosome, 1 a haploid or single-copy locus. Advanced. |
 | `volume_model` | `"poisson"` · `"normal"` · `"truncated"` |  | `"poisson"` |  | how partition-volume SPREAD is handled (QP-5c). `poisson` is the standard estimator and assumes every partition holds the same volume. The two Poisson-Plus arms (Majumdar 2017) integrate the Poisson negative probability over a normal volume distribution and invert it: `normal` is the closed-form Eq (9), `truncated` the exact Eq (13) over a normal cut off at zero, which is the honest density because a partition cannot hold a negative volume. The spread biases the standard estimate DOWNWARD, hard at high occupancy and not at all at low. Values: poisson (Standard Poisson (no correction)), normal (Poisson-Plus, normal (Eq 9)), truncated (Poisson-Plus, truncated normal (Eq 13)). |
@@ -931,8 +1013,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `flagged` | number |  | readings carrying at least one dMIQE occupancy flag |
 | `ciMethod` | string |  | the interval method that produced the bounds: a CI without its method is not comparable |
 | `partitionVolumeNl` | number |  | the partition volume the concentrations were computed at, echoed because dMIQE requires it to travel with the number |
-| `ratios` | any |  | target-vs-reference copy number per sample, with the exact Poisson rate ratio and its interval rescaled onto the concentration scale the number is on. Empty when no assay pair was named — never a guessed pair |
-| `volumeModel` | string |  | how partition-volume spread was handled. `poisson` means it was not — a concentration without this is not comparable with one that was corrected |
+| `ratios` | any |  | target-vs-reference copy number per sample, with the exact Poisson rate ratio and its interval rescaled onto the concentration scale the number is on. Empty when no assay pair was named: never a guessed pair |
+| `volumeModel` | string |  | how partition-volume spread was handled. `poisson` means it was not: a concentration without this is not comparable with one that was corrected |
 | `volumeCvPercent` | number |  | the volume spread the correction used, echoed for the same reason as the partition volume: it changed the number |
 | `confLevel` | number or null |  | the confidence level every interval in `rows` was computed at |
 

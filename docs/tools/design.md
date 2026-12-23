@@ -2,7 +2,7 @@
 
 _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and annotation._
 
-51 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+53 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -19,6 +19,7 @@ _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and ann
 | [`calculate_power`](#calculate_power) | How many replicates does a planned test need to detect an effect, or what power, detectable effect or significance level does a fixed design give? |
 | [`calculate_rnaseq_power`](#calculate_rnaseq_power) | How many biological replicates, or how much sequencing depth, does an RNA-seq comparison need to detect a fold change in one gene? |
 | [`check_color_balance`](#check_color_balance) | Will the sequencer see a signal in every channel at every index cycle for these indexes, on each chemistry? |
+| [`check_demultiplex_tolerance`](#check_demultiplex_tolerance) | At this mismatch tolerance, will the demultiplexer accept the set, and which pairs collide? |
 | [`check_index_pool`](#check_index_pool) | Will this pool of sample indexes sequence: duplicates, length, pairwise distance, color balance and hopping risk? |
 | [`check_manufacturability`](#check_manufacturability) | Does this sequence meet what a named synthesis vendor publishes it can make: length, GC, homopolymers and repeats? |
 | [`check_scorpion_stem`](#check_scorpion_stem) | Does a Scorpion probe's stem melt below the loop-target duplex by the margin the design needs? |
@@ -26,6 +27,7 @@ _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and ann
 | [`codon_pattern_null`](#codon_pattern_null) | Is this arrangement of codons beyond chance, given the protein it spells and the codons it spells it with? |
 | [`codon_site_models`](#codon_site_models) | Does any site, or any site on one lineage, show more amino-acid-changing change than silent change, and which codons are they? |
 | [`codon_table_fetch`](#codon_table_fetch) | What is this organism's codon usage, counted from its annotated CDS or as a published table? |
+| [`codon_trna_adaptation`](#codon_trna_adaptation) | How well does this CDS match a genome's tRNA pool: tAI, and Fop on that pool? |
 | [`codon_usage_analysis`](#codon_usage_analysis) | How does this CDS's codon usage compare with an organism's: CAI, GC, rare codons, and the two reference-free bias measures? |
 | [`codon_usage_distance`](#codon_usage_distance) | How far is this region's codon usage from the record's other genes (CUFS)? |
 | [`compute_strand_equilibrium`](#compute_strand_equilibrium) | At this temperature and these concentrations, how much of each strand is paired with the other, with itself, or free? |
@@ -34,7 +36,7 @@ _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and ann
 | [`design_codon_tiling_primers`](#design_codon_tiling_primers) | Which primers tile this CDS, one degenerate codon per position, inside a Tm window? |
 | [`design_free_codes`](#design_free_codes) | Which barcodes of this length correct this many insertions, deletions and substitutions? |
 | [`design_gene_fragment_order`](#design_gene_fragment_order) | What sheet does IDT's gene-fragment plate upload take for these fragments, and which of them can the product not be ordered as? |
-| [`design_genetic_circuit`](#design_genetic_circuit) | Which characterised repressor gates compute this logic function — given as a named gate, a truth table or a Verilog module — with what ON/OFF dynamic range, and what DNA does the circuit need? |
+| [`design_genetic_circuit`](#design_genetic_circuit) | Which characterised repressor gates compute this logic function (given as a named gate, a truth table or a Verilog module) with what ON/OFF dynamic range, and what DNA does the circuit need? |
 | [`design_hcr_probes`](#design_hcr_probes) | Which HCR v3.0 split-initiator probe pairs tile this target within their composition and free-energy windows? |
 | [`design_ish_probes`](#design_ish_probes) | Which oligo set images this target best: tiled candidates meeting Tm, GC and composition, screened for off-target binding and abundant k-mers, and gathered into a set? |
 | [`design_knockout_package`](#design_knockout_package) | What does a complete knockout or knock-in build need: guides, an off-target census, a repair template with arms, screening primers outside the arms, the protocol, and what to buy? |
@@ -130,7 +132,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Audit barcodes**: _What minimum distance does this index set have, how many errors does that correct, and which subset survives a stricter budget?_
 
-Check an index set you ALREADY have, rather than designing a new one: the minimum distance between any two, how many errors that guarantees correcting, the full distance matrices, and — optionally — the subset that survives pruning to a stricter error budget. This is the question asked of a set inherited from a kit or a previous experiment.
+Check an index set you ALREADY have, rather than designing a new one: the minimum distance between any two, how many errors that guarantees correcting, the full distance matrices, and, optionally, the subset that survives pruning to a stricter error budget. This is the question asked of a set inherited from a kit or a previous experiment. The matrix is also the general answer to how far apart two or more equal-length sequences are: Hamming distance (substitutions only), Levenshtein edit distance, or sequence-Levenshtein.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -148,10 +150,10 @@ Check an index set you ALREADY have, rather than designing a new one: the minimu
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `barcodes` | string[] | **yes** |  |  | the index sequences to audit. |
-| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` |  | `"seqlev"` |  | error model to audit against — a set safe under substitutions may be unsafe under indels. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein). |
-| `required_distance` | number |  | `3` | 2–10 | the minimum distance the set is supposed to have — the audit says whether it does. |
+| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` · `"phaseshift"` |  | `"seqlev"` |  | error model to audit against: a set safe under substitutions may be unsafe under indels. Phaseshift is the metric the panel's Phaseshift toggle measures the set under: it is excluded from the eager pass only because it is expensive, not because it is a different kind of answer. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein), phaseshift (Phaseshift). |
+| `required_distance` | number |  | `3` | 2–10 | the minimum distance the set is supposed to have: the audit says whether it does. |
 | `prune_to_errors` | number |  | `0` | 0–4 | also report the subset that would survive pruning to a free code correcting this many errors. 0 = do not prune. Advanced. |
-| `prefix_length` | number |  | `2` | 1–24 | group indexes sharing their first N bases — collisions in the first cycles the instrument reads. The prefix-group census in `statistics` is computed over this. Advanced. |
+| `prefix_length` | number |  | `2` | 1–24 | group indexes sharing their first N bases: collisions in the first cycles the instrument reads. The prefix-group census in `statistics` is computed over this. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -246,7 +248,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Audit CDS annotations**: _Does every annotated CDS of a map translate cleanly from its own bases and genetic code?_
 
-Check every annotated CDS of one or more GenBank maps against its own bases and genetic code: a frame that does not close (frameshift), a stop inside the reading frame, a first codon the code cannot start with, a last codon that is not a stop, and a /translation the bases do not give. A partial end (< or >) is not judged, and a /pseudo CDS carries no flag. Where an annotation ends without a stop it reads on in frame (round the origin of a circular map) to the first stop and says how many codons that adds, whether it runs into another annotated CDS (a fusion annotated in pieces) and the read-through a random backbone of the same composition would give. Extraction and translation match Biopython on all 1,871 CDS of 695 NCBI vector records.
+Check every annotated CDS of one or more GenBank maps against its own bases and genetic code: a frame that does not close (frameshift), a stop inside the reading frame, a first codon the code cannot start with, a last codon that is not a stop, and a /translation the bases do not give. A partial end (< or >) is not judged, and a /pseudo CDS carries no flag. Where an annotation ends without a stop it reads on in frame (round the origin of a circular map) to the first stop and says how many codons that adds, whether it runs into another annotated CDS (a fusion annotated in pieces) and the read-through a random backbone of the same composition would give. Extraction and translation match Biopython on all 3,972 CDS of the 1,500 NCBI vector records of the reagent-audit corpus.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -302,7 +304,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Auto annotate**: _Which known parts (vector elements, origins, markers, tags, lox and att sites) does this sequence carry, and where?_
 
-Find and name known features on the subject — vector parts, origins, resistance markers and tags — by exact match, by local alignment (which finds a diverged copy and reports the identity and coverage that earned it), or by both, on either strand and across the origin, plus Cre/loxP and Gateway att recognition sites and CRISPR arrays (MinCED). Emits an annotated record, so a downstream map or export carries the annotations.
+Find and name known features on the subject (vector parts, origins, resistance markers and tags) by exact match, by local alignment (which finds a diverged copy and reports the identity and coverage that earned it), or by both, on either strand and across the origin, plus Cre/loxP and Gateway att recognition sites and CRISPR arrays (MinCED). Emits an annotated record, so a downstream map or export carries the annotations.
 
 <sub>returns new records · runs locally on the engine · long-running</sub>
 
@@ -323,7 +325,7 @@ Find and name known features on the subject — vector parts, origins, resistanc
 | `policy` | `"merge"` · `"overwrite"` · `"clear"` |  | `"merge"` |  | what the emitted record does with the features it already had: `merge` keeps them all and skips a hit already there to the base, `overwrite` replaces a same-strand feature a hit overlaps, `clear` drops every existing feature first. |
 | `lox_p` | boolean |  | `true` |  | detect Cre/loxP-family recognition sites. |
 | `gateway` | boolean |  | `false` |  | detect Gateway att recombination sites. |
-| `greedy_gateway` | boolean |  | `false` |  | permissive att core matching — finds more sites, including partial ones. Only applies when gateway is true. Advanced. |
+| `greedy_gateway` | boolean |  | `false` |  | permissive att core matching · finds more sites, including partial ones. Only applies when gateway is true. Advanced. |
 | `kozak` | boolean |  | `false` |  | read the start-codon context of every ORF (ATG, the editor's default minimum length) against a surveyed initiation consensus; a reading for eukaryotic hosts, not a verdict. |
 | `kozak_context` | `"vertebrate"` · `"plant"` · `"dicot"` · `"monocot"` · `"drosophila"` · `"invertebrate"` · `"yeast"` |  | `"vertebrate"` |  | which surveyed initiation context the ORF starts are read against. Only applies when kozak is true. |
 | `crispr` | boolean |  | `true` |  | detect CRISPR arrays (direct repeats between unique spacers) by MinCED at its own defaults; linear scan, so an array across the origin is not reported. |
@@ -373,7 +375,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Back translate**: _What coding sequence encodes this protein under this host's codon usage and this rule?_
 
-Protein → DNA: the coding sequence that would encode a protein, weighted by a real codon-usage table. Four rules — the host's most-frequent codon (EMBOSS backtranseq), a draw from the family's real frequency distribution, the IUPAC-degenerate consensus for primers/probes (EMBOSS backtranambig), or DnaChisel's table-free first codon. It does NOT optimize: for restriction-site avoidance, a GC target or repeat removal, follow it with optimize_sequence.
+Protein → DNA: the coding sequence that would encode a protein, weighted by a real codon-usage table. Four rules · the host's most-frequent codon (EMBOSS backtranseq), a draw from the family's real frequency distribution, the IUPAC-degenerate consensus for primers/probes (EMBOSS backtranambig), or DnaChisel's table-free first codon. It does NOT optimize: for restriction-site avoidance, a GC target or repeat removal, follow it with optimize_sequence.
 
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
 
@@ -403,14 +405,14 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `dna` | string |  | the coding sequence — wire it into optimize_sequence, or open it as a record |
+| `dna` | string |  | the coding sequence · wire it into optimize_sequence, or open it as a record |
 | `gc` | number |  | GC fraction of the product (0–1), over unambiguous bases only |
 | `residues` | any |  | every residue with the codon chosen, its share of its synonymous family, and why if it took a special path |
-| `unweightedResidues` | any |  | residues whose synonymous family carried NO weight in this table, so codon order decided the answer rather than usage — empty is the healthy case |
+| `unweightedResidues` | any |  | residues whose synonymous family carried NO weight in this table, so codon order decided the answer rather than usage: empty is the healthy case |
 | `undefinedResidues` | any |  | residues the genetic code has no codon for; each became NNN |
-| `conclusion` | string |  | one generated sentence saying what this product IS — size, GC, and how adapted it is to the table you named. Built from the run by the same `conclusionOf` the panel headlines, so a turn and the panel cannot state different things about one design |
-| `cautions` | any |  | only the caveats THIS product earned, each with its measurement and whose published limit it crossed — an empty list is the healthy case and is not padded |
-| `provenance` | any |  | the assumptions the answer rests on: strategy, genetic code, codon-usage table and residue count — the same facts the panel prints under the product |
+| `conclusion` | string |  | one generated sentence saying what this product IS: size, GC, and how adapted it is to the table you named. Built from the run by the same `conclusionOf` the panel headlines, so a turn and the panel cannot state different things about one design |
+| `cautions` | any |  | only the caveats THIS product earned, each with its measurement and whose published limit it crossed: an empty list is the healthy case and is not padded |
+| `provenance` | any |  | the assumptions the answer rests on: strategy, genetic code, codon-usage table and residue count (the same facts the panel prints under the product) |
 
 </details>
 
@@ -438,7 +440,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Build codon table from CDS**: _What codon usage does this genome show, across its highly-expressed genes or all of them?_
 
-Build a codon-usage table from a genome's CDS FASTA (an NCBI `cds_from_genomic.fna`): either from its highly-expressed genes — the ribosomal proteins, which is what a codon-optimization reference table means — or from every CDS in the genome. Returns the table as a Kazusa-style TSV that optimize_sequence, codon_usage_analysis and design_expression_variants all take, with the accounting of how many CDSs went into it.
+Build a codon-usage table from a genome's CDS FASTA (an NCBI `cds_from_genomic.fna`): either from its highly-expressed genes (the ribosomal proteins, which is what a codon-optimization reference table means) or from every CDS in the genome. Returns the table as a Kazusa-style TSV that optimize_sequence, codon_usage_analysis and design_expression_variants all take, with the accounting of how many CDSs went into it.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -466,7 +468,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `tsv` | string |  | the usage table as a Kazusa-style TSV — wire it into optimize_sequence, codon_usage_analysis or design_expression_variants |
+| `tsv` | string |  | the usage table as a Kazusa-style TSV: wire it into optimize_sequence, codon_usage_analysis or design_expression_variants |
 | `mode` | string |  | which reference set this table was built from |
 | `cdsUsed` | number |  | CDS records that went into the table |
 | `cdsTotal` | number |  | CDS records read from the corpus |
@@ -564,7 +566,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Build GenBank submission**: _What submission set (fasta with source modifiers and a feature table) does NCBI's table2asn take for this record, and what had to be refused or migrated?_
 
-Turn a record into the SUBMISSION SET NCBI's `table2asn` consumes: a `.fsa` whose defline carries the source modifiers, and a 5-column feature table (`.tbl`) beside it. This is not a GenBank export — GenBank's submission pipeline takes neither a `.gb` nor a plain fasta. Its real work is REFUSING and MIGRATING what GenBank will not accept: twelve feature keys were retired in 2014 in favour of `regulatory` (promoter, terminator and RBS among them, so every plasmid map is affected), a qualifier not on a key's approved list is dropped by name, and an unapproved key is kept as a `misc_feature` carrying its original name. Since December 2024 GenBank has required `collection_date` and `geo_loc_name` on every submission, and both are validated here against the INSDC vocabularies BEFORE a file is written. It WRITES FILES and sends nothing: no account, no key, no upload — `table2asn` stays yours to run, and the submission template it also wants is yours to make.
+Turn a record into the SUBMISSION SET NCBI's `table2asn` consumes: a `.fsa` whose defline carries the source modifiers, and a 5-column feature table (`.tbl`) beside it. This is not a GenBank export: GenBank's submission pipeline takes neither a `.gb` nor a plain fasta. Its real work is REFUSING and MIGRATING what GenBank will not accept: twelve feature keys were retired in 2014 in favour of `regulatory` (promoter, terminator and RBS among them, so every plasmid map is affected), a qualifier not on a key's approved list is dropped by name, and an unapproved key is kept as a `misc_feature` carrying its original name. Since December 2024 GenBank has required `collection_date` and `geo_loc_name` on every submission, and both are validated here against the INSDC vocabularies BEFORE a file is written. It WRITES FILES and sends nothing: no account, no key, no upload; `table2asn` stays yours to run, and the submission template it also wants is yours to make.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -580,7 +582,7 @@ Turn a record into the SUBMISSION SET NCBI's `table2asn` consumes: a `.fsa` whos
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `genbank` | string | **yes** |  |  | the record to submit, as GenBank text. Its features and topology are read from it — wire it from an export, or paste it. |
+| `genbank` | string | **yes** |  |  | the record to submit, as GenBank text. Its features and topology are read from it: wire it from an export, or paste it. |
 | `collection_date` | string |  | `"missing: lab stock"` |  | when the sample was collected. MANDATORY on every GenBank submission since December 2024. `DD-Mmm-YYYY`, `Mmm-YYYY`, `YYYY`, an ISO form, or two of them separated by `/` for a range. A construct that was never collected anywhere takes an INSDC missing-value term such as `missing: lab stock`. |
 | `geo_loc_name` | string |  | `"missing: lab stock"` |  | where the sample came from: a country, ocean or sea from the INSDC vocabulary, optionally `:region` and `, locality`. MANDATORY since December 2024, and it takes the same missing-value terms. |
 | `organism` | string |  | `"synthetic construct"` |  | the scientific name of the source organism. `synthetic construct` is a real answer for a built vector, not an absence. |
@@ -596,7 +598,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `files` | any |  | the submission set: one entry per file, each with its `name` and `text`. The two names share a basename, which is how table2asn pairs them |
 | `featureTable` | string |  | the `.tbl` alone, for pasting or diffing |
 | `changes` | any |  | every feature the writer migrated, relabelled, refused or stripped a qualifier from, each with the authority's reason. Never empty-because-nothing-was-checked |
-| `problems` | any |  | why the set cannot be submitted as it stands — an illegal collection date or a locality outside the vocabulary. Empty means the two mandatory modifiers are good, never that NCBI will be silent |
+| `problems` | any |  | why the set cannot be submitted as it stands: an illegal collection date or a locality outside the vocabulary. Empty means the two mandatory modifiers are good, never that NCBI will be silent |
 | `written` | number |  | features written into the table. Branch on this rather than counting `changes` |
 | `command` | string |  | the exact table2asn invocation for the set, naming the submission template the user must make first |
 | `reading` | string |  | what the set is, generated from the record that was written rather than from the request |
@@ -801,7 +803,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Check color balance**: _Will the sequencer see a signal in every channel at every index cycle for these indexes, on each chemistry?_
 
-Will the sequencer SEE these indexes? Per-cycle channel occupancy for a set of index sequences under an instrument's own SBS chemistry, checked against Illumina's rules (no dark cycle, both channels preferred, no GG in the first two cycles), each violation citing the vendor article it comes from — and the same set scored across EVERY chemistry generation at once, because XLEAP moved the dual-color base from A to C and a set balanced on a NovaSeq 6000 is not balanced on a NovaSeq X. This is the color question alone; check_index_pool asks it alongside distance, duplicates and hopping for a whole pool.
+Will the sequencer SEE these indexes? Per-cycle channel occupancy for a set of index sequences under an instrument's own SBS chemistry, checked against Illumina's rules (no dark cycle, both channels preferred, no GG in the first two cycles), each violation citing the vendor article it comes from, and the same set scored across EVERY chemistry generation at once, because XLEAP moved the dual-color base from A to C and a set balanced on a NovaSeq 6000 is not balanced on a NovaSeq X. This is the color question alone; check_index_pool asks it alongside distance, duplicates and hopping for a whole pool.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -831,7 +833,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `tier` | string |  | Illumina's own grading of this set on this instrument: `ideal`, `acceptable` or `unacceptable` |
 | `ok` | boolean |  | whether the set clears every rule for this chemistry |
 | `violations` | any |  | each rule broken, the cycles it was broken at, and the vendor article it comes from |
-| `cycles` | any |  | per-cycle channel occupancy — the census the tier is computed from |
+| `cycles` | any |  | per-cycle channel occupancy: the census the tier is computed from |
 | `channelPlot` | object or null |  | the fraction of the pool producing signal in each channel at each index cycle; the series are named after the channels, and their colors are not the dyes |
 | `channelPlot.x` | number[] |  |  |
 | `channelPlot.series` | object[] |  |  |
@@ -868,11 +870,71 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### check_demultiplex_tolerance
+
+**Check demultiplex tolerance**: _At this mismatch tolerance, will the demultiplexer accept the set, and which pairs collide?_
+
+Will the demultiplexer accept this index set at a chosen mismatch tolerance? Applies the vendor's barcode-collision rule (BCL Convert, always Hamming) and names the pairs that fall below the distance that tolerance needs: the collisions the vendor's own error refuses the run over. This is NOT the design metric: a set safe under Sequence-Levenshtein can still collide here. Use it before a run; audit_barcodes answers the metric-independent distance question, this one answers the instrument's accept/reject.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The vendor rule is Hamming-based: m mismatches need a minimum distance of 2m+1 (sphere-packing).
+
+**Does not:**
+- A combinatorial property of the set under the vendor rule, not a measured error rate.
+- Index reads of one fixed length; mixed lengths are reported as uncheckable, not passed.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `barcodes` | string[] | **yes** |  |  | the index set the demultiplexer will read. |
+| `mismatches` | number |  | `1` | 0–2 | mismatches the demultiplexer is allowed to correct per index. The required minimum distance is 2m+1, so raising this makes more pairs collide: the control the vendor exposes, and the one the panel's Demux tab holds. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `ok` | boolean |  | true when no pair collides at this tolerance: the set is separable and the run will start |
+| `minHammingDistance` | number |  | the smallest Hamming distance between any two indexes, whatever metric the set was designed under: the vendor reads this distance, not the design one |
+| `supportedMismatches` | number |  | the largest tolerance this set actually supports (0 = exact match only; -1 = a duplicate makes it separable at nothing) |
+| `requiredDistance` | number |  | the minimum distance this tolerance demands, 2m+1: the number the collisions are measured against |
+| `colliding` | any |  | the pairs below the requirement, each with its distance: the pairs the vendor's collision error names |
+| `mismatches` | number |  | the tolerance the report was run at, carried with the result so a figure cannot mislabel it |
+| `report` | any |  | the full vendor-rule report, including the software, dataset version and its citation |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "check_demultiplex_tolerance",
+  "arguments": {
+    "barcodes": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### check_index_pool
 
 **Check index pool**: _Will this pool of sample indexes sequence: duplicates, length, pairwise distance, color balance and hopping risk?_
 
-Will this pool of sample indexes actually sequence? One verdict over the indexes a lab is about to load: duplicates, uniform length, the distance the set really guarantees against the distance it claims, per-cycle color balance on the chosen instrument's own chemistry, the index-2 orientation that instrument reads, and index-hopping exposure — how many i7 x i5 combinations exist against how many are in use, and which swaps would turn one sample's read into another's undetectably. Takes a pasted list or a vendor kit by id. It CHECKS a pool; design_barcodes builds one.
+Will this pool of sample indexes actually sequence? One verdict over the indexes a lab is about to load: duplicates, uniform length, the distance the set really guarantees against the distance it claims, per-cycle color balance on the chosen instrument's own chemistry, the index-2 orientation that instrument reads, and index-hopping exposure; how many i7 x i5 combinations exist against how many are in use, and which swaps would turn one sample's read into another's undetectably. Takes a pasted list or a vendor kit by id. It CHECKS a pool; design_barcodes builds one.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -891,14 +953,14 @@ Will this pool of sample indexes actually sequence? One verdict over the indexes
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `pool` | string |  |  |  | the pool as text — one row per sample: `name<TAB>i7[<TAB>i5]`, or bare index sequences one per line, with or without a header. Rows that cannot be read are REPORTED with their line number, never dropped. |
-| `kit` | `""` · `"truseq-single-indexes"` · `"truseq-cd-indexes"` · `"idt-truseq-ud-indexes"` · `"idt-illumina-ud-plate-a"` · `"idt-illumina-ud-plate-b"` · `"idt-illumina-ud-plate-c"` · `"idt-illumina-ud-plate-d"` |  | `""` |  | a vendor kit id instead of a pasted list — the kit's own indexes are resolved and checked. Ignored when `pool` is given. Values:  (No kit — paste a list instead), truseq-single-indexes (TruSeq Single Indexes — Illumina, 24 indexes), truseq-cd-indexes (TruSeq DNA and RNA CD Indexes — Illumina, 96 indexes), idt-truseq-ud-indexes (IDT for Illumina–TruSeq DNA and RNA UD Indexes — Illumina / IDT, 100 indexes), idt-illumina-ud-plate-a (IDT for Illumina UD Indexes, Plate A/Set 1 — Illumina / IDT, 96 indexes), idt-illumina-ud-plate-b (IDT for Illumina UD Indexes, Plate B/Set 2 — Illumina / IDT, 96 indexes), idt-illumina-ud-plate-c (IDT for Illumina UD Indexes, Plate C/Set 3 — Illumina / IDT, 98 indexes), idt-illumina-ud-plate-d (IDT for Illumina UD Indexes, Plate D/Set 4 — Illumina / IDT, 100 indexes). Only applies when pool is not given. |
-| `instrument` | `"iSeq 100"` · `"MiniSeq"` · `"MiniSeq Rapid kits"` · `"NextSeq 500/550"` · `"NextSeq 1000/2000"` · `"NovaSeq 6000"` · `"NovaSeq X / X Plus"` · `"MiSeq"` · `"HiSeq 2000"` · `"HiSeq 2500"` · `"HiSeq 3000/4000/X"` |  | `"NovaSeq X / X Plus"` |  | which instrument the run is on. It decides the chemistry the color balance is judged under AND the orientation index 2 is read in — a pool balanced on a NovaSeq 6000 is not balanced on a NovaSeq X. |
-| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` |  | `"seqlev"` |  | error model the distance guarantee is measured under — a pool safe under substitutions may be unsafe under indels. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein). |
-| `i7_cycles` | number |  | `0` | 0–24 | index-1 read length from the RUN RECIPE, when it differs from the index length — a 10 nt index read at 8 cycles is an 8 nt index for every purpose here. 0 = use the indexes' own length. |
+| `pool` | string |  |  |  | the pool as text · one row per sample: `name<TAB>i7[<TAB>i5]`, or bare index sequences one per line, with or without a header. Rows that cannot be read are REPORTED with their line number, never dropped. |
+| `kit` | `""` · `"truseq-single-indexes"` · `"truseq-cd-indexes"` · `"idt-truseq-ud-indexes"` · `"idt-illumina-ud-plate-a"` · `"idt-illumina-ud-plate-b"` · `"idt-illumina-ud-plate-c"` · `"idt-illumina-ud-plate-d"` |  | `""` |  | a vendor kit id instead of a pasted list: the kit's own indexes are resolved and checked. Ignored when `pool` is given. Values:  (No kit · paste a list instead), truseq-single-indexes (TruSeq Single Indexes — Illumina, 24 indexes), truseq-cd-indexes (TruSeq DNA and RNA CD Indexes — Illumina, 96 indexes), idt-truseq-ud-indexes (IDT for Illumina–TruSeq DNA and RNA UD Indexes — Illumina / IDT, 100 indexes), idt-illumina-ud-plate-a (IDT for Illumina UD Indexes, Plate A/Set 1 — Illumina / IDT, 96 indexes), idt-illumina-ud-plate-b (IDT for Illumina UD Indexes, Plate B/Set 2 — Illumina / IDT, 96 indexes), idt-illumina-ud-plate-c (IDT for Illumina UD Indexes, Plate C/Set 3 — Illumina / IDT, 98 indexes), idt-illumina-ud-plate-d (IDT for Illumina UD Indexes, Plate D/Set 4 — Illumina / IDT, 100 indexes). Only applies when pool is not given. |
+| `instrument` | `"iSeq 100"` · `"MiniSeq"` · `"MiniSeq Rapid kits"` · `"NextSeq 500/550"` · `"NextSeq 1000/2000"` · `"NovaSeq 6000"` · `"NovaSeq X / X Plus"` · `"MiSeq"` · `"HiSeq 2000"` · `"HiSeq 2500"` · `"HiSeq 3000/4000/X"` |  | `"NovaSeq X / X Plus"` |  | which instrument the run is on. It decides the chemistry the color balance is judged under AND the orientation index 2 is read in: a pool balanced on a NovaSeq 6000 is not balanced on a NovaSeq X. |
+| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` |  | `"seqlev"` |  | error model the distance guarantee is measured under: a pool safe under substitutions may be unsafe under indels. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein). |
+| `i7_cycles` | number |  | `0` | 0–24 | index-1 read length from the RUN RECIPE, when it differs from the index length: a 10 nt index read at 8 cycles is an 8 nt index for every purpose here. 0 = use the indexes' own length. |
 | `i5_cycles` | number |  | `0` | 0–24 | index-2 read length from the run recipe. 0 = use the indexes' own length. |
-| `required_distance` | number |  | `0` | 0–10 | the minimum distance the pool is SUPPOSED to guarantee, if it was designed to one — the check says whether it does. 0 = report the distance without judging it. Advanced. |
-| `library_prep` | `"patterned-examp"` · `"truseq-pcr-free"` |  | `"patterned-examp"` |  | which of Illumina's published hopping-rate classes applies. The check multiplies the published RANGE by what this pool can throw away, to report how much is unrecoverable — it never predicts a rate for your run. Values: patterned-examp (Patterned flow cell, ExAmp chemistry), truseq-pcr-free (TruSeq PCR-Free libraries). |
+| `required_distance` | number |  | `0` | 0–10 | the minimum distance the pool is SUPPOSED to guarantee, if it was designed to one: the check says whether it does. 0 = report the distance without judging it. Advanced. |
+| `library_prep` | `"patterned-examp"` · `"truseq-pcr-free"` |  | `"patterned-examp"` |  | which of Illumina's published hopping-rate classes applies. The check multiplies the published RANGE by what this pool can throw away, to report how much is unrecoverable: it never predicts a rate for your run. Values: patterned-examp (Patterned flow cell, ExAmp chemistry), truseq-pcr-free (TruSeq PCR-Free libraries). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -907,14 +969,14 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `verdict` | string |  | the pool-level verdict: `ok`, `warning` or `fail` |
-| `failures` | number |  | checks that FAILED — a warn and a skip are each counted by their own status in `checks`, never folded in here |
-| `checks` | any |  | every check with its own result — a check with no input to run against reports SKIPPED, never passed |
+| `failures` | number |  | checks that FAILED: a warn and a skip are each counted by their own status in `checks`, never folded in here |
+| `checks` | any |  | every check with its own result: a check with no input to run against reports SKIPPED, never passed |
 | `reads` | any |  | per index read: cycles, color-balance tier and the per-cycle channel census |
 | `hopping` | any |  | index-hopping exposure: combinations possible against combinations in use, the removable share, and the undetectable swaps. Absent for a single-index pool, which has no i5 to swap. |
 | `closestPairs` | any |  | the pairs that get confused first |
 | `samples` | number |  | how many samples were checked |
-| `guarantee` | any |  | how many errors this pool can CORRECT and DETECT under the chosen metric — the number the whole check exists to establish |
-| `skipped` | any |  | rows the parse could not read, each with its line number and the reason — these are usually WHY a check refused |
+| `guarantee` | any |  | how many errors this pool can CORRECT and DETECT under the chosen metric: the number the whole check exists to establish |
+| `skipped` | any |  | rows the parse could not read, each with its line number and the reason: these are usually WHY a check refused |
 
 </details>
 
@@ -960,7 +1022,7 @@ Measure a sequence against what a NAMED synthesis vendor publishes it can make: 
 |---|---|---|---|---|---|
 | `vendor` | `"idt-gblocks"` · `"idt-eblocks"` · `"twist-clonal"` · `"twist-fragments"` |  | `"idt-gblocks"` |  | which vendor product to measure against. Each carries its own limits, and two vendors can honestly disagree about one sequence. Values: idt-gblocks (IDT gBlocks Gene Fragments), idt-eblocks (IDT eBlocks Gene Fragments), twist-clonal (Twist Bioscience Clonal Genes), twist-fragments (Twist Bioscience Gene Fragments). |
 | `sequence` | string |  |  |  | the sequence to measure. Leave unset to use the open record, or the current selection when there is one. |
-| `feature` | string |  |  |  | measure a named feature of the open record instead of the whole thing — the insert you are about to order rather than the vector it sits in. Advanced. |
+| `feature` | string |  |  |  | measure a named feature of the open record instead of the whole thing: the insert you are about to order rather than the vector it sits in. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -969,13 +1031,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `verdict` | string |  | `within` when every published limit is met, `outside` when any is exceeded. Not a prediction and not a refusal: it is whether the sequence sits inside the envelope the vendor publishes |
-| `length` | number | bp | the bases actually measured — the whole record, or the selection or named feature when one scoped the run. Every limit below was graded on this many |
-| `outside` | number |  | how many published limits this sequence exceeds — the number to branch a workflow on |
+| `length` | number | bp | the bases actually measured · the whole record, or the selection or named feature when one scoped the run. Every limit below was graded on this many |
+| `outside` | number |  | how many published limits this sequence exceeds: the number to branch a workflow on |
 | `checked` | number |  | how many limits were graded. Read it beside `outside`: 0 of 4 and 0 of 7 are different answers, because vendors publish different numbers of limits |
 | `findings` | any |  | every limit, met or not, with what this sequence measures, what the vendor publishes, and the span it is about where it has one |
-| `spans` | any |  | just the spans of the exceeded limits, 0-based half-open, ready to draw on the map — the half of a finding a user cannot act on without |
+| `spans` | any |  | just the spans of the exceeded limits, 0-based half-open, ready to draw on the map: the half of a finding a user cannot act on without |
 | `notGraded` | any |  | limits the vendor publishes that this sequence could not be graded on, each with the reason. A 40 bp insert has no 50 bp GC window, and silence would make a shorter sequence look like a cleaner one |
-| `profile` | any |  | the vendor profile every verdict here was made against, including the page it was read from and the date — a threshold whose source is not stated is not checkable |
+| `profile` | any |  | the vendor profile every verdict here was made against, including the page it was read from and the date: a threshold whose source is not stated is not checkable |
 | `reading` | string |  | the report in words, generated from the findings: which limits are exceeded by how much, what could not be graded, and the standing qualification that published support is not a refusal policy |
 | `repeatScreens` | any |  | the Synthesis Success Calculator's six published repeat-density screens (Halper, Hossain & Salis 2020), independent of vendor: each with its rule, whether it fires (null where it does not apply, as the 500 bp window under 1,000 bp), what was measured and the first span that tripped it. Rules from the literature, not a vendor's acceptance limits |
 
@@ -1037,11 +1099,11 @@ A Scorpion probe's two melting temperatures, side by side: the stem-loop's own h
 | `conditions.dnac2` | number |  |  | ≥ 0 | template / other strand [nM]. In nM. |
 | `conditions.saltcorr` | number |  |  | 0–7 | Biopython salt-correction method 0–7 (0 = none). It moves the answer more than any other knob here: on a 24-mer at the Taq buffer the eight span 79.302 °C (method 0) to 66.009 °C (method 2). |
 | `conditions.selfcomp` | boolean |  |  |  | both strands are one self-complementary oligo (the concentration term becomes dnac1 rather than dnac1 − dnac2/2). |
-| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer — santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
+| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer: santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
 | `conditions.nnTable` | string |  |  |  | override the method's nearest-neighbour table; the buffer convention is unchanged. |
 | `conditions.additives` | object |  |  |  | DMSO and formamide, applied AFTER the nearest-neighbour Tm. |
 | `conditions.additives.DMSO` | number |  |  | 0–100 | DMSO [% v/v]. In %. |
-| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide — percent when `fmdmethod` is 1, molar when it is 2. |
+| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide: percent when `fmdmethod` is 1, molar when it is 2. |
 | `conditions.additives.dmsoMethod` | `"ahs01"` · `"mus81"` · `"cul76"` · `"esc80"` |  |  |  | which published DMSO depression sets the coefficient. Values: ahs01 (Ahsen et al. (2001) (0.75 °C per %)), mus81 (Musielski et al. (1981) (0.6 °C per %)), cul76 (Cullen and Bick (1976) (0.5 °C per %)), esc80 (Escara and Hutton (1980) (0.675 °C per %)). |
 | `conditions.additives.DMSOfactor` | number |  |  | ≥ 0 | °C of Tm lost per % DMSO, as an explicit override. Supplying it WINS over `dmsoMethod`, and detaches the number from its citation. |
 | `conditions.additives.fmdfactor` | number |  |  | ≥ 0 | °C lost per % formamide (method 1). Papers report 0.6 to 0.72. |
@@ -1107,7 +1169,7 @@ Frequency of optimal codons (Fop, Ikemura 1981) for an in-frame CDS against a re
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `sequence` | string |  |  |  | the coding sequence, in frame (a length that is not a multiple of 3 is refused with the reason). Leave it empty to score the open record. |
-| `table` | string |  |  |  | a codon-usage table this project holds, BY NAME, as the Codon Usage panel lists it — any organism. Takes precedence over `host`. This is the way to pass a table you fetched or built; `host` is only the three tables bundled with the app. |
+| `table` | string |  |  |  | a codon-usage table this project holds, BY NAME, as the Codon Usage panel lists it: any organism. Takes precedence over `host`. This is the way to pass a table you fetched or built; `host` is only the three tables bundled with the app. |
 | `host` | `"E. coli K-12"` · `"H. sapiens"` · `"S. cerevisiae"` |  | `"E. coli K-12"` |  | one of the three codon-usage tables bundled with the app. Only applies when table is not given. |
 | `threshold` | number |  | `0.8` |  | Ikemura's optimality cutoff: a codon counts as optimal at this share of its family's most-used codon. 0.8 is the convention, not a measurement, and the right value is host-dependent. |
 
@@ -1118,7 +1180,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `fop` | number |  | frequency of optimal codons, 0-1 |
-| `scored` | number |  | codons that carried a call — stops and unevidenced families are excluded from both halves |
+| `scored` | number |  | codons that carried a call: stops and unevidenced families are excluded from both halves |
 | `nonOptimal` | number |  | how many codons are NOT optimal (the honest denominator beside fop) |
 | `optimalCodons` | number |  | size of the optimal set the reference defines |
 | `report` | any |  | the full readout, including which host table answered |
@@ -1148,22 +1210,23 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Codon pattern null**: _Is this arrangement of codons beyond chance, given the protein it spells and the codons it spells it with?_
 
-Test whether a POSITIONAL pattern in a coding sequence -- CpG dinucleotides, a motif, a cluster or run of rare codons -- is beyond what the gene's own protein and codon usage already explain. The null is the synonymous codon shuffle: the codons are permuted among the positions coding the same amino acid, so the amino-acid sequence and every codon count are preserved exactly and only the arrangement changes. Reports the observed statistic, the shuffled distribution, the Monte-Carlo p-value and whether the null said anything at all.
+Test whether a POSITIONAL pattern in a coding sequence -- CpG dinucleotides, a motif, a cluster or run of rare codons -- is beyond what the gene's own protein and codon usage already explain, by shuffling the codons. Three nulls: `protein_codons` keeps the protein and every codon count (use it for CpG or any dinucleotide); `protein_codons_dinucleotides` keeps those and every dinucleotide count (use it to check that a motif or cluster is more than the gene's dinucleotides); `codons_dinucleotides` keeps codon and dinucleotide counts but not the protein. Reports the observed value, where it sits, the shuffled distribution, the Monte-Carlo p-value and whether the null said anything at all.
 
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
 
 **Assumes:**
 - The sequence is one in-frame coding sequence; trailing bases past the last whole codon are ignored.
 - Codons are grouped by what they translate to under the chosen genetic code, so all stops are one group and may swap with each other.
-- A codon outside the 64 (a gap, an ambiguity) stays where it is: moving it would be a guess about a codon nothing read.
+- A codon outside the 64 (a gap, an ambiguity) stays where it is while the protein is held: moving it would be a guess about a codon nothing read. The null that frees the protein moves it like any other codon.
 
 **Does not:**
-- Any statistic that is a function of the codon COUNTS is invariant under this null -- GC3, CAI, ENC, a single codon's frequency -- and returns p = 1 whatever the sequence says. Only positional statistics are offered here for that reason.
-- Dinucleotide composition is not preserved, so a dinucleotide result is read against a null that lets that dinucleotide drift (Altschul & Erickson 1985 is the null that fixes both; SELECTION_DNDS.md DN-10b).
+- Any statistic that is a function of the codon COUNTS is invariant under all three nulls -- GC3, CAI, ENC, a single codon's frequency -- and would return p = 1 whatever the sequence says. Only positional statistics are offered here for that reason.
+- A dinucleotide count, CpG included, can be tested only under `protein_codons`: the other two nulls hold every dinucleotide count, and the request is refused rather than answered with p = 1.
+- Under `protein_codons` dinucleotide composition drifts, so a motif that stands out there may only follow from the gene's dinucleotides; `protein_codons_dinucleotides` is the check.
 - A p-value from n shuffles cannot go below 1/(n + 1), and `smallest_possible` reports that floor.
 - `informative` is false when every shuffle returned the same value; the p-value is then 1 by construction and is not a negative result.
 
-**Validated:** against the reference implementation by 1 golden suite.
+**Validated:** against the reference implementation by 3 golden suites.
 
 **Arguments**
 
@@ -1171,12 +1234,13 @@ Test whether a POSITIONAL pattern in a coding sequence -- CpG dinucleotides, a m
 |---|---|---|---|---|---|
 | `sequence` | string |  |  |  | one in-frame coding sequence; left empty, the open record is used. |
 | `statistic` | `"cpg"` · `"motif"` · `"rare_runs"` · `"rare_window"` |  | `"cpg"` |  | which positional statistic to read against the null: cpg (A codon's neighbour changes, so the dinucleotides spanning each junction change with it. Within-codon CpGs are fixed by the codon counts; the junctions are what this measures.); motif (A motif that spans a codon junction, or sits at a particular place, is made and unmade by moving codons around it.); rare_runs (How many rare codons there are is fixed; whether they sit together, which is what slows a ribosome, is not. It needs a sequence dense enough for runs to form: with ten rare codons in 257 the longest run is 1 in the real gene and in every shuffle of it, and the result says so through `informative` rather than returning p = 1 as if it were a finding.); rare_window (The tightest cluster rather than the longest unbroken run, which is the shape a translational pause usually has.). Values: cpg (CpG dinucleotides), motif (Occurrences of a motif), rare_runs (Longest run of rare codons), rare_window (Most rare codons in any window). |
+| `null_model` | `"protein_codons"` · `"protein_codons_dinucleotides"` · `"codons_dinucleotides"` |  | `"protein_codons"` |  | what every shuffle keeps: protein_codons (the protein and every codon count. Dinucleotides that span two codons change, so a CpG count can be tested here and nowhere else.); protein_codons_dinucleotides (the protein, every codon count and every dinucleotide count. Only longer patterns are left to test: a motif, or where the rare codons sit.); codons_dinucleotides (every codon count and every dinucleotide count, but not the protein. Codons move anywhere, so this asks about the sequence as nucleotides, not as this protein's gene. A final stop codon stays last.). Values: protein_codons (Protein and codons), protein_codons_dinucleotides (Protein, codons and dinucleotides), codons_dinucleotides (Codons and dinucleotides). |
 | `motif` | string |  | `""` |  | the motif to count, for the motif statistic: plain A, C, G and T, counted literally and overlapping. Only applies when statistic is motif. |
 | `organism` | `"sce"` · `"eco"` |  | `"sce"` |  | whose rare-codon set defines a rare codon, for the two rare-codon statistics (Zhang, Zubay and Goldman 1991). Only applies when statistic is rare_runs or rare_window. |
 | `window` | number |  | `10` | 2–200 | how many consecutive codons the window spans, for the rare-codon window statistic. In codons. Only applies when statistic is rare_window. |
 | `genetic_code_id` | number |  | `1` | 1–33 | NCBI genetic code table, which decides which codons are synonymous and which are stops. |
-| `shuffles` | number |  | `999` | 19–9999 | how many synonymous shuffles the null is built from; the smallest reachable p-value is 1/(shuffles + 1). |
-| `seed` | number |  | `1` | ≥ 1 | R's seed, so a run reproduces exactly. |
+| `shuffles` | number |  | `999` | 19–9999 | how many shuffles the null is built from; the smallest reachable p-value is 1/(shuffles + 1). |
+| `seed` | number |  | `1` | ≥ 1 | the random seed, so a run reproduces exactly. |
 | `direction` | `"greater"` · `"less"` |  | `"greater"` |  | whether the question is about the statistic being larger than chance or smaller. Values: greater (More than chance), less (Less than chance). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1189,6 +1253,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `observed` | number or null |  | the statistic on the real sequence |
 | `informative` | boolean or null |  | false when every shuffle returned the same value, so the p-value carries no evidence |
 | `smallest_possible` | number or null |  | the p-value floor this many shuffles can reach |
+| `places` | any |  | where the observed value sits on the coding sequence, 0-based inclusive: each occurrence of a motif, each longest run, each fullest window |
 | `null_values` | any |  | the statistic on each shuffle, in draw order |
 
 </details>
@@ -1216,7 +1281,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Codon site models**: _Does any site, or any site on one lineage, show more amino-acid-changing change than silent change, and which codons are they?_
 
-Fit PAML codeml's codon models on a phylogeny and test for positive selection: the site models M0 (one ratio), M1a (nearly neutral), M2a (positive selection), M3 (discrete), M7 (beta) and M8 (beta and omega), their likelihood-ratio tests M1a-M2a and M7-M8, the Bayes empirical-Bayes posterior that names which codons carry a class with omega > 1, and -- given a foreground clade -- branch-site model A with test 2 of Zhang, Nielsen and Yang 2005. Reports every class's proportion and omega, kappa, the fitted branch lengths and the tree they were fitted on.
+Fit PAML codeml's codon models on a phylogeny and test for positive selection: the site models M0 (one ratio), M1a (nearly neutral), M2a (positive selection), M3 (discrete), M7 (beta) and M8 (beta and omega), their likelihood-ratio tests M1a-M2a and M7-M8, the Bayes empirical-Bayes posterior that names which codons carry a class with omega > 1, and -- given a foreground clade -- branch-site model A with test 2 of Zhang, Nielsen and Yang 2005. The branch models of Yang 1998 give omega, dN and dS PER BRANCH: two ratios (the foreground branch against the rest, and against omega = 1) and a free ratio for every branch. Reports every class's proportion and omega, kappa, the fitted branch lengths and the tree they were fitted on.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1229,10 +1294,11 @@ Fit PAML codeml's codon models on a phylogeny and test for positive selection: t
 **Does not:**
 - Under M2a and M8 the named codons carry Bayes empirical-Bayes posteriors, which integrate over the uncertainty in the fitted omega distribution (Yang, Wong and Nielsen 2005). Under M3 there is no such prior, so its codons are named from the naive posteriors and read as candidates. The naive posteriors are reported for every model.
 - The M1a-M2a and M7-M8 nulls sit on the boundary of the parameter space, so their chi-square p-values are conservative; each test says so.
-- A fit takes minutes: a 61-state pruning over every site class is the cost, refitted from several starting points. Seven sequences of 130 codons under all six models and the branch-site pair took twelve minutes.
+- A fit is a 61-state pruning over every site class, refitted from several starting points: seven sequences of 130 codons take under a minute for M0, M1a, M2a, M7 and M8 together, and the time grows with sequences, codons and models.
+- A branch's omega is reported as infinite where the branch carries no silent change, and as null where it has no length: neither is a number to compare.
 - A clade model (C or D) and the HMM site models are not implemented.
 
-**Validated:** against the reference implementation by 1 golden suite.
+**Validated:** against the reference implementation by 2 golden suites.
 
 **Arguments**
 
@@ -1242,7 +1308,8 @@ Fit PAML codeml's codon models on a phylogeny and test for positive selection: t
 | `alignment_fasta` | string |  |  |  | an aligned coding-sequence FASTA, when there is no upstream alignment to wire; every record the same length, a multiple of 3. |
 | `tree` | string |  |  |  | Newick tree over the record names the models are fitted on; left empty, a BIONJ tree is built from this alignment and the result says so. |
 | `models` | (`"M0"` · `"M1a"` · `"M2a"` · `"M3"` · `"M7"` · `"M8"`)[] |  | `["M1a", "M2a", "M7", "M8"]` |  | which site models to fit; the two LRTs need M1a with M2a and M7 with M8. |
-| `foreground` | string[] |  | `[]` |  | record names whose most recent common ancestor's branch is the foreground of branch-site model A; one name marks that terminal branch. Left empty, no branch-site test is run. |
+| `branch_models` | (`"two_ratio"` · `"free_ratio"`)[] |  | `[]` |  | which models give omega per branch (Yang 1998): two_ratio needs a foreground clade and asks whether its branch differs from the rest and from 1; free_ratio fits one omega for every branch. |
+| `foreground` | string[] |  | `[]` |  | record names whose most recent common ancestor's branch is the foreground of branch-site model A and of the two-ratio branch model; one name marks that terminal branch. Left empty, neither is run. |
 | `genetic_code_id` | number |  | `1` | 1–33 | NCBI `transl_table` id the codons are read with. |
 | `codon_frequencies` | `"F3x4"` · `"F1x4"` · `"F61"` · `"equal"` |  | `"F3x4"` |  | the codon equilibrium frequencies the model assumes, as codeml's CodonFreq. Values: F3x4 (F3x4 (per codon position)), F1x4 (F1x4 (pooled bases)), F61 (F61 (per codon)), equal (Equal). |
 | `ncatG` | number |  | `10` | 3–20 | how many equal-probability classes the beta distribution of omega is cut into for M7 and M8; M8 carries this many plus its one class above 1, and each class costs an eigendecomposition. |
@@ -1260,6 +1327,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `columns` | any |  | every codon column with its posterior on each class of the winning model, for a canvas track: Bayes empirical Bayes where the model has it, naive otherwise |
 | `tree` | string |  | the Newick tree the models were fitted on, with the branch lengths of the richest site model fitted |
 | `omega` | number or null |  | the mean omega of the richest fitted model: what a one-ratio model would report |
+| `branches` | any |  | one entry per branch model: its log-likelihood, its likelihood-ratio tests, its tree, and for every branch the tips under it, omega (a number, "infinite" with no silent change, or null with no length), dN, dS, the sites of each kind, its length, and whether it is the foreground |
 | `branchSite` | any |  | branch-site model A when a foreground was given: the alternative, the null with omega2 = 1, test 2 and the foreground-selected sites |
 
 </details>
@@ -1305,10 +1373,10 @@ Fetch a real codon-usage table for an organism and save it into this project, so
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `source` | `"ncbi"` · `"kazusa"` |  | `"ncbi"` |  | which register to build the table from. `ncbi` counts the CDS of a RefSeq assembly and covers any organism with one; `kazusa` serves a published table and covers only the organisms its mirror bundles. Values: ncbi (NCBI RefSeq — counted from annotated CDS, any organism), kazusa (Kazusa/CUTG mirror — published table, bundled organisms only). |
-| `organism` | string | **yes** |  |  | the organism: a scientific name ("Saccharomyces cerevisiae") or an NCBI taxonomy id ("4932"). Resolved live against NCBI — no allow-list (§1 r4) — and the assembly it picks comes back in `report.builtFrom`. |
-| `mode` | `"heg"` · `"genome"` |  | `"heg"` |  | which CDS set to count. `heg` uses the highly-expressed-gene set, which is what CAI and Fop reference tables are conventionally built from; `genome` counts every annotated CDS, which describes the organism's average gene rather than its best-expressed one. Values: heg (Highly-expressed genes — the CAI/Fop convention), genome (Whole genome — every annotated CDS). Only applies when source is ncbi. |
-| `coverage` | `"complete"` · `"budgeted"` |  | `"complete"` |  | how much of a multi-replicon assembly to download. `complete` takes every replicon; `budgeted` takes the largest ones that fit a memory budget and SAYS which it used. The panel defaults to complete and falls back when the browser cannot hold the whole thing. Values: complete (Complete assembly), budgeted (Budgeted — largest replicons that fit). Only applies when source is ncbi. |
+| `source` | `"ncbi"` · `"kazusa"` |  | `"ncbi"` |  | which register to build the table from. `ncbi` counts the CDS of a RefSeq assembly and covers any organism with one; `kazusa` serves a published table and covers only the organisms its mirror bundles. Values: ncbi (NCBI RefSeq · counted from annotated CDS, any organism), kazusa (Kazusa/CUTG mirror · published table, bundled organisms only). |
+| `organism` | string | **yes** |  |  | the organism: a scientific name ("Saccharomyces cerevisiae") or an NCBI taxonomy id ("4932"). Resolved live against NCBI (no allow-list (§1 r4)) and the assembly it picks comes back in `report.builtFrom`. |
+| `mode` | `"heg"` · `"genome"` |  | `"heg"` |  | which CDS set to count. `heg` uses the highly-expressed-gene set, which is what CAI and Fop reference tables are conventionally built from; `genome` counts every annotated CDS, which describes the organism's average gene rather than its best-expressed one. Values: heg (Highly-expressed genes · the CAI/Fop convention), genome (Whole genome · every annotated CDS). Only applies when source is ncbi. |
+| `coverage` | `"complete"` · `"budgeted"` |  | `"complete"` |  | how much of a multi-replicon assembly to download. `complete` takes every replicon; `budgeted` takes the largest ones that fit a memory budget and SAYS which it used. The panel defaults to complete and falls back when the browser cannot hold the whole thing. Values: complete (Complete assembly), budgeted (Budgeted · largest replicons that fit). Only applies when source is ncbi. |
 | `save_as` | string |  |  |  | the name to save the table under, as `table` on the other codon tools will spell it. Defaults to the resolved organism plus the basis, which is what the panel names it. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1317,10 +1385,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `table` | any |  | the saved name — wire this straight into `table` on codon_usage_analysis or codon_optimality |
+| `table` | any |  | the saved name · wire this straight into `table` on codon_usage_analysis or codon_optimality |
 | `organism` | string |  | the organism as the register resolved it, which may be more specific than asked |
-| `codons` | number or null |  | total codons counted, the weight behind every frequency. ABSENT when the register publishes frequencies rather than counts (the Kazusa mirror does) — never 0, which would be a number you could quote |
-| `cds` | number or null |  | how many CDS the table was counted from — the reference-set size, and the number a thin table is thin by. Absent on a register that publishes no counts |
+| `codons` | number or null |  | total codons counted, the weight behind every frequency. ABSENT when the register publishes frequencies rather than counts (the Kazusa mirror does): never 0, which would be a number you could quote |
+| `cds` | number or null |  | how many CDS the table was counted from: the reference-set size, and the number a thin table is thin by. Absent on a register that publishes no counts |
 | `gc3` | number or null | % | GC at the third codon position (%), the usage fingerprint. NCBI only; absent elsewhere |
 | `report` | any |  | the full provenance: register, resolved organism, the identifier the table was built from, and any coverage fallback |
 
@@ -1346,11 +1414,87 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### codon_trna_adaptation
+
+**Codon tRNA adaptation**: _How well does this CDS match a genome's tRNA pool: tAI, and Fop on that pool?_
+
+The tRNA adaptation index (tAI, dos Reis 2004) of an in-frame CDS against a genome's tRNA gene copy numbers from GtRNAdb, and the frequency of optimal codons on that SAME tRNA pool (Fop on the tRNA basis). tAI asks what the cell can DECODE, where CAI and the usage-table Fop ask what the genome prefers; the two can disagree and neither is wrong. Name the organism as GtRNAdb lists it. THE tRNA TABLE IS FETCHED from GtRNAdb on first use and cached; the CDS does not leave the machine, only the genome id is sent.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Assumes:**
+- The CDS is in frame.
+- The tRNA gene copy numbers are GtRNAdb's for the named genome; tAI is relative to that pool.
+
+**Does not:**
+- tAI is a supply-side index: it knows the tRNA genes, not their charging or the demand on them (that is nTE, which needs expression data).
+- A thin tRNA table (a sparsely annotated genome) makes a thin tAI: the genome count is reported so that shows.
+
+**Not read from this result:** tAI and the tRNA-basis Fop for the region, which the Codon Usage panel shows as readouts under the genome and s-value set that produced them; the gene's codon reading is on codon_usage_analysis.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `sequence` | string |  |  |  | the coding sequence, in frame (a length that is not a multiple of 3 is refused). Leave it empty to score the open record. |
+| `organism` | string |  |  |  | the genome whose tRNA pool to score against, named as GtRNAdb lists it (`Escherichia coli str. K-12 substr. MG1655`, `Saccharomyces cerevisiae (S288c Apr 2011)`). The browse index is fetched and the best name match is used; an ambiguous or absent name is refused with the near matches, never widened silently. |
+| `s_values` | `"dosReis"` · `"Tuller"` |  | `"dosReis"` |  | which published wobble-pairing coefficients to weight the tRNA pool with. A scientific choice, not a quality setting: the two fits were trained against different observables. Values: dosReis (dos Reis 2004 — fitted against mRNA levels), Tuller (Tuller 2011 — fitted against protein abundance). |
+| `prokaryote` | boolean |  | `false` |  | include the prokaryote-only I34:A3 (lysidine) wobble rule, which decodes AUA with a modified C in bacteria and archaea. Leave off for a eukaryotic genome. The panel seeds this from GtRNAdb's own domain for the chosen genome. |
+| `threshold` | number |  | `0.8` | 0.05–1 | Ikemura's optimality cutoff for the tRNA-basis Fop: a codon is optimal at this share of its family's best tAI weight. The Codon Usage panel's one Fop threshold drives this and the usage-table Fop alike. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `tai` | number |  | tRNA adaptation index, geometric mean of the per-codon weights in (0, 1] |
+| `fop` | number |  | frequency of optimal codons on the tRNA pool, 0–1: the tRNA-basis Fop, not the usage-table one |
+| `scored` | number |  | codons that carried a tAI weight: stops and codons the genome has no decoder for are excluded |
+| `genome` | string |  | the GtRNAdb genome that answered, named: two genomes of the same organism are different measurements |
+| `trnaGenes` | number |  | how many tRNA genes GtRNAdb annotates for that genome: the number that makes a thin pool visible as thin |
+| `profile` | object or null |  | tAI weight along the CDS, one value per codon (null where the genome has no decoder), so a slow stretch names where it is |
+| `profile.x` | number[] |  |  |
+| `profile.series` | object[] |  |  |
+| `profile.series[].name` | string |  |  |
+| `profile.series[].y` | (number or null)[] |  |  |
+| `profile.xLabel` | string |  |  |
+| `profile.yLabel` | string |  |  |
+| `profile.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `profile.title` | string |  |  |
+| `profile.rules` | object[] |  |  |
+| `profile.rules[].y` | number |  |  |
+| `profile.rules[].label` | string |  |  |
+| `report` | any |  | the full readout, including the s-value set and wobble rule that produced it |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "codon_trna_adaptation",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### codon_usage_analysis
 
 **Codon usage analysis**: _How does this CDS's codon usage compare with an organism's: CAI, GC, rare codons, and the two reference-free bias measures?_
 
-Codon-usage analysis of an in-frame CDS: CAI / expression stats, GC, and every rare-codon occurrence for the chosen organism (pydna port), plus the two bias measures that need NO reference table — ENC (Wright 1990) and RCBS (Roymondal 2009), which are therefore computable for any organism.
+Codon-usage analysis of an in-frame CDS: CAI / expression stats, GC, and every rare-codon occurrence for the chosen organism (pydna port), plus the two bias measures that need NO reference table; ENC (Wright 1990) and RCBS (Roymondal 2009), which are therefore computable for any organism.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1371,12 +1515,12 @@ Codon-usage analysis of an in-frame CDS: CAI / expression stats, GC, and every r
 | `organism` | `"sce"` · `"eco"` |  | `"sce"` |  | reference organism for CAI weights + rare codons. Only some organisms carry CAI weights; the rest still get the rare-codon scan + GC. |
 | `reverse` | boolean |  |  |  | read the region as the reverse complement. Leave unset to take the strand from the annotation when the selection is exactly an annotated CDS or gene, which is what the panel does. |
 | `feature` | string |  |  |  | score this annotated CDS or gene by NAME instead of the selection (the panel's "A CDS / feature…" mode). Its own strand is used unless `reverse` says otherwise. |
-| `table` | string |  |  |  | score CAI and rare codons against a codon-usage table this project holds, BY NAME, as the Codon Usage panel lists it — any organism, not just the two pydna curates. Takes precedence over `organism`, and switches the rare-codon call from pydna's curated list to `rare_threshold`. Leave unset for the curated pydna report, which is the only arm carrying start/stop weights and the N-end half-life. |
+| `table` | string |  |  |  | score CAI and rare codons against a codon-usage table this project holds, BY NAME, as the Codon Usage panel lists it: any organism, not just the two pydna curates. Takes precedence over `organism`, and switches the rare-codon call from pydna's curated list to `rare_threshold`. Leave unset for the curated pydna report, which is the only arm carrying start/stop weights and the N-end half-life. |
 | `rare_threshold` | number |  | `0.3` | 0.05–0.5 | a codon is rare when its relative adaptiveness w = f/f_max falls below this. 0.30 is GenScript GenRCA's CFD cutoff, a convention rather than a measurement, so retune it per host. Only applies when table is set. |
 | `profile_window` | number |  | `18` | 4–60 | sliding window of the %MinMax profile, in codons. 18 is Clarke & Clark 2008's width. Only applies when table is set. |
 | `cluster_cutoff` | number |  | `-10` | -60–0 | consecutive windows at or below this %MinMax are a rare-codon cluster. −10 is where cluster enrichment becomes significant in E. coli (Chartier, Clarke & Clark 2010). Only applies when table is set. |
 | `enc_bg_correction` | boolean |  | `false` |  | correct ENC for the sequence's own base composition (Novembre 2002). Off is Wright's 1990 ENC, which reads GC-rich genes as more biased than they are. |
-| `enc_pairs` | boolean |  | `false` |  | count codon PAIRS rather than single codons for ENC (k-mer 2) — bias in the junctions rather than in the codons. |
+| `enc_pairs` | boolean |  | `false` |  | count codon PAIRS rather than single codons for ENC (k-mer 2): bias in the junctions rather than in the codons. |
 | `rcbs_directional` | boolean |  | `false` |  | RCBS weights taken as max(observed/expected, expected/observed), so under-use counts as bias too rather than only over-use. |
 | `rcbs_mean` | `"geometric"` · `"arithmetic"` |  | `"geometric"` |  | how the per-codon RCBS weights are averaged. Roymondal 2009 uses the geometric mean. Values: geometric (Geometric (Roymondal 2009)), arithmetic (Arithmetic). |
 
@@ -1387,13 +1531,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `caiAvailable` | boolean |  | whether a CAI could be computed at all. FALSE means `cai` is null because there was no reference to score against, NOT that adaptation is poor |
-| `cai` | number or null |  | Codon Adaptation Index, or null when nothing could be scored — check `caiAvailable` before comparing it, and `referenceTable` before comparing two runs |
+| `cai` | number or null |  | Codon Adaptation Index, or null when nothing could be scored: check `caiAvailable` before comparing it, and `referenceTable` before comparing two runs |
 | `gc` | number |  | GC fraction (0–1) |
 | `codons` | number |  | number of codons |
 | `rareFraction` | number |  | fraction of codons that are rare (0–1) |
 | `rareHits` | any |  | every rare-codon occurrence with its position |
-| `enc` | number |  | effective number of codons, 20 (one per residue) to 61 (uniform) — needs no reference table |
-| `rcbs` | number |  | relative codon bias vs the sequence's own base composition; 0 = as predicted — needs no reference table |
+| `enc` | number |  | effective number of codons, 20 (one per residue) to 61 (uniform): needs no reference table |
+| `rcbs` | number |  | relative codon bias vs the sequence's own base composition; 0 = as predicted: needs no reference table |
 | `codonMap` | object or null |  | how often each of the 64 codons occurs in the measured region, laid out as the genetic-code chart: rows are the first two bases, columns the third |
 | `codonMap.rows` | string[] |  |  |
 | `codonMap.cols` | string[] |  |  |
@@ -1413,10 +1557,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `minMaxProfile.rules[].y` | number |  |  |
 | `minMaxProfile.rules[].label` | string |  |  |
 | `rareCodonClusters` | any |  | runs of windows at or below `cluster_cutoff`, as 1-based codon indices with the run's lowest %MinMax. Empty means none at this cutoff; absent means no `table`, so no profile |
-| `region` | string |  | what was actually measured — the selection when there is one, otherwise the whole record, naming the STRAND and where it came from |
+| `region` | string |  | what was actually measured: the selection when there is one, otherwise the whole record, naming the STRAND and where it came from |
 | `strandSource` | string |  | `explicit` (you passed `reverse`), `feature` (taken from the annotation the selection matches) or `default` (forwards, nothing said otherwise) |
 | `referenceTable` | string |  | the project table CAI was scored against, or empty when the curated pydna organism answered |
-| `rareBasis` | string |  | `curated` (pydna's published low-usage list for this organism — `rare_threshold` did not apply) or `threshold` (relative adaptiveness below `rare_threshold`). Rare counts from the two are different claims and do not compare |
+| `rareBasis` | string |  | `curated` (pydna's published low-usage list for this organism: `rare_threshold` did not apply) or `threshold` (relative adaptiveness below `rare_threshold`). Rare counts from the two are different claims and do not compare |
 | `report` | any |  | the full codon report |
 
 </details>
@@ -1472,15 +1616,15 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `neighbours` | any |  | every other coding feature with its CUFS distance, nearest first — name, span, codons compared and distance |
+| `neighbours` | any |  | every other coding feature with its CUFS distance, nearest first: name, span, codons compared and distance |
 | `nearest` | string |  | the feature whose codon usage is closest to the scored region |
-| `nearestDistance` | number |  | its distance. 0 would mean an identical codon distribution; the maximum depends on the mode and is reported as `ceiling` beside it — sqrt(2 ln 2) = 1.177 for the plain form, sqrt(2 ln 2 F) = 5.396 for the synonymous one, which normalises each amino acid separately |
-| `ceiling` | number |  | the largest distance this run could have produced, for the mode it ran in — read a distance against THIS, never against a constant |
-| `furthest` | string |  | the feature whose codon usage is least like the scored region — the odd one out |
+| `nearestDistance` | number |  | its distance. 0 would mean an identical codon distribution; the maximum depends on the mode and is reported as `ceiling` beside it: sqrt(2 ln 2) = 1.177 for the plain form, sqrt(2 ln 2 F) = 5.396 for the synonymous one, which normalises each amino acid separately |
+| `ceiling` | number |  | the largest distance this run could have produced, for the mode it ran in: read a distance against THIS, never against a constant |
+| `furthest` | string |  | the feature whose codon usage is least like the scored region: the odd one out |
 | `compared` | number |  | how many features were compared |
-| `skipped` | any |  | features that were NOT compared and why — a feature too short for the statistic is reported, never dropped |
-| `synonymous` | boolean |  | whether amino-acid composition was normalised away — the same column of figures means a different thing under each |
-| `region` | string |  | what was actually scored, naming the STRAND and where it came from — a reverse-strand gene read forwards is a wrong answer, not a missing one |
+| `skipped` | any |  | features that were NOT compared and why: a feature too short for the statistic is reported, never dropped |
+| `synonymous` | boolean |  | whether amino-acid composition was normalised away: the same column of figures means a different thing under each |
+| `region` | string |  | what was actually scored, naming the STRAND and where it came from: a reverse-strand gene read forwards is a wrong answer, not a missing one |
 | `strandSource` | string |  | `explicit` (you passed `reverse`), `feature` (taken from the annotation the selection matches) or `default` (forwards, nothing said otherwise) |
 
 </details>
@@ -1635,7 +1779,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Design barcodes**: _Which index set of this size has a guaranteed minimum distance, and what does it actually correct?_
 
-Design a set of NGS sample-index barcodes with a guaranteed minimum distance, and report what that set actually corrects — substitutions, or indels too (DNABarcodes).
+Design a set of NGS sample-index barcodes with a guaranteed minimum Hamming or Levenshtein edit distance, and report what that set actually corrects: substitutions, or indels too (DNABarcodes).
 
 <sub>returns new records · runs locally on the engine · randomised, reproducible with its seed</sub>
 
@@ -1653,7 +1797,7 @@ Design a set of NGS sample-index barcodes with a guaranteed minimum distance, an
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `length` | number |  | `8` | 3–20 | barcode length in bases. In bp. |
-| `min_distance` | number |  | `3` | 2–10 | required minimum distance between any two barcodes — this is what buys the error correction. |
+| `min_distance` | number |  | `3` | 2–10 | required minimum distance between any two barcodes: this is what buys the error correction. |
 | `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` · `"phaseshift"` |  | `"seqlev"` |  | error model. A set correcting one substitution may correct zero indels, so this choice is the design, not a display option. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein), phaseshift (Phaseshift). |
 | `heuristic` | `"conway"` · `"clique"` · `"sampling"` · `"ashlock"` |  | `"conway"` |  | set-construction strategy. Values: conway (Conway (greedy)), clique (Clique), sampling (Sampling), ashlock (Ashlock). |
 | `filter_triplets` | boolean |  | `true` |  | reject barcodes containing a homotriplet (AAA…). Advanced. |
@@ -1723,7 +1867,7 @@ Codon-tiling mutagenesis primers for a whole CDS: one primer per codon, each car
 |---|---|---|---|---|---|
 | `cds` | string |  |  |  | the CDS to tile, in frame. Left empty the record's `cds_feature`, or the selection, is tiled and the flanking bases come from the record around it. |
 | `cds_feature` | string |  |  |  | tile this annotated CDS of the open record by NAME, on its own strand, exactly as `codon_usage_analysis` takes one. The flanks come from the record either side of it. |
-| `flanks` | string |  |  |  | with a literal `cds`: the bases either side of it, as `5'flank,3'flank`. Upstream anneals every primer in these, so without them a tiled primer has nothing to grow into — give at least `(primer_length - 3) / 2` bases per side. Advanced. |
+| `flanks` | string |  |  |  | with a literal `cds`: the bases either side of it, as `5'flank,3'flank`. Upstream anneals every primer in these, so without them a tiled primer has nothing to grow into: give at least `(primer_length - 3) / 2` bases per side. Advanced. |
 | `primer_length` | number |  | `37` | ≥ 9 | starting primer length, in bases. Must be ODD: the flanks are (n-3)/2 per side. Upstream's own default. In nt. |
 | `ambiguous_codon` | `"NNN"` · `"NNK"` · `"NNS"` · `"NNC"` · `"NNG"` |  | `"NNN"` |  | the degenerate codon installed at every position. NNK and NNS halve the stop codons NNN introduces; NNC and NNG are narrower still. |
 | `min_primer_tm` | number |  | `60` |  | lowest acceptable primer Tm. In °C. |
@@ -1771,7 +1915,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Design FREE codes**: _Which barcodes of this length correct this many insertions, deletions and substitutions?_
 
-Generate INDEL-correcting barcodes — FREE divergence codes (Hawkins et al., PNAS 2018) — by reserving each codeword's error sphere over the whole 4^k space, so the guarantee survives an insertion or deletion rather than only a substitution. Or prune a set you already own down to a valid FREE code, and see which members' decode spheres collided. This is a different construction from design_barcodes' distance-based search, and answers a different question: a Levenshtein-distance set corrects indels between two barcodes, a FREE code corrects them in the read.
+Generate INDEL-correcting barcodes (FREE divergence codes (Hawkins et al., PNAS 2018)) by reserving each codeword's error sphere over the whole 4^k space, so the guarantee survives an insertion or deletion rather than only a substitution. Or prune a set you already own down to a valid FREE code, and see which members' decode spheres collided. This is a different construction from design_barcodes' distance-based search, and answers a different question: a Levenshtein-distance set corrects indels between two barcodes, a FREE code corrects them in the read.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1790,8 +1934,8 @@ Generate INDEL-correcting barcodes — FREE divergence codes (Hawkins et al., PN
 | `mode` | `"generate"` · `"prune"` |  | `"generate"` |  | generate a new code, or prune an existing set down to a valid one. Values: generate (Generate a code), prune (Prune a set to a valid code). |
 | `length` | number |  | `8` | 4–12 | barcode length k. The search is over the whole 4^k space, so cost rises steeply with it. |
 | `max_errors` | number |  | `1` | 1–3 | how many insertions/deletions/substitutions each codeword must tolerate. Each extra error costs most of the code. |
-| `barcodes` | string[] |  | `[]` |  | the set to prune — required when `mode` is `prune`, ignored when generating. Only applies when mode is prune. |
-| `reserved` | string[] |  | `[]` |  | codewords already in use, whose decode spheres are claimed BEFORE generation — this is how a code is EXTENDED rather than regenerated, so what comes back is compatible with the indexes a lab already owns. |
+| `barcodes` | string[] |  | `[]` |  | the set to prune: required when `mode` is `prune`, ignored when generating. Only applies when mode is prune. |
+| `reserved` | string[] |  | `[]` |  | codewords already in use, whose decode spheres are claimed BEFORE generation: this is how a code is EXTENDED rather than regenerated, so what comes back is compatible with the indexes a lab already owns. |
 | `max_homopolymer` | number |  | `0` | 0–6 | reject a candidate with a run of this many identical bases. 0 = no limit. Advanced. |
 | `max_gc` | number |  | `0` | 0–1 | reject a candidate above this GC fraction. 0 = no limit. Advanced. |
 | `limit` | number |  | `0` | 0–100000 | stop after this many codewords. 0 = take the whole code. Advanced. |
@@ -1802,9 +1946,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `barcodes` | any |  | the codewords — generated, or the ones that survived pruning |
+| `barcodes` | any |  | the codewords · generated, or the ones that survived pruning |
 | `count` | number |  | how many codewords came back |
-| `dropped` | any |  | prune only: the codewords removed because their decode spheres collided — a user pruning their own set needs to know which indexes to stop using, not how many |
+| `dropped` | any |  | prune only: the codewords removed because their decode spheres collided; a user pruning their own set needs to know which indexes to stop using, not how many |
 
 </details>
 
@@ -1894,9 +2038,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ### design_genetic_circuit
 
-**Design genetic circuit**: _Which characterised repressor gates compute this logic function — given as a named gate, a truth table or a Verilog module — with what ON/OFF dynamic range, and what DNA does the circuit need?_
+**Design genetic circuit**: _Which characterised repressor gates compute this logic function (given as a named gate, a truth table or a Verilog module) with what ON/OFF dynamic range, and what DNA does the circuit need?_
 
-Design a genetic circuit that computes: give it a logic function — a named gate, a truth table, or a Verilog module — and it synthesizes a NOR/NOT netlist, assigns real characterized repressor gates from a Cello UCF library, predicts the dynamic range between ON and OFF, and emits the construct's DNA. The gate parameters are MEASURED, from the published libraries, with the host and growth conditions they were measured under reported alongside — never estimated here.
+Design a genetic circuit that computes: give it a logic function (a named gate, a truth table, or a Verilog module) and it synthesizes a NOR/NOT netlist, assigns real characterized repressor gates from a Cello UCF library, predicts the dynamic range between ON and OFF, and emits the construct's DNA. The gate parameters are MEASURED, from the published libraries, with the host and growth conditions they were measured under reported alongside: never estimated here.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1915,13 +2059,13 @@ Design a genetic circuit that computes: give it a logic function — a named gat
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `logic` | string |  | `"AND"` |  | the function the circuit computes, written any of three ways: a named gate (NOT, AND, OR, NAND, NOR, XOR, XNOR, AND3, OR3, MAJORITY-3); a truth table as one bit per input combination with the first input most significant (AND is `0001`), using `x` for a row you do not care about, which lets synthesis pick whichever value costs fewer gates; or a whole VERILOG MODULE, in any of the three notations Cello accepts — a `case` block, a netlist of gate instantiations, or an `assign` expression. |
-| `verilog_output` | string |  |  |  | which output of a multi-output Verilog module to build. One construct drives one reporter, so a module with several outputs is several circuits and there is no default — unset, a multi-output module is refused with its output names listed. Advanced. |
+| `logic` | string |  | `"AND"` |  | the function the circuit computes, written any of three ways: a named gate (NOT, AND, OR, NAND, NOR, XOR, XNOR, AND3, OR3, MAJORITY-3); a truth table as one bit per input combination with the first input most significant (AND is `0001`), using `x` for a row you do not care about, which lets synthesis pick whichever value costs fewer gates; or a whole VERILOG MODULE, in any of the three notations Cello accepts: a `case` block, a netlist of gate instantiations, or an `assign` expression. |
+| `verilog_output` | string |  |  |  | which output of a multi-output Verilog module to build. One construct drives one reporter, so a module with several outputs is several circuits and there is no default: unset, a multi-output module is refused with its output names listed. Advanced. |
 | `library` | `"Bth1C1G1T1"` · `"Eco1C1G1T1"` · `"Eco1C2G2T2"` · `"Eco2C1G3T1"` · `"Eco2C1G5T1"` · `"SC1C1G1T1"` |  | `"Eco1C1G1T1"` |  | the characterized gate library to build from. Each was measured in one host under one growth condition, and the prediction inherits both. |
 | `sensors` | string |  |  |  | comma-separated input sensors the search may use. Leave unset to consider every sensor the library carries. Advanced. |
 | `reporters` | string |  |  |  | comma-separated output reporters the search may use. Leave unset to consider all of them. Advanced. |
-| `groups` | string |  |  |  | comma-separated repressor groups the search may draw on. Narrowing this is how a large search is made tractable — and how a gate you cannot obtain is kept out of the design. Advanced. |
-| `max_assignments` | number |  | `200000` | ≥ 1 | refuse rather than search past this many assignments. A ceiling, not a target: the search is EXHAUSTIVE, so it is never sampled — a best-of-some reported as a best-of-all is a wrong answer rather than a slow one. Advanced. |
+| `groups` | string |  |  |  | comma-separated repressor groups the search may draw on. Narrowing this is how a large search is made tractable, and how a gate you cannot obtain is kept out of the design. Advanced. |
+| `max_assignments` | number |  | `200000` | ≥ 1 | refuse rather than search past this many assignments. A ceiling, not a target: the search is EXHAUSTIVE, so it is never sampled; a best-of-some reported as a best-of-all is a wrong answer rather than a slow one. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1935,11 +2079,11 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `sequence` | string |  | the construct's DNA, the devices concatenated in the order the library's placement rules put them |
 | `dna` | any |  | the construct broken into devices and parts, each with its own sequence, plus the solved device order and every placement constraint the library declares |
 | `placement` | any |  | how the device order was solved: the arrangement including the library's landing pads, how many of its placement constraints bound this construct, and any rule whose operator is not implemented |
-| `toxicity` | any |  | what the circuit costs the host: relative growth per truth-table row, the worst row, and per-gate detail — plus how many of the assigned gates actually carried a measured growth table, because a growth of 1.00 means something different when nothing was measured |
-| `curves` | any |  | each assigned gate's transfer function sampled around its own midpoint, with this design's operating points on it — one curve per physical gate that won a row, so a group won by two gates gives two curves |
+| `toxicity` | any |  | what the circuit costs the host: relative growth per truth-table row, the worst row, and per-gate detail (plus how many of the assigned gates actually carried a measured growth table, because a growth of 1.00 means something different when nothing was measured) |
+| `curves` | any |  | each assigned gate's transfer function sampled around its own midpoint, with this design's operating points on it: one curve per physical gate that won a row, so a group won by two gates gives two curves |
 | `curvesFigure` | string or null |  | the curves above drawn as the panel draws them: one panel per gate, all on the same log-log axes, the response as a line and this design's operating points on it, ON in green and OFF in red |
 | `netlist` | any |  | the NOR/NOT netlist synthesized from the logic function, and the table it was checked to compute, with any rows the specification left as don't-cares named |
-| `verilog` | any |  | when the specification was a Verilog module: the notation it was written in, its port names, the case concatenation order, the gate netlist if it was structural, and the notes the reader raised — a tolerated upstream defect, an undeclared output, a don't-care row. Null for a truth table or a named gate |
+| `verilog` | any |  | when the specification was a Verilog module: the notation it was written in, its port names, the case concatenation order, the gate netlist if it was structural, and the notes the reader raised (a tolerated upstream defect, an undeclared output, a don't-care row). Null for a truth table or a named gate |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation, earned cautions and machinery, generated from this run |
 | `libraries` | any |  | every shipped library with its host, growth conditions and gate count, so a caller can choose one |
 
@@ -2039,7 +2183,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Design ish probes**: _Which oligo set images this target best: tiled candidates meeting Tm, GC and composition, screened for off-target binding and abundant k-mers, and gathered into a set?_
 
-Design an in-situ hybridization probe against the subject: tile it into candidate oligos that meet a melting-temperature, G+C and composition specification, screen them for off-target binding against an alignment and for k-mers abundant in a reference, and gather the survivors into the set that images best. Merges OligoMiner's tiling, its trained specificity model and its k-mer filter with iFISH's probe-set selection; each stage reports what it removed and why.
+Design an in-situ hybridization probe against the subject: an antisense oligonucleotide complementary to the target, so this is also the general window-picker for an antisense oligo to a given length, Tm and GC specification (set formamide to 0 for a buffer without it, or every Tm reads about 32 °C low). Tile the subject into candidate oligos that meet a melting-temperature, G+C and composition specification, screen them for off-target binding against an alignment and for k-mers abundant in a reference, and gather the survivors into the set that images best. Merges OligoMiner's tiling, its trained specificity model and its k-mer filter with iFISH's probe-set selection; each stage reports what it removed and why.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -2127,7 +2271,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Design knockout package**: _What does a complete knockout or knock-in build need: guides, an off-target census, a repair template with arms, screening primers outside the arms, the protocol, and what to buy?_
 
-The complete build package for a knockout or knock-in, as one object: guides inside the target, an off-target census for the chosen one within this molecule, a repair template with real homology arms, a screening PCR whose primers sit OUTSIDE the arms, the protocol in order, the fragments and oligos to buy, and every coordinate ready for the map. Two donor modes: by default the arms sit on the cut (a point insertion — the target's own sequence is kept on both sides), and with `replace_target` the arms flank the whole target and it is deleted, which is the mode for replacing one CDS with another (an empty insert then deletes the target cleanly). It refuses rather than guessing: no PAM in the target, arms that run off a linear molecule, a screening amplicon that cannot clear the arms, or a non-DNA insert; and in the default mode it WARNS when an insert lands inside the target, because that is a fusion rather than a replacement. Arm length, screening flank and guide count are yours to state, because each follows the delivery method and the organism.
+The complete build package for a knockout or knock-in, as one object: guides inside the target, an off-target census for the chosen one within this molecule, a repair template with real homology arms, a screening PCR whose primers sit OUTSIDE the arms, the protocol in order, the fragments and oligos to buy, and every coordinate ready for the map. Two donor modes: by default the arms sit on the cut (a point insertion; the target's own sequence is kept on both sides), and with `replace_target` the arms flank the whole target and it is deleted, which is the mode for replacing one CDS with another (an empty insert then deletes the target cleanly). It refuses rather than guessing: no PAM in the target, arms that run off a linear molecule, a screening amplicon that cannot clear the arms, or a non-DNA insert; and in the default mode it WARNS when an insert lands inside the target, because that is a fusion rather than a replacement. Arm length, screening flank and guide count are yours to state, because each follows the delivery method and the organism.
 
 <sub>returns new records · runs locally on the engine · deliverable: knockout</sub>
 
@@ -2147,19 +2291,19 @@ The complete build package for a knockout or knock-in, as one object: guides ins
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `subject` | string |  |  |  | the molecule to edit — wire a record or name a library document; leave unset to edit the open record. |
+| `subject` | string |  |  |  | the molecule to edit · wire a record or name a library document; leave unset to edit the open record. |
 | `target_start` | number | **yes** |  | ≥ 0 | start of the gene to knock out (0-based, inclusive). In bp. |
 | `target_end` | number | **yes** |  | ≥ 1 | end of the gene to knock out (0-based, exclusive). In bp. |
 | `target_name` | string |  | `"target"` |  | what the target is called, so every mark, primer and order line names its subject. |
 | `arm_length` | number | **yes** |  | 100–2000 | homology-arm length on EACH side of the cut, in bp. A protocol decision that follows the delivery method, so there is no default: state what yours needs. The published working range is 100-800 (100-400 nt synthetic, up to ~800 bp cloned). In bp. |
 | `screen_flank` | number | **yes** |  | 0–5000 | how far OUTSIDE the arms the screening primers must bind, in bp. Not decoration: a primer inside the arms amplifies the repair template as readily as the locus, so the assay cannot tell an edited colony from plasmid carry-over. In bp. |
-| `insert` | string |  |  |  | sequence to place at the cut (a tag, a selection cassette). Leave empty for a scarless rejoin — the package then WARNS that the two screening products are the same length. |
-| `replace_target` | boolean |  | `false` |  | replace the WHOLE target region with the insert, arms flanking the target — the gene-replacement donor. Off (default): the arms sit on the cut and the target's own sequence is kept on both sides of the insert (a point insertion), so this must be ON to knock one CDS in for another. Empty insert + this = a clean deletion of the target. Advanced. |
+| `insert` | string |  |  |  | sequence to place at the cut (a tag, a selection cassette). Leave empty for a scarless rejoin: the package then WARNS that the two screening products are the same length. |
+| `replace_target` | boolean |  | `false` |  | replace the WHOLE target region with the insert, arms flanking the target: the gene-replacement donor. Off (default): the arms sit on the cut and the target's own sequence is kept on both sides of the insert (a point insertion), so this must be ON to knock one CDS in for another. Empty insert + this = a clean deletion of the target. Advanced. |
 | `insert_name` | string |  |  |  | what the insert is called in the protocol and on the order form. |
 | `guides` | number |  | `3` | 1–20 | how many guides to carry into the package, best-scoring first. The rest are the alternatives, not filler. |
 | `nuclease` | `"SpCas9"` · `"SpCas9-NG"` · `"SpG"` · `"SpRY"` · `"xCas9"` · `"SaCas9"` · `"SaCas9-KKH"` · `"AsCas12a"` · `"LbCas12a"` · `"enAsCas12a"` |  | `"SpCas9"` |  | the nuclease (PAM + spacer length) to scan the target for. Values: SpCas9 (SpCas9: NGG (3')), SpCas9-NG (SpCas9-NG: NG (3')), SpG (SpG: NGN (3')), SpRY (SpRY: NRN (3')), xCas9 (xCas9: NG (3')), SaCas9 (SaCas9: NNGRRT (3')), SaCas9-KKH (SaCas9-KKH: NNNRRT (3')), AsCas12a (AsCas12a: TTTV (5')), LbCas12a (LbCas12a: TTTV (5')), enAsCas12a (enAsCas12a: TTTV (5')). |
 | `max_mismatches` | number |  | `3` | 0–6 | mismatch ceiling for the off-target search within this molecule. Advanced. |
-| `primer_tm` | number |  |  | 40–75 | target melting temperature for the screening primers [°C] — follows your polymerase and buffer. In °C. Advanced. |
+| `primer_tm` | number |  |  | 40–75 | target melting temperature for the screening primers [°C]: follows your polymerase and buffer. In °C. Advanced. |
 | `restriction_enzymes` | string[] |  |  |  | cloning enzymes whose recognition site must NOT appear in a spacer. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -2169,15 +2313,16 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `record` | object or null |  | the repair template as a sequence record, so the run leaves the user holding the thing to order |
-| `guides` | any |  | every guide inside the target, scored, best first |
-| `chosen` | any |  | the guide the package was built around |
+| `guides` | any[] |  | every guide inside the target, scored, best first |
+| `chosen` | array or null |  | the guide the package was built around |
+| `spacers` | any |  | the chosen spacer, then the alternatives: wire into ice_quantify_edits or tide_quantify_indels to read what the edit did |
 | `offTargets` | any |  | the off-target census for the chosen spacer WITHIN this molecule, with the scope stated |
 | `donor` | any |  | the repair template: both arms with their genomic spans, the insert, and the junctions to sequence across |
 | `screening` | any |  | the screening PCR: the pair, the two product lengths, and the span they cover |
 | `steps` | any[] |  | the protocol in the order it is done |
 | `order` | any |  | the fragments and oligos to buy, each with the design decision it comes from |
 | `marks` | any |  | every span this package names, ready for the map |
-| `report` | string |  | the whole package as Markdown — protocol, order form, guides, template, screening and marks — so it survives outside the transcript |
+| `report` | string |  | the whole package as Markdown (protocol, order form, guides, template, screening and marks) so it survives outside the transcript |
 
 </details>
 
@@ -2296,7 +2441,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Design oligo plate order**: _In which wells, in the supplier's own fill order, does an oligo set go on a plate order?_
 
-Lay a set of oligos out as a supplier's PLATE order sheet: one worksheet per plate, in the well order the supplier's own order form fills, with the column shape its loading direction requires. A plate order is addressed BY WELL, which a flat tube list cannot express — so this is the shape an oligo set actually gets ordered in once it outgrows a handful of tubes. With `mixed`, a forward and a reverse share one well, which is what the supplier's doubled mix-plate layouts encode. It WRITES A FILE and sends nothing: no account, no key, no network call.
+Lay a set of oligos out as a supplier's PLATE order sheet: one worksheet per plate, in the well order the supplier's own order form fills, with the column shape its loading direction requires. A plate order is addressed BY WELL, which a flat tube list cannot express, so this is the shape an oligo set actually gets ordered in once it outgrows a handful of tubes. With `mixed`, a forward and a reverse share one well, which is what the supplier's doubled mix-plate layouts encode. It WRITES A FILE and sends nothing: no account, no key, no network call.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -2312,7 +2457,7 @@ Lay a set of oligos out as a supplier's PLATE order sheet: one worksheet per pla
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `oligos` | string[] | **yes** |  |  | the oligos to lay out, 5'→3'. Wire them from a design run, or list them. With `mixed`, these are read in FORWARD, REVERSE order — two entries per well. |
+| `oligos` | string[] | **yes** |  |  | the oligos to lay out, 5'→3'. Wire them from a design run, or list them. With `mixed`, these are read in FORWARD, REVERSE order: two entries per well. |
 | `names` | string[] | **yes** |  |  | a name per oligo, in the same order. A plate well is ORDERED BY NAME, so an unnamed oligo is refused rather than numbered: the label is what the supplier ships the tube under. |
 | `format` | `96` · `384` |  | `96` |  | wells per plate. Values: 96 (96 well), 384 (384 well). |
 | `fill` | `"rows"` · `"columns"` · `"explicit"` |  | `"rows"` |  | how the plate is loaded. It decides the FILE'S COLUMNS, not just the order: a plate filled by row or by column carries no well column at all, because the supplier derives each position from the row order. Values: rows (Rows (A1, A2, A3 …)), columns (Columns (A1, B1, C1 …)), explicit (Explicitly entered). |
@@ -2327,7 +2472,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `sheets` | any |  | one entry per PLATE: its name, its grid, how many wells it fills against the plate's capacity, and every laid-out well |
-| `tsv` | string |  | the FIRST plate as tab-delimited text, in the column shape the loading direction requires — the shape the supplier's own paste box accepts verbatim. Several plates means several sheets: read `sheets` for the rest |
+| `tsv` | string |  | the FIRST plate as tab-delimited text, in the column shape the loading direction requires: the shape the supplier's own paste box accepts verbatim. Several plates means several sheets: read `sheets` for the rest |
 | `plateCount` | number |  | how many plates the set needed. Branch a workflow on this rather than re-deriving it |
 | `columns` | any |  | the header row this order was written with, which is the two-vs-three column rule the loading direction decided |
 | `refused` | any |  | every oligo left OUT, with the reason. Never empty-because-nothing-was-checked: an order that is quietly short is one the user pays a supplier for |
@@ -2650,7 +2795,7 @@ Design a 5'UTR (Shine-Dalgarno + spacer) in front of a CDS to hit a target trans
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `cds` | string |  |  |  | the CDS starting at its start codon; unset = the open record's sequence. |
-| `target_strength` | number | **yes** | `1` | ≥ 0 | target relative strength, on the model's own scale — 1 is as strong as its reference site, and real sites do score above it. |
+| `target_strength` | number | **yes** | `1` | ≥ 0 | target relative strength, on the model's own scale: 1 is as strong as its reference site, and real sites do score above it. |
 | `upstream` | string |  |  |  | upstream context 5' of the UTR (engine default when unset). Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -3043,7 +3188,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Export barcodes**: _What does this index set look like as an order sheet, a FASTA, a SampleSheet, or the actual oligos?_
 
-Write an index set out in the form the next step needs: a CSV or TSV order sheet, FASTA, an IDT bulk-input sheet of the bare tags, an Illumina BCLConvert SampleSheet, or the actual oligos — adapters built on a template, or primers carrying the tag — with the junction warnings that emission produces.
+Write an index set out in the form the next step needs: a CSV or TSV order sheet, FASTA, an IDT bulk-input sheet of the bare tags, an Illumina BCLConvert SampleSheet, or the actual oligos (adapters built on a template, or primers carrying the tag) with the junction warnings that emission produces.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -3062,8 +3207,8 @@ Write an index set out in the form the next step needs: a CSV or TSV order sheet
 | `idt_scale` | string |  |  |  | IDT synthesis scale, exactly as IDT writes it (e.g. 25nm, 100nm, 250nm). Asked for rather than defaulted: which options exist depends on oligo length. Only applies when format is idt. |
 | `idt_purification` | string |  |  |  | IDT purification (e.g. STD, PAGE, HPLC). Check what your scale allows before ordering. Only applies when format is idt. |
 | `primer` | string |  |  |  | the primer the tag is added to. Only applies when format is primers. |
-| `adapter_5` | string |  | `"AATGATACGGCGACCACCGAGATCTACAC"` |  | sequence 5' of the tag in the adapter — the Illumina P5, as the panel offers. Only applies when format is adapters. |
-| `adapter_3` | string |  | `"ACACTCTTTCCCTACACGACGCTCTTCCGATCT"` |  | sequence 3' of the tag in the adapter — the TruSeq read-1 primer, as the panel offers. Only applies when format is adapters. |
+| `adapter_5` | string |  | `"AATGATACGGCGACCACCGAGATCTACAC"` |  | sequence 5' of the tag in the adapter: the Illumina P5, as the panel offers. Only applies when format is adapters. |
+| `adapter_3` | string |  | `"ACACTCTTTCCCTACACGACGCTCTTCCGATCT"` |  | sequence 3' of the tag in the adapter: the TruSeq read-1 primer, as the panel offers. Only applies when format is adapters. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -3072,8 +3217,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `text` | string |  | the written file, for the text formats |
-| `oligos` | any |  | the emitted oligos, for the adapter and primer formats — empty for the text formats |
-| `warnings` | any |  | junction warnings the emission found — a tag that creates a homopolymer or a restriction site at its junction. Empty for the text formats, which build no junction |
+| `oligos` | any |  | the emitted oligos, for the adapter and primer formats: empty for the text formats |
+| `warnings` | any |  | junction warnings the emission found: a tag that creates a homopolymer or a restriction site at its junction. Empty for the text formats, which build no junction |
 | `count` | number |  | how many barcodes were written |
 
 </details>
@@ -3119,10 +3264,10 @@ Run the DnaChisel optimizer over the subject with real constraints/objectives (G
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `constraints` | object[] |  |  |  | DnaChisel constraint specs, e.g. [{"kind":"EnforceGCContent","mini":0.4,"maxi":0.6,"window":50}] — hard requirements the solution must satisfy. Valid `kind` values: EnforceTranslation, AvoidPattern, EnforceGCContent, AvoidHairpins, AvoidRareCodons, UniquifyAllKmers, CodonOptimize, EnforceSequence, AvoidChanges, EnforceChoice, EnforcePatternOccurence, AvoidStopCodons, EnforceMeltingTemperature, EnforceChanges, EnforceTerminalGCContent, SequenceLengthBounds, EnforceRbsStrength, AvoidHeterodimerization, AllowPrimer, EnforceRegionsCompatibility, AvoidMatches, AvoidBlastMatches. |
-| `objectives` | object[] |  |  |  | DnaChisel objective specs — soft goals the solver maximises. Same `kind` values as constraints: EnforceTranslation, AvoidPattern, EnforceGCContent, AvoidHairpins, AvoidRareCodons, UniquifyAllKmers, CodonOptimize, EnforceSequence, AvoidChanges, EnforceChoice, EnforcePatternOccurence, AvoidStopCodons, EnforceMeltingTemperature, EnforceChanges, EnforceTerminalGCContent, SequenceLengthBounds, EnforceRbsStrength, AvoidHeterodimerization, AllowPrimer, EnforceRegionsCompatibility, AvoidMatches, AvoidBlastMatches. |
+| `constraints` | object[] |  |  |  | DnaChisel constraint specs, e.g. [{"kind":"EnforceGCContent","mini":0.4,"maxi":0.6,"window":50}]; hard requirements the solution must satisfy. Valid `kind` values: EnforceTranslation, AvoidPattern, EnforceGCContent, AvoidHairpins, AvoidRareCodons, UniquifyAllKmers, CodonOptimize, EnforceSequence, AvoidChanges, EnforceChoice, EnforcePatternOccurence, AvoidStopCodons, EnforceMeltingTemperature, EnforceChanges, EnforceTerminalGCContent, SequenceLengthBounds, EnforceRbsStrength, AvoidHeterodimerization, AllowPrimer, EnforceRegionsCompatibility, AvoidMatches, AvoidBlastMatches. |
+| `objectives` | object[] |  |  |  | DnaChisel objective specs · soft goals the solver maximises. Same `kind` values as constraints: EnforceTranslation, AvoidPattern, EnforceGCContent, AvoidHairpins, AvoidRareCodons, UniquifyAllKmers, CodonOptimize, EnforceSequence, AvoidChanges, EnforceChoice, EnforcePatternOccurence, AvoidStopCodons, EnforceMeltingTemperature, EnforceChanges, EnforceTerminalGCContent, SequenceLengthBounds, EnforceRbsStrength, AvoidHeterodimerization, AllowPrimer, EnforceRegionsCompatibility, AvoidMatches, AvoidBlastMatches. |
 | `candidates` | number |  | `1` | 1–12 | how many alternative solutions to produce (1 = a single solve). Candidate 1 is the plain unseeded answer; the rest run at seed+1, seed+2, …, so a listed alternative can be asked for again. Max 12. |
-| `seed` | number |  | `1` | ≥ 0 | base seed for the alternatives — the same seed returns the same set. Advanced. |
+| `seed` | number |  | `1` | ≥ 0 | base seed for the alternatives: the same seed returns the same set. Advanced. |
 | `randomization_threshold` | number |  |  | ≥ 1 | DnaChisel `randomization_threshold` (default 10000). LOWER it to force the stochastic search: an objective-driven problem is deterministic, so without this every candidate comes back identical. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -3137,8 +3282,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `nEdits` | number |  | nucleotides changed |
 | `gcAfter` | number |  | GC fraction after optimization |
 | `caiAfter` | number or null |  | CAI after optimization, or null when not computable (no codon table to score against): a 0 would read as the worst possible adaptation |
-| `candidates` | any |  | every alternative solution: its seed, sequence, edit count, GC and CAI — compare them before choosing. Empty unless `candidates` asks for more than one |
-| `distinct` | number |  | how many of the candidates are DIFFERENT sequences — 1 means the problem has a single answer, not that the run failed. Absent for a single-candidate run, where it is 1 by definition |
+| `candidates` | any |  | every alternative solution: its seed, sequence, edit count, GC and CAI (compare them before choosing). Empty unless `candidates` asks for more than one |
+| `distinct` | number |  | how many of the candidates are DIFFERENT sequences: 1 means the problem has a single answer, not that the run failed. Absent for a single-candidate run, where it is 1 by definition |
 | `gcProfile` | object or null |  | windowed GC before and after, at each window's centre: the stretches the solver moved, which the two whole-sequence GC numbers average away |
 | `gcProfile.x` | number[] |  |  |
 | `gcProfile.series` | object[] |  |  |
@@ -3177,7 +3322,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Rank next tests**: _Which candidate experiment would teach the most about the hypothesis it is registered against, and how much of it is worth running?_
 
-Rank candidate experiments by what running them would TEACH — Lindley's expected information gain, the drop in uncertainty about a hypothesis expected before anything is run. Three grains: `tests` ranks candidate falsification tests against the beliefs a discovery ledger holds, each with the posterior its two outcomes would leave, by gain and separately by gain per unit cost; `measurements` says what n readings of a normal quantity would teach, and how many it takes to reach a target; `trials` says the same for a rate held as a Beta. A gain is what a result would settle whichever way it lands — never evidence that a hypothesis is true, which stays with the ledger's e-values.
+Rank candidate experiments by what running them would TEACH: Lindley's expected information gain, the drop in uncertainty about a hypothesis expected before anything is run. Three grains: `tests` ranks candidate falsification tests against the beliefs a discovery ledger holds, each with the posterior its two outcomes would leave, by gain and separately by gain per unit cost; `measurements` says what n readings of a normal quantity would teach, and how many it takes to reach a target; `trials` says the same for a rate held as a Beta. A gain is what a result would settle whichever way it lands: never evidence that a hypothesis is true, which stays with the ledger's e-values.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -3200,13 +3345,13 @@ Rank candidate experiments by what running them would TEACH — Lindley's expect
 | `mode` | `"tests"` · `"measurements"` · `"trials"` |  | `"tests"` |  | which grain of the question: rank candidate tests, size a run of measurements, or size a run of trials. Values: tests (Candidate tests), measurements (Measurements of a mean), trials (Trials of a rate). |
 | `tests` | object[] |  |  |  | the candidates, each `{id, hypothesis, power, alpha}` and optionally `cost`, `reads` (what it would read) and `label`. Only applies when mode is tests. |
 | `ledger` | object |  |  |  | a jane.discovery-ledger file, as `run_discovery_programme` returns: its elicited beliefs and the sources its evidence already read. Only applies when mode is tests. |
-| `beliefs` | object |  |  |  | belief that each hypothesis is true, as `{hypothesisId: probability}` — given directly, or to override the ledger's. Only applies when mode is tests. |
+| `beliefs` | object |  |  |  | belief that each hypothesis is true, as `{hypothesisId: probability}` (given directly, or to override the ledger's). Only applies when mode is tests. |
 | `prior_sd` | number |  |  | ≥ 0 | how uncertain the mean is now, as a standard deviation. Only applies when mode is measurements. |
 | `noise_sd` | number |  |  | ≥ 0 | the measurement noise, in the same units. Only applies when mode is measurements. |
 | `n` | number |  | `1` | ≥ 1 | how many measurements the run would take. Only applies when mode is measurements. |
 | `target_bits` | number |  |  | ≥ 0 | a gain to reach: the answer says how many measurements it would take. Only applies when mode is measurements. |
-| `alpha` | number |  | `1` | ≥ 0 | the Beta prior's α — successes already believed in. Only applies when mode is trials. |
-| `beta` | number |  | `1` | ≥ 0 | the Beta prior's β — failures already believed in. Only applies when mode is trials. |
+| `alpha` | number |  | `1` | ≥ 0 | the Beta prior's α · successes already believed in. Only applies when mode is trials. |
+| `beta` | number |  | `1` | ≥ 0 | the Beta prior's β · failures already believed in. Only applies when mode is trials. |
 | `trials` | number |  | `10` | ≥ 1 | how many trials the run would take. Only applies when mode is trials. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -3319,7 +3464,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Score RBS**: _How strong is the ribosome-binding site already in front of this start codon, and what sets that strength?_
 
-Score the ribosome-binding site already in front of a start codon: the Shine-Dalgarno hybridisation energy, the mRNA folding that competes with it, the spacing it implies, and the resulting relative initiation strength. This reads an existing 5'UTR — design_rbs writes a new one.
+Score the ribosome-binding site already in front of a start codon: the Shine-Dalgarno hybridisation energy, the mRNA folding that competes with it, the spacing it implies, and the resulting relative initiation strength. This reads an existing 5'UTR: design_rbs writes a new one.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -3337,7 +3482,7 @@ Score the ribosome-binding site already in front of a start codon: the Shine-Dal
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `mrna` | string |  |  |  | the mRNA (or DNA) carrying the UTR and the CDS — leave unset to use the open record. |
+| `mrna` | string |  |  |  | the mRNA (or DNA) carrying the UTR and the CDS: leave unset to use the open record. |
 | `start_pos` | number | **yes** |  | ≥ 0 | 0-based position of the start codon's first base within `mrna`. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.

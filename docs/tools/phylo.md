@@ -73,7 +73,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `summary` | string |  | the method, the score and where the aligned stretch lies in each input |
-| `alignedSequences` | any |  | the two aligned rows, {name, aligned}, over the aligned stretch |
+| `alignedSequences` | any[] |  | the two aligned rows, {name, aligned}, over the aligned stretch |
 | `score` | number |  | the alignment score under the matrix and gap penalties |
 | `spans` | any |  | 1-based first and last residue of each input inside the aligned stretch |
 
@@ -103,7 +103,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Align read**: _How does one sequencing read align to the reference, as two gapped rows?_
 
-Pairwise-align ONE sequencing read against a reference and hand on the two gapped rows, so the read can be graded. SpliceCraft's verification aligner: affine gaps, so one indel is one event, with the reference's unread ends free — the same call the Sequencing Verification panel makes, so a pipeline and the panel align a read identically. Leave `reference` unset to align against the record this step runs on.
+Pairwise-align ONE sequencing read against a reference and hand on the two gapped rows, so the read can be graded. SpliceCraft's verification aligner: affine gaps, so one indel is one event, with the reference's unread ends free; the same call the Sequencing Verification panel makes, so a pipeline and the panel align a read identically. Leave `reference` unset to align against the record this step runs on.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -122,7 +122,7 @@ Pairwise-align ONE sequencing read against a reference and hand on the two gappe
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `read` | string | **yes** |  |  | the read's bases — wire a trace reader's `sequence` output here, or paste them. |
+| `read` | string | **yes** |  |  | the read's bases · wire a trace reader's `sequence` output here, or paste them. |
 | `reference` | string |  |  |  | what to align against. Unset, it is the record this step runs on (the open plasmid, or an upstream product wired into the subject). |
 | `circular` | boolean |  |  |  | the reference is circular. Taken from the record when `reference` is unset; a pasted reference is linear unless this says otherwise. |
 
@@ -132,9 +132,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `alignedRead` | string |  | the read with gaps inserted — wire into `verify_read.aligned_read` |
-| `alignedReference` | string |  | the reference with gaps inserted — wire into `verify_read.aligned_ref` |
-| `referenceLength` | number | bp | the reference's ungapped length in bp — wire into `verify_read.target_len` |
+| `alignedRead` | string |  | the read with gaps inserted: wire into `verify_read.aligned_read` |
+| `alignedReference` | string |  | the reference with gaps inserted: wire into `verify_read.aligned_ref` |
+| `referenceLength` | number | bp | the reference's ungapped length in bp: wire into `verify_read.target_len` |
 | `identity` | number | % | % identity over the columns where both rows have a base (gaps excluded) |
 | `mismatches` | number |  | columns where the two rows carry different bases |
 | `columns` | number |  | the alignment's width, gaps included |
@@ -165,7 +165,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Align sequences**: _How do these sequences line up column by column, by partial-order alignment (a pile of reads over one locus) or progressive alignment (a family of homologous genes)?_
 
-Multiple-sequence alignment over several sequences, under either of TWO engines that answer different questions and neither of which is a fallback for the other. `poa` (partial-order, poapy) aligns into a graph, keeps every path a read took and produces its own consensus row — what a pile of reads over one locus wants. `progressive` (biotite) computes Feng-Doolittle distances, clusters them into a guide tree and merges along it under "once a gap, always a gap" — the classic MSA algorithm, what a FAMILY of homologous genes wants, and what a reader coming from Clustal or MUSCLE expects. Wire many upstream `record`/`sequence` outputs into `sequences`, or name library documents.
+Multiple-sequence alignment over several sequences, under either of TWO engines that answer different questions and neither of which is a fallback for the other. `poa` (partial-order, poapy) aligns into a graph, keeps every path a read took and produces its own consensus row: what a pile of reads over one locus wants. `progressive` (biotite) computes Feng-Doolittle distances, clusters them into a guide tree and merges along it under "once a gap, always a gap": the classic MSA algorithm, what a FAMILY of homologous genes wants, and what a reader coming from Clustal or MUSCLE expects. Wire many upstream `record`/`sequence` outputs into `sequences`, or name library documents.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -177,14 +177,15 @@ Multiple-sequence alignment over several sequences, under either of TWO engines 
 - An alignment is one hypothesis of homology; the fit block flags rows held out of register.
 - The guide tree carries no branch lengths and is not a phylogeny.
 
-**Validated:** against the reference implementation by 6 golden suites.
+**Validated:** against the reference implementation by 7 golden suites.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `sequences` | string[] |  |  |  | the sequences to align — wire several upstream outputs here, or list library document names/ids. |
+| `sequences` | string[] |  |  |  | the sequences to align: wire several upstream outputs here, or list library document names/ids. |
 | `include_subject` | boolean |  | `true` |  | also align the node's subject (the open or wired record). |
+| `entropy_counts_gaps` | boolean |  | `false` |  | count a gap as a symbol of its own when measuring per-column entropy, rather than skipping it. Off measures how variable the residues PRESENT in a column are; on measures the column including the absences, which is what an indel-aware reading wants. The two answers differ on any gappy column, which is why it is a parameter and not a default. |
 | `engine` | `"poa"` · `"progressive"` |  | `"poa"` |  | which aligner builds the alignment. They answer DIFFERENT questions: `poa` keeps every path through a pile of reads and emits its own consensus row, `progressive` merges a family along a guide tree the way Clustal and MUSCLE do. Each engine reads only its own parameters below. Values: poa (Partial-order (poapy) - reads over one locus), progressive (Progressive (biotite) - a family, guide-tree merged). |
 | `global_align` | boolean |  | `true` |  | global alignment rather than local. Poapy's own default is LOCAL; both this tool and the MSA inspector open on global, which is the choice a full-length comparison wants - switch it off for reads over part of a locus. Only applies when engine is poa. Advanced. |
 | `match` | number |  | `1` |  | `poa` only: score for a pair of identical symbols. Only applies when engine is poa. Advanced. |
@@ -218,14 +219,15 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `length` | number |  | alignment width in columns |
 | `count` | number |  | number of aligned sequences (excluding the consensus row) |
 | `consensus` | string |  | the per-column majority consensus (POA returns its own graph consensus row; the progressive engine has no graph, so the majority is the consensus for both) |
-| `alignedSequences` | any[] |  | the aligned input rows only, excluding the generated consensus — wire this into build_tree |
-| `conservation` | string |  | the Clustal-style conservation line, one character per column — `*` where every row carries the same residue and the column is ungapped |
-| `engine` | string |  | which aligner produced this alignment — `poa` or `progressive` |
-| `scores` | any |  | the pyMSA quality scores: summed entropy (nats, pyMSA's sign — negative), % non-gaps, % totally conserved columns, and the sum-of-pairs/star pair when a `score_matrix` was named |
-| `guideTreeNewick` | string |  | `progressive` only: the guide tree the merge followed, in Newick, labelled with the row names. Branch lengths are deliberately omitted — a guide tree's heights are a clustering artifact, not divergence estimates |
+| `alignedSequences` | any[] |  | the aligned input rows only, excluding the generated consensus: wire this into build_tree |
+| `conservation` | string |  | the Clustal-style conservation line, one character per column: `*` where every row carries the same residue and the column is ungapped |
+| `columnEntropy` | any |  | per column, the Shannon entropy of its residues in BITS, the ceiling log2(distinct symbols present) it is read against, and how many rows were counted: positive, base 2, consensus row excluded. NOT `scores.entropy`, which is pyMSA's alignment-wide quality number in nats with upstream's inverted sign and gaps counted as a residue; this is the per-column reading a conservation question asks for |
+| `engine` | string |  | which aligner produced this alignment: `poa` or `progressive` |
+| `scores` | any |  | the pyMSA quality scores: summed entropy (nats, pyMSA's sign, negative), % non-gaps, % totally conserved columns, and the sum-of-pairs/star pair when a `score_matrix` was named |
+| `guideTreeNewick` | string |  | `progressive` only: the guide tree the merge followed, in Newick, labelled with the row names. Branch lengths are deliberately omitted: a guide tree's heights are a clustering artifact, not divergence estimates |
 | `figure` | string or null |  | the alignment's first 80 columns drawn as the MSA canvas opens on them: rows named, residues shaded by column identity, the conservation line under the block. draw_alignment draws any other window |
 | `circularStarts` | any |  | circular only: per input, the 0-based position the aligned row starts at (`start`) and the input's length, so aligned residue k of a row is input position (start + k) mod length; with the method and block length MARS ran with. Null on a linear run |
-| `fit` | any |  | per row: its closest row in this alignment, their identity here, and the same pair's identity aligned on its own with free end gaps (biotite align_optimal) — the loss shows where the alignment holds a row out of register; `outliers` names the rows flagged. `{ ok: false, reason }` when the check could not run |
+| `fit` | any |  | per row: its closest row in this alignment, their identity here, and the same pair's identity aligned on its own with free end gaps (biotite align_optimal); the loss shows where the alignment holds a row out of register; `outliers` names the rows flagged. `{ ok: false, reason }` when the check could not run |
 
 </details>
 
@@ -443,10 +445,10 @@ Read an alignment window and say how well its reads agree with the reference und
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `alignment` | string |  |  |  | which BAM or SAM in this project, by name. Unset, it is the project's only alignment — and it refuses rather than guessing when there is more than one. |
-| `reference` | string |  |  |  | what to compare against: a FASTA in this project by name, or a UCSC assembly id (`hg38`, `hg19`, `mm39` — the same list the panel's picker fetches). Unset is the panel's own default, No reference, and then only the window and its annotation are reported. |
-| `locus` | string |  |  |  | the window, as a locus string (`chrM:3,300-3,460`). Unset, it is the whole of the alignment's first reference — the window the panel opens on. |
-| `gene_track` | `"ncbiRefSeqSelect"` · `"ncbiRefSeqCurated"` · `"ncbiRefSeq"` · `"ncbiRefSeqPredicted"` |  | `"ncbiRefSeqSelect"` |  | which NCBI RefSeq set the gene models come from. Only meaningful against a UCSC assembly. The default is one curated transcript per protein-coding gene, which carries no mitochondrial genes at all — RefSeq Curated does. Values: ncbiRefSeqSelect (RefSeq Select and MANE), ncbiRefSeqCurated (RefSeq Curated), ncbiRefSeq (RefSeq All), ncbiRefSeqPredicted (RefSeq Predicted). |
+| `alignment` | string |  |  |  | which BAM or SAM in this project, by name. Unset, it is the project's only alignment, and it refuses rather than guessing when there is more than one. |
+| `reference` | string |  |  |  | what to compare against: a FASTA in this project by name, or a UCSC assembly id (`hg38`, `hg19`, `mm39`, the same list the panel's picker fetches). Unset is the panel's own default, No reference, and then only the window and its annotation are reported. |
+| `locus` | string |  |  |  | the window, as a locus string (`chrM:3,300-3,460`). Unset, it is the whole of the alignment's first reference: the window the panel opens on. |
+| `gene_track` | `"ncbiRefSeqSelect"` · `"ncbiRefSeqCurated"` · `"ncbiRefSeq"` · `"ncbiRefSeqPredicted"` |  | `"ncbiRefSeqSelect"` |  | which NCBI RefSeq set the gene models come from. Only meaningful against a UCSC assembly. The default is one curated transcript per protein-coding gene, which carries no mitochondrial genes at all: RefSeq Curated does. Values: ncbiRefSeqSelect (RefSeq Select and MANE), ncbiRefSeqCurated (RefSeq Curated), ncbiRefSeq (RefSeq All), ncbiRefSeqPredicted (RefSeq Predicted). |
 | `variants` | boolean |  | `false` |  | also report the known dbSNP variants in the window. Off by default, as in the panel: it is a third layer over the reads and a dense window can hold thousands. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -455,12 +457,12 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `conclusion` | string |  | the reading in one sentence, generated from this run — the panel's own words |
+| `conclusion` | string |  | the reading in one sentence, generated from this run: the panel's own words |
 | `cautions` | any |  | what this run earned: a reference whose length disagrees with the one the file declares, no-call bases counted as neither, and the window the numbers describe |
 | `rate` | number |  | differing aligned bases as a fraction of compared ones, 0 when nothing matched up |
-| `compared` | number |  | aligned bases that had a reference base to compare against — the denominator |
+| `compared` | number |  | aligned bases that had a reference base to compare against: the denominator |
 | `mismatched` | number |  | of those, how many differ |
-| `noCall` | number |  | aligned bases where one side is N — counted as neither, which is where this differs from an aligner's NM |
+| `noCall` | number |  | aligned bases where one side is N: counted as neither, which is where this differs from an aligner's NM |
 | `reads` | number |  | reads read for the window |
 | `window` | string |  | the window actually measured, as a locus string |
 | `genes` | any |  | the RefSeq models overlapping the window: symbol, accession, strand and bounds, as UCSC states them |
@@ -613,7 +615,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Alignment window**: _Which reads, what depth and what pairing does this window of the BAM or SAM hold?_
 
-Read one window of a BAM or SAM in this project: its reads, the depth across it, and what the pairs say about the library — the same window, filters and record cap the pileup draws. Wire `reads` into an alignment or a screen the way the pane's own hand-offs do.
+Read one window of a BAM or SAM in this project: its reads, the depth across it, and what the pairs say about the library; the same window, filters and record cap the pileup draws. Wire `reads` into an alignment or a screen the way the pane's own hand-offs do.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -629,13 +631,13 @@ Read one window of a BAM or SAM in this project: its reads, the depth across it,
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `alignment` | string |  |  |  | which BAM or SAM in this project, by name. Unset, it is the project's only alignment — and it refuses rather than guessing when there is more than one. |
-| `locus` | string |  |  |  | the window, as a locus string (`ctgA:1-50,001`). Unset, it is the whole of the alignment's first reference — the window the panel opens on. |
-| `min_mapq` | number |  | `0` | 0–255 | hide reads below this mapping quality, as the pane’s Filter reads operation does. The reads are still counted — `hidden` says how many this removed. |
+| `alignment` | string |  |  |  | which BAM or SAM in this project, by name. Unset, it is the project's only alignment, and it refuses rather than guessing when there is more than one. |
+| `locus` | string |  |  |  | the window, as a locus string (`ctgA:1-50,001`). Unset, it is the whole of the alignment's first reference: the window the panel opens on. |
+| `min_mapq` | number |  | `0` | 0–255 | hide reads below this mapping quality, as the pane’s Filter reads operation does. The reads are still counted: `hidden` says how many this removed. |
 | `hide_secondary` | boolean |  | `false` |  | drop secondary alignments (FLAG 0x100). |
 | `hide_supplementary` | boolean |  | `false` |  | drop supplementary alignments (FLAG 0x800). |
 | `hide_duplicates` | boolean |  | `false` |  | drop reads marked as PCR or optical duplicates (FLAG 0x400). |
-| `max_reads` | number |  | `3000` | 1–20000 | the record cap. More reads than this overlap the window and the result is an even SAMPLE of them, with `sampled` saying so — the pane’s own cap is the default. |
+| `max_reads` | number |  | `3000` | 1–20000 | the record cap. More reads than this overlap the window and the result is an even sample of them, with `sampled` saying so: the pane’s own cap is the default. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -643,12 +645,12 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `reads` | any |  | the reads in the window after filters: name, reference, 1-based start and end, strand, MAPQ, CIGAR, TLEN and sequence — the shape an alignment or a screen takes |
+| `reads` | any |  | the reads in the window after filters: name, reference, 1-based start and end, strand, MAPQ, CIGAR, TLEN and sequence; the shape an alignment or a screen takes |
 | `read_count` | number |  | how many reads that is |
-| `hidden` | number |  | reads in the window the filters removed — 0 with an active filter is a real answer |
+| `hidden` | number |  | reads in the window the filters removed: 0 with an active filter is a real answer |
 | `sampled` | boolean |  | more reads overlap the window than the cap allows, so `reads` is an even sample rather than all of them |
 | `window` | string |  | the window actually read, as a locus string |
-| `depth_mean` | number |  | mean depth across the window’s coverage bins, over ALL reads — the coverage track is full-depth, as BamView’s is, so filters do not move it |
+| `depth_mean` | number |  | mean depth across the window’s coverage bins, over ALL reads: the coverage track is full-depth, as BamView’s is, so filters do not move it |
 | `depth_max` | number |  | the deepest bin |
 | `coverage` | any |  | the depth profile as bins across the window, in order |
 | `depthPlot` | object or null |  | the coverage track as the pileup draws it: each bin's lowest, mean and highest per-base depth over ALL reads, so a dropout narrower than a bin still shows in the minimum |
@@ -663,7 +665,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `depthPlot.rules` | object[] |  |  |
 | `depthPlot.rules[].y` | number |  |  |
 | `depthPlot.rules[].label` | string |  |  |
-| `insert_size` | any |  | the \|TLEN\| band this library’s own proper pairs define — `min`, `max` and whether it was MEASURED here or is the untuned fallback, which is what decides whether an insert is abnormal |
+| `insert_size` | any |  | the \|TLEN\| band this library’s own proper pairs define: `min`, `max` and whether it was MEASURED here or is the untuned fallback, which is what decides whether an insert is abnormal |
 
 </details>
 
@@ -699,7 +701,7 @@ Build a distance tree of a BLAST search's own hits, from the alignments the sear
 - A subject covering less of the axis than the floor is dropped, and named.
 
 **Does not:**
-- Nucleotide programs only — every distance model in the engine is a nucleotide model.
+- Nucleotide programs only: every distance model in the engine is a nucleotide model.
 - A projection onto one query is not a multiple alignment: for that, align the hits.
 
 **Validated:** against the reference implementation by 1 golden suite.
@@ -708,9 +710,9 @@ Build a distance tree of a BLAST search's own hits, from the alignments the sear
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `hits` | object[] |  |  |  | the subjects to group — wire a BLAST node's `hits` output here. Each hit's own HSPs are the alignment the distances are measured over. |
+| `hits` | object[] |  |  |  | the subjects to group · wire a BLAST node's `hits` output here. Each hit's own HSPs are the alignment the distances are measured over. |
 | `program` | `"blastn"` · `"megablast"` · `"dc-megablast"` · `"blastp"` · `"blastx"` · `"tblastn"` · `"tblastx"` |  | `"blastn"` |  | the program that produced those hits, as the search reported it (`provenance.program`). Only the nucleotide programs can be grouped: every distance model in the phylogenetics engine is a nucleotide model, so blastp and the translated programs are refused with that reason rather than measured on protein. |
-| `query_length` | number |  | `0` | ≥ 0 | the query's length in bases, as the search reported it (`provenance.queryLength`) — the axis the hits are anchored to. |
+| `query_length` | number |  | `0` | ≥ 0 | the query's length in bases, as the search reported it (`provenance.queryLength`): the axis the hits are anchored to. |
 | `min_column_share` | number |  | `0.5` | 0–1 | drop a subject that aligns to less than this share of the anchored axis. A hit covering a tenth of the query is a real hit and a misleading tip: its distance to everything else is mostly gaps. |
 | `include_query` | boolean |  | `true` |  | put the query itself in the tree, reconstructed from the HSPs' own aligned query rows. It is the usual way to read one: the query is where you are standing. |
 | `method` | `"nj"` · `"bionj"` · `"fastme-bal"` · `"fastme-ols"` · `"upgma"` · `"wpgma"` · `"parsimony"` · `"ml"` · `"bayesian"` |  | `"nj"` |  | the tree-building method. Values: nj (Neighbor-Joining), bionj (BIONJ), fastme-bal (FastME (balanced)), fastme-ols (FastME (OLS)), upgma (UPGMA), wpgma (WPGMA), parsimony (Maximum Parsimony), ml (Maximum Likelihood), bayesian (Bayesian (MCMC)). |
@@ -724,9 +726,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `reading` | string |  | one paragraph, written from this run: what the tree holds, what it stands on and what was left out |
-| `newick` | string |  | the tree, in Newick — wire it into the tree viewer |
+| `newick` | string |  | the tree, in Newick · wire it into the tree viewer |
 | `tips` | number |  | how many subjects are in the tree, the query included where it was kept |
-| `dropped` | any |  | the subjects left out for covering too little of the axis, each with how many columns it did cover — a finding, not a silence |
+| `dropped` | any |  | the subjects left out for covering too little of the axis, each with how many columns it did cover: a finding, not a silence |
 | `report` | any |  | the whole readout, including the method and model the tree stands on |
 
 </details>
@@ -754,7 +756,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Build tree**: _What phylogeny do these aligned sequences support, under a distance, parsimony, maximum-likelihood or Bayesian method, with branch support?_
 
-Build a phylogeny from aligned nucleotide or protein sequences — distance methods (NJ, BIONJ, FastME, UPGMA/WPGMA), parsimony, maximum likelihood, or Bayesian MCMC under a strict clock and coalescent prior — with branch support from a bootstrap, aLRT or aBayes, or, for the Bayesian method, clade posterior probabilities. Wire it downstream of align_sequences.
+Build a phylogenetic tree from aligned nucleotide or protein sequences: distance methods (NJ, BIONJ, FastME, UPGMA/WPGMA), parsimony, maximum likelihood, or Bayesian MCMC under a strict clock and coalescent prior, with branch support from a bootstrap, aLRT or aBayes, or, for the Bayesian method, clade posterior probabilities. Wire it downstream of align_sequences.
 
 <sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
 
@@ -772,7 +774,7 @@ Build a phylogeny from aligned nucleotide or protein sequences — distance meth
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `sequences` | string[] |  |  |  | aligned sequences — wire align_sequences' rows here, or name library documents. |
+| `sequences` | string[] |  |  |  | aligned sequences · wire align_sequences' rows here, or name library documents. |
 | `include_subject` | boolean |  | `false` |  | also include the node's subject. |
 | `method` | `"nj"` · `"bionj"` · `"fastme-bal"` · `"fastme-ols"` · `"upgma"` · `"wpgma"` · `"parsimony"` · `"ml"` · `"bayesian"` |  | `"nj"` |  | tree-building method; distance methods are fast, ML is the slowest and best-justified. Values: nj (Neighbor-Joining), bionj (BIONJ), fastme-bal (FastME (balanced)), fastme-ols (FastME (OLS)), upgma (UPGMA), wpgma (WPGMA), parsimony (Maximum Parsimony), ml (Maximum Likelihood), bayesian (Bayesian (MCMC)). |
 | `model` | `"raw"` · `"N"` · `"TS"` · `"TV"` · `"JC69"` · `"K80"` · `"F81"` · `"K81"` · `"F84"` · `"T92"` · `"TN93"` · `"logdet"` · `"indel"` · `"indelblock"` |  | `"K80"` |  | distance/substitution model (ape's names). K80 is the engine's default; very divergent sequences need raw or JC69. |
@@ -781,23 +783,23 @@ Build a phylogeny from aligned nucleotide or protein sequences — distance meth
 | `protein_frequencies` | `"model"` · `"empirical"` |  | `"model"` |  | equilibrium amino-acid frequencies: the model's own, or the alignment's (`empirical`, the +F of LG+F). Used only when the sequences are protein. Values: model (Model's own), empirical (From the alignment (+F)). Only applies when sequence_type is AA or auto. Advanced. |
 | `protein_mixture` | `"none"` · `"C10"` · `"C20"` · `"C30"` · `"C40"` · `"C50"` · `"C60"` |  | `"none"` |  | a CAT-Ck profile mixture for protein ML (Le, Gascuel & Lartillot 2008): the protein model's exchangeabilities under C10 … C60 site classes, each with its own residue profile, as IQ-TREE's LG+C20. Not with +F, which a mixture replaces. Memory grows with the class count, so a large alignment is refused up front naming the largest mixture that fits. Values: none (None (one matrix)), C10 (C10 (10 classes)), C20 (C20 (20 classes)), C30 (C30 (30 classes)), C40 (C40 (40 classes)), C50 (C50 (50 classes)), C60 (C60 (60 classes)). Only applies when sequence_type is AA or auto. Advanced. |
 | `protein_distance_gamma_categories` | number |  | `1` | 1–16 | discrete-Γ categories for protein DISTANCES (phangorn's dist.ml `k`); 1 is no rate correction, 4 is the usual choice. Without it a protein distance assumes every site evolves at the same rate, which shortens the long distances. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. Advanced. |
-| `protein_distance_shape` | number |  | `1` | ≥ 0.02 | α of the discrete-Γ distribution over site rates for protein DISTANCES — lower means more rate variation between sites. Inert while `protein_distance_gamma_categories` is 1, because one category has no spread. Only applies when sequence_type is AA or auto. Advanced. |
-| `pairwise_deletion` | boolean |  | `false` |  | exclude a gapped site only from the pairs it is missing in, rather than from every pair. ape's default is off (complete deletion), which keeps distances mutually comparable but discards a column if ANY sequence has a gap there — turn this on for gappy alignments. |
+| `protein_distance_shape` | number |  | `1` | ≥ 0.02 | α of the discrete-Γ distribution over site rates for protein DISTANCES: lower means more rate variation between sites. Inert while `protein_distance_gamma_categories` is 1, because one category has no spread. Only applies when sequence_type is AA or auto. Advanced. |
+| `pairwise_deletion` | boolean |  | `false` |  | exclude a gapped site only from the pairs it is missing in, rather than from every pair. ape's default is off (complete deletion), which keeps distances mutually comparable but discards a column if ANY sequence has a gap there: turn this on for gappy alignments. |
 | `gamma` | number |  | `0` | 0–10 | gamma shape for among-site rate variation in the DISTANCE correction; 0 disables. Not the ML +Γ, which is `ml_gamma_categories`. Advanced. |
-| `support_method` | `"bootstrap"` · `"alrt"` · `"abayes"` · `"shalrt"` |  | `"bootstrap"` |  | which branch support to attach. `bootstrap` resamples alignment columns and rebuilds the tree per replicate (uses `bootstrap`/`bootstrap_seed`). The three branch tests re-infer nothing: they score each internal branch against its two nearest-neighbour rearrangements under the ML model, three likelihood evaluations per branch instead of N whole re-inferences. `alrt` is the parametric test of Anisimova & Gascuel (2006), read against a mixture-of-chi-squares null, and it saturates at 99.985%. `abayes` is the Bayesian support of Anisimova et al. (2011). `shalrt` is the Shimodaira-Hasegawa-corrected variant (PhyML `-b -4`): the same three fits, but the gap is read against a null built by RELL-resampling their per-site log-likelihoods `sh_replicates` times from `bootstrap_seed` — slower than the other two, does not saturate, and usually more conservative. All three use `ml_model`/`ml_gamma_categories`/`ml_shape`/`ml_invariant` for the model, whichever `method` built the tree. Values: bootstrap (Bootstrap), alrt (aLRT), abayes (aBayes), shalrt (SH-aLRT). |
-| `bootstrap` | number |  | `100` | 0–1000 | bootstrap replicates; 0 disables. Each replicate rebuilds the whole tree, so cost scales with it — 100 is the conventional minimum for a published tree and is the panel's default. Only applies when support_method is bootstrap. |
+| `support_method` | `"bootstrap"` · `"alrt"` · `"abayes"` · `"shalrt"` |  | `"bootstrap"` |  | which branch support to attach. `bootstrap` resamples alignment columns and rebuilds the tree per replicate (uses `bootstrap`/`bootstrap_seed`). The three branch tests re-infer nothing: they score each internal branch against its two nearest-neighbour rearrangements under the ML model, three likelihood evaluations per branch instead of N whole re-inferences. `alrt` is the parametric test of Anisimova & Gascuel (2006), read against a mixture-of-chi-squares null, and it saturates at 99.985%. `abayes` is the Bayesian support of Anisimova et al. (2011). `shalrt` is the Shimodaira-Hasegawa-corrected variant (PhyML `-b -4`): the same three fits, but the gap is read against a null built by RELL-resampling their per-site log-likelihoods `sh_replicates` times from `bootstrap_seed`; slower than the other two, does not saturate, and usually more conservative. All three use `ml_model`/`ml_gamma_categories`/`ml_shape`/`ml_invariant` for the model, whichever `method` built the tree. Values: bootstrap (Bootstrap), alrt (aLRT), abayes (aBayes), shalrt (SH-aLRT). |
+| `bootstrap` | number |  | `100` | 0–1000 | bootstrap replicates; 0 disables. Each replicate rebuilds the whole tree, so cost scales with it: 100 is the conventional minimum for a published tree and is the panel's default. Only applies when support_method is bootstrap. |
 | `bootstrap_measure` | `"fbp"` · `"tbe"` |  | `"fbp"` |  | which bootstrap statistic to report. `fbp` is Felsenstein's proportion: the share of replicates that carry this exact branch: a yes/no question per replicate, so one taxon landing elsewhere makes the answer no, which is why a well-supported clade can read near zero on a large tree. `tbe` is the transfer bootstrap expectation (Lemoine et al. 2018, Nature 556:452-456): 1 minus the average number of taxa that would have to move to turn a replicate's nearest branch into this one, over the branch's depth. TBE reads higher than FBP on the same replicates and the two are NOT interchangeable, so say which one a number is. Both read the SAME replicates, so `tbe` costs no extra inference. Only applies when support_method is bootstrap. |
-| `bootstrap_seed` | number |  | `1` | ≥ 0 | seed for whichever resampling this run does — the bootstrap's replicates, or SH-aLRT's. The same seed always reproduces the same support values. Only applies when support_method is bootstrap or shalrt. Advanced. |
-| `sh_replicates` | number |  | `10000` | 1–1000000 | RELL replicates behind `shalrt` — resamples the three fits' per-site log-likelihoods, not the alignment, so a replicate costs microseconds rather than a whole re-inference. PhyML uses 10,000. Ignored unless `support_method` is `shalrt`. Only applies when support_method is shalrt. Advanced. |
-| `parsimony_rearrangement` | `"nni"` · `"spr"` · `"tbr"` |  | `"nni"` |  | parsimony topology search: `nni` hill-climbs by nearest-neighbour interchange, `spr` adds prune-and-regraft when NNI stalls (phangorn's own default), `tbr` adds bisect-and-reconnect when SPR stalls. Nested, not alternatives: each runs the cheaper moves first, because every NNI move is an SPR move and every SPR move is a TBR move. `tbr` searches the largest neighbourhood this tool offers — 1,950 distinct topologies against SPR's 814 on an 18-taxon tree — and rescores each candidate whole, where SPR scores incrementally, so it is markedly the slowest. Values: nni (Nearest-neighbour interchange), spr (Subtree prune-and-regraft), tbr (Tree bisection and reconnection). Only applies when method is parsimony. Advanced. |
+| `bootstrap_seed` | number |  | `1` | ≥ 0 | seed for whichever resampling this run does: the bootstrap's replicates, or SH-aLRT's. The same seed always reproduces the same support values. Only applies when support_method is bootstrap or shalrt. Advanced. |
+| `sh_replicates` | number |  | `10000` | 1–1000000 | RELL replicates behind `shalrt` · resamples the three fits' per-site log-likelihoods, not the alignment, so a replicate costs microseconds rather than a whole re-inference. PhyML uses 10,000. Ignored unless `support_method` is `shalrt`. Only applies when support_method is shalrt. Advanced. |
+| `parsimony_rearrangement` | `"nni"` · `"spr"` · `"tbr"` |  | `"nni"` |  | parsimony topology search: `nni` hill-climbs by nearest-neighbour interchange, `spr` adds prune-and-regraft when NNI stalls (phangorn's own default), `tbr` adds bisect-and-reconnect when SPR stalls. Nested, not alternatives: each runs the cheaper moves first, because every NNI move is an SPR move and every SPR move is a TBR move. `tbr` searches the largest neighbourhood this tool offers (1,950 distinct topologies against SPR's 814 on an 18-taxon tree) and rescores each candidate whole, where SPR scores incrementally, so it is markedly the slowest. Values: nni (Nearest-neighbour interchange), spr (Subtree prune-and-regraft), tbr (Tree bisection and reconnection). Only applies when method is parsimony. Advanced. |
 | `fastme_nni` | boolean |  | `true` |  | FastME refinement by nearest-neighbour interchange (ape's `nni = TRUE`). Only applies when method is fastme-bal or fastme-ols. Advanced. |
 | `fastme_spr` | boolean |  | `true` |  | FastME balanced refinement by subtree prune-and-regraft (ape's `spr = TRUE`). Only applies when method is fastme-bal. Advanced. |
 | `ml_model` | `"JC69"` · `"F81"` · `"K80"` · `"HKY"` · `"TN93"` · `"GTR"` |  | `"GTR"` |  | ML substitution model. Values: JC69 (JC69), F81 (F81), K80 (K80), HKY (HKY), TN93 (TN93), GTR (GTR). Only applies when method is ml, or when support_method is alrt or abayes or shalrt. Advanced. |
 | `ml_gamma_categories` | number |  | `1` | 1–8 | discrete-Γ rate categories for the rate heterogeneity across sites; 1 disables it. Only applies when method is ml, or when support_method is alrt or abayes or shalrt. Advanced. |
-| `ml_shape` | number |  | `1` | ≥ 0.02 | α of the discrete-Γ distribution over site rates — lower means more rate variation between sites. The starting value when the shape is estimated, and the fixed value when it is not. Inert while `ml_gamma_categories` is 1, because one category has no spread. Only applies when method is ml, or when support_method is alrt or abayes or shalrt. Advanced. |
+| `ml_shape` | number |  | `1` | ≥ 0.02 | α of the discrete-Γ distribution over site rates: lower means more rate variation between sites. The starting value when the shape is estimated, and the fixed value when it is not. Inert while `ml_gamma_categories` is 1, because one category has no spread. Only applies when method is ml, or when support_method is alrt or abayes or shalrt. Advanced. |
 | `ml_invariant` | number |  | `0` | 0–0.99 | proportion of sites that never change; 0 disables. The starting value when it is estimated. Only applies when method is ml, or when support_method is alrt or abayes or shalrt. Advanced. |
 | `ml_optimise_topology` | boolean |  | `true` |  | let the ML search move the topology. With this off the result is the Neighbor-Joining topology with ML branch lengths, and the engine says so in a warning. Only applies when method is ml. Advanced. |
-| `ml_rearrangement` | `"nni"` · `"spr"` · `"tbr"` |  | `"nni"` |  | topology search moves for the ML fit. `nni` moves one subtree past its neighbour and stops at the first topology no single move improves, which is a local optimum. `spr` runs that first and then sweeps prune-and-regraft, which reaches trees NNI cannot — at a quadratic number of rearrangements per sweep rather than a linear one. `tbr` runs both and then sweeps tree bisection and reconnection, which cuts a branch and rejoins the two halves by any pair of their branches: the largest neighbourhood here, measured at 1,950 distinct topologies against SPR's 814 on an 18-taxon tree, so roughly 2.4x an SPR sweep. Ignored unless `method` is `ml` and `ml_optimise_topology` is on. Values: nni (NNI), spr (NNI, then SPR), tbr (NNI, then SPR, then TBR). Only applies when method is ml. Advanced. |
+| `ml_rearrangement` | `"nni"` · `"spr"` · `"tbr"` |  | `"nni"` |  | topology search moves for the ML fit. `nni` moves one subtree past its neighbour and stops at the first topology no single move improves, which is a local optimum. `spr` runs that first and then sweeps prune-and-regraft, which reaches trees NNI cannot: at a quadratic number of rearrangements per sweep rather than a linear one. `tbr` runs both and then sweeps tree bisection and reconnection, which cuts a branch and rejoins the two halves by any pair of their branches: the largest neighbourhood here, measured at 1,950 distinct topologies against SPR's 814 on an 18-taxon tree, so roughly 2.4x an SPR sweep. Ignored unless `method` is `ml` and `ml_optimise_topology` is on. Values: nni (NNI), spr (NNI, then SPR), tbr (NNI, then SPR, then TBR). Only applies when method is ml. Advanced. |
 | `ml_optimise_rates` | boolean |  | `true` |  | fit the substitution rates rather than holding the model's own. Only applies when method is ml. Advanced. |
 | `ml_optimise_base_frequencies` | boolean |  | `true` |  | fit base frequencies rather than holding them equal. Only applies when method is ml. Advanced. |
 | `ml_optimise_shape` | boolean |  | `false` |  | fit the discrete-Γ shape rather than holding `ml_shape`. Costs a degree of freedom in AIC/BIC, and does nothing while `ml_gamma_categories` is 1. Only applies when method is ml. Advanced. |
@@ -823,7 +825,7 @@ Build a phylogeny from aligned nucleotide or protein sequences — distance meth
 | `bayesian_theta_prior_mean` | number |  | `0.036` | ≥ 0.0001 | mean of the Gamma prior on theta = 4N mu, in substitutions per site. Only applies when method is bayesian. Advanced. |
 | `bayesian_theta_shape` | number |  | `2` | ≥ 0.1 | shape of the Gamma prior on theta. Only applies when method is bayesian. Advanced. |
 | `bayesian_theta_start` | number |  | `0.02` | ≥ 0.0001 | starting theta of the chain (not a prior). Only applies when method is bayesian. Advanced. |
-| `midpoint_root` | boolean |  | `false` |  | root the result at its midpoint — a drawing convention, not evidence about where the true root is. Advanced. |
+| `midpoint_root` | boolean |  | `false` |  | root the result at its midpoint: a drawing convention, not evidence about where the true root is. Advanced. |
 | `ladderize` | boolean |  | `true` |  | order each node's children by clade size, so the drawing reads as a ladder. Changes the Newick's child order and nothing about the topology. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -835,7 +837,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `newick` | string |  | the tree in Newick format |
 | `tipCount` | number |  | number of tips (leaves) |
 | `statistics` | any |  | tree statistics: tips, height, total length, diameter, the branch-length distribution, Colless/Sackin imbalance, cherries, treeness, the Pybus-Harvey gamma with its two-tailed P, and the ultrametricity readouts gamma depends on (`isUltrametric`, `rootToTipSpread`, `clockDeviationInBranches`) |
-| `gamma` | number or null |  | the Pybus-Harvey gamma statistic: negative if branching clusters toward the root (an early burst), positive if toward the tips. A standard normal deviate under the constant-rate null — read it with `gammaP`, and only if `clockDeviationInBranches` is below 1 |
+| `gamma` | number or null |  | the Pybus-Harvey gamma statistic: negative if branching clusters toward the root (an early burst), positive if toward the tips. A standard normal deviate under the constant-rate null: read it with `gammaP`, and only if `clockDeviationInBranches` is below 1 |
 | `gammaP` | number or null |  | two-tailed P for `gamma` against the constant-rate (pure-birth) null |
 | `clockDeviationInBranches` | number or null |  | how far from clock-like the tree is, in MEAN BRANCH LENGTHS. `gamma` and any lineages-through-time reading assume an ultrametric tree; below 1 the raggedness cannot reorder a branching event, above it the statistic is partly rate variation and is not a diversification result |
 | `distanceMatrix` | any |  | the pairwise distance matrix the tree was built from |
@@ -892,7 +894,7 @@ Compare trees over the same taxa: the Robinson-Foulds distance between two of th
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `trees` | string[] | **yes** |  |  | two or more trees in Newick (NEXUS, PhyloXML and NeXML pastes are sniffed too) — wire `newick` outputs here. |
+| `trees` | string[] | **yes** |  |  | two or more trees in Newick (NEXUS, PhyloXML and NeXML pastes are sniffed too): wire `newick` outputs here. |
 | `mode` | `"majority"` · `"strict"` |  | `"majority"` |  | how strict the consensus is: strict keeps only clades in EVERY tree; majority keeps those above the cutoff. Values: majority (Majority-rule), strict (Strict). |
 | `cutoff` | number |  | `0.5` | 0.5–1 | the fraction of trees a clade must appear in for a majority consensus. Only applies when mode is majority. |
 | `sharedTaxaOnly` | boolean |  | `false` |  | prune every tree to the taxa they ALL share before comparing, instead of refusing a mismatch. The numbers then describe the pruned trees, and pruning can only remove or merge splits, so the distance is a lower bound on the disagreement between the trees as given. |
@@ -908,7 +910,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `normalized` | number |  | the same distance as a fraction of its maximum, 0 = identical topology, 1 = share nothing |
 | `distances` | any |  | every distance the comparison computes, not just RF |
 | `treeCount` | number |  | how many trees went into the consensus |
-| `comparedTaxa` | number |  | how many taxa the distances were computed over — under `sharedTaxaOnly` this is the shared set, which is smaller than either tree |
+| `comparedTaxa` | number |  | how many taxa the distances were computed over: under `sharedTaxaOnly` this is the shared set, which is smaller than either tree |
 | `prunedTaxa` | any |  | under `sharedTaxaOnly`: the labels dropped from each tree, so a comparison over a smaller set can never be read as one over the whole |
 
 </details>
@@ -1065,7 +1067,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Dot plot**: _Where does this sequence resemble itself or another, as a dot plot of repeats, inversions and shared regions?_
 
-Self-similarity or pairwise comparison of the subject as a dot plot — repeats, inversions and shared regions. Three real engines: exact k-mer (FlexiDot/dottup), windowed identity (seqinr) and windowed substitution-matrix scoring (EMBOSS dotmatcher), which answer different questions.
+Self-similarity or pairwise comparison of the subject as a dot plot: repeats, inversions and shared regions. Three real engines: exact k-mer (FlexiDot/dottup), windowed identity (seqinr) and windowed substitution-matrix scoring (EMBOSS dotmatcher), which answer different questions.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1082,7 +1084,7 @@ Self-similarity or pairwise comparison of the subject as a dot plot — repeats,
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `other` | string |  |  |  | the sequence to compare against — wire a record or name a library document; leave unset for self-vs-self. |
+| `other` | string |  |  |  | the sequence to compare against: wire a record or name a library document; leave unset for self-vs-self. |
 | `engine` | `"word"` · `"window"` · `"matrix"` |  | `"word"` |  | exact k-mer (blind to diverged repeats) · windowed identity · matrix-scored windows (the only one that grades a substitution). Values: word (Exact k-mer (dottup)), window (Windowed identity (seqinr)), matrix (Substitution matrix (dotmatcher)). |
 | `word_size` | number |  |  | 3–200 | k for the k-mer engine, or the window length for the other two. In bp. |
 | `reverse_complement` | boolean |  | `true` |  | also plot matches against the reverse complement (k-mer engine). Only applies when engine is word. |
@@ -1096,6 +1098,7 @@ Self-similarity or pairwise comparison of the subject as a dot plot — repeats,
 | `matrix` | `"EDNAFULL"` · `"EBLOSUM62"` |  |  |  | which substitution matrix scores the windows. Unset picks EDNAFULL for nucleotide and EBLOSUM62 for protein, as EMBOSS dotmatcher does. Values: EDNAFULL (EDNAFULL (nucleotide)), EBLOSUM62 (EBLOSUM62 (protein)). Only applies when engine is matrix. Advanced. |
 | `matrix_text` | string |  |  |  | a custom scoring matrix in EMBOSS/NCBI format, overriding `matrix`. Only applies when engine is matrix. Advanced. |
 | `dedupe` | boolean |  | `false` |  | drop the duplicate runs dotmatcher's two passes leave on the shared diagonal. Off matches upstream; a caller that COUNTS runs wants it on. Only applies when engine is matrix. Advanced. |
+| `null_replicates` | number |  |  | 2–500 | run the scored engine's permutation null this many times: each replicate re-plots a shuffled copy of the same sequences, and the spread of their run counts is what this plot's count is read against. Only the matrix engine has one. Left unset the experiment is not run: it costs one whole plot per replicate. Only applies when engine is matrix. Advanced. |
 | `convert_wobbles` | boolean |  | `false` |  | expand IUPAC ambiguity codes so a wobble matches what it stands for (FlexiDot). Only applies when engine is word. Advanced. |
 | `max_unknown_percent` | number |  | `0` | 0–100 | percentage of a k-mer allowed to be N (or X for protein) before it is skipped. In %. Only applies when engine is word. Advanced. |
 
@@ -1108,7 +1111,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `stats` | any |  | longest runs, run counts and per-sequence coverage |
 | `longestForward` | number |  | residues on the longest uninterrupted forward run |
 | `coverage` | number |  | fraction of the subject covered by at least one forward match (0–1) |
-| `plot` | any |  | the full result — segments or points, plus axis lengths |
+| `plot` | any |  | the full result · segments or points, plus axis lengths |
+| `chanceEstimate` | any |  | the scored engine's permutation null, when `null_replicates` asked for it: the mean and spread of the run counts shuffled copies of these sequences draw, and the replicates behind them. Null for the two engines whose chance figure is closed-form (`chance`), and when the experiment was not run |
 
 </details>
 
@@ -1135,7 +1139,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Dot plot grid**: _Which members of this sequence set share material with which, as an all-against-all grid of dot plots?_
 
-All-against-all dot plot over a sequence SET — EMBOSS `polydot`. Every ordered pair is plotted with the exact k-mer engine and laid out as an N×N grid, so shared regions, repeats and inversions across a whole family are visible in one picture. Answers a different question from `dot_plot`, which compares exactly two: this one ranks which members share material and how much. Wire many upstream record/sequence outputs into `sequences`, or name library documents.
+All-against-all dot plot over a sequence SET: EMBOSS `polydot`. Every ordered pair is plotted with the exact k-mer engine and laid out as an N×N grid, so shared regions, repeats and inversions across a whole family are visible in one picture. Answers a different question from `dot_plot`, which compares exactly two: this one ranks which members share material and how much. Wire many upstream record/sequence outputs into `sequences`, or name library documents.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1151,10 +1155,10 @@ All-against-all dot plot over a sequence SET — EMBOSS `polydot`. Every ordered
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `sequences` | string[] | **yes** |  |  | the set to compare all against all — wire several upstream outputs here, or list library document names/ids. |
+| `sequences` | string[] | **yes** |  |  | the set to compare all against all: wire several upstream outputs here, or list library document names/ids. |
 | `include_subject` | boolean |  | `true` |  | also include the node's subject (the open or wired record) as a member of the set. |
 | `word_size` | number |  | `6` | 3–200 | k. EMBOSS polydot's default is 6, which is smaller than dottup's because a grid of short panels needs a shorter word to show anything. In bp. |
-| `reverse_complement` | boolean |  | `true` |  | plot each pair against the reverse complement too. Not an EMBOSS capability — ours, so an inversion between two members is visible. |
+| `reverse_complement` | boolean |  | `true` |  | plot each pair against the reverse complement too. Not an EMBOSS capability: ours, so an inversion between two members is visible. |
 | `best_path_only` | boolean |  | `false` |  | reduce each panel's forward runs to a non-overlapping best path (EMBOSS dotpath). Advanced. |
 | `convert_wobbles` | boolean |  | `false` |  | expand IUPAC ambiguity codes so a wobble matches what it stands for. Advanced. |
 | `max_unknown_percent` | number |  | `0` | 0–100 | percentage of a k-mer allowed to be N (or X for protein) before it is skipped. In %. Advanced. |
@@ -1169,11 +1173,11 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `summary` | any |  | EMBOSS's per-sequence table — name, length, and the matches drawn in that sequence's whole column |
+| `summary` | any |  | EMBOSS's per-sequence table · name, length, and the matches drawn in that sequence's whole column |
 | `sequences` | any |  | the set as plotted, in grid order, with each member's length |
 | `memberCount` | number |  | members in the set (the grid is this squared) |
-| `sharingPairs` | number |  | off-diagonal panels carrying at least one shared word — how connected the set is, the leading diagonal excluded because a member always matches itself |
-| `grid` | any |  | the full result — every panel's runs plus its offset in the composite coordinate space |
+| `sharingPairs` | number |  | off-diagonal panels carrying at least one shared word: how connected the set is, the leading diagonal excluded because a member always matches itself |
+| `grid` | any |  | the full result: every panel's runs plus its offset in the composite coordinate space |
 
 </details>
 
@@ -1201,7 +1205,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Draw alignment**: _What does this window of an alignment look like as a figure?_
 
-Draw a block of an alignment as an SVG figure: the rows named, the residues shaded by how much of their column agrees with them, the column numbers over the block and Easel's Clustal conservation line under it. Wire `alignedSequences` from align_sequences. Name the window around whatever you are asking about — a variable site, a motif, a gap — because a 2,000-column alignment drawn at once shows nothing.
+Draw a block of an alignment as an SVG figure: the rows named, the residues shaded by how much of their column agrees with them, the column numbers over the block and Easel's Clustal conservation line under it. Wire `alignedSequences` from align_sequences. Name the window around whatever you are asking about (a variable site, a motif, a gap) because a 2,000-column alignment drawn at once shows nothing.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1237,10 +1241,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `firstColumn` | number |  | first column drawn, 1-based inclusive, AFTER clamping |
 | `lastColumn` | number |  | last column drawn, 1-based inclusive |
 | `columns` | number |  | columns in the WHOLE alignment, so the window can be read against it |
-| `meanIdentity` | number |  | mean per-column identity over the window drawn, 0-1 — the window's, not the alignment's |
-| `conservedColumns` | number |  | columns in the window every row agrees on and none gaps — the `*` marks |
+| `meanIdentity` | number |  | mean per-column identity over the window drawn, 0-1: the window's, not the alignment's |
+| `conservedColumns` | number |  | columns in the window every row agrees on and none gaps: the `*` marks |
 | `scheme` | string |  | the scheme ACTUALLY used, which is `identity` whenever `nucleotide` was asked for over protein rows |
-| `alphabet` | string |  | the alphabet the conservation line was computed for — Easel marks the strong and weak groups for protein only |
+| `alphabet` | string |  | the alphabet the conservation line was computed for: Easel marks the strong and weak groups for protein only |
 
 </details>
 
@@ -1268,7 +1272,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Draw tree**: _What does this tree look like as a figure?_
 
-Draw a tree as an SVG figure — rectangular, slanted, circular or unrooted, as a phylogram or a cladogram, with tip names, branch support and a scale bar. The same layout the phylogeny panel draws with, so the figure and the panel place every node identically. Wire `newick` from build_tree or edit_tree.
+Draw a tree as an SVG figure: rectangular, slanted, circular or unrooted, as a phylogram or a cladogram, with tip names, branch support and a scale bar. The same layout the phylogeny panel draws with, so the figure and the panel place every node identically. Wire `newick` from build_tree or edit_tree.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1281,11 +1285,11 @@ Draw a tree as an SVG figure — rectangular, slanted, circular or unrooted, as 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `newick` | string | **yes** |  |  | the tree to draw — wire `newick` from build_tree, or paste one. |
+| `newick` | string | **yes** |  |  | the tree to draw: wire `newick` from build_tree, or paste one. |
 | `layout` | `"rectangular"` · `"slanted"` · `"circular"` · `"unrooted"` |  | `"rectangular"` |  | drawing style; `unrooted` is the only honest one for a tree whose method inferred no root, because a rectangular drawing of it implies a root that was never inferred. Values: rectangular (Rectangular), slanted (Slanted), circular (Circular), unrooted (Unrooted). |
 | `width` | number |  | `640` | 200–4000 | figure width. In px. |
 | `height` | number |  | `480` | 200–4000 | figure height. In px. |
-| `branch_lengths` | boolean |  | `true` |  | phylogram: horizontal distance IS evolutionary distance. Off draws a cladogram, which shows the topology alone — and then no scale bar is drawn, because the drawing is not to scale. |
+| `branch_lengths` | boolean |  | `true` |  | phylogram: horizontal distance IS evolutionary distance. Off draws a cladogram, which shows the topology alone, and then no scale bar is drawn, because the drawing is not to scale. |
 | `tip_labels` | boolean |  | `true` |  | print each tip's name, reserving the gutter they need. |
 | `support` | boolean |  | `false` |  | print each internal branch's support value where it carries one. |
 | `min_support` | number |  | `50` | 0–100 | below this, a support value is not printed. Only applies when support is true. Advanced. |
@@ -1396,7 +1400,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Export tree**: _What does this tree look like in Newick, NEXUS, PhyloXML or NeXML?_
 
-Convert a tree between the four formats this workbench reads and writes — Newick, NEXUS, PhyloXML and NeXML — sniffing the input format rather than making the caller declare it. Newick loses annotations the richer formats carry, which is why the conversion is a step you choose rather than something done silently on export.
+Convert a tree between the four formats this workbench reads and writes (Newick, NEXUS, PhyloXML and NeXML) sniffing the input format rather than making the caller declare it. Newick loses annotations the richer formats carry, which is why the conversion is a step you choose rather than something done silently on export.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1422,7 +1426,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `text` | string |  | the tree written in the requested format |
-| `sourceFormat` | string |  | the format the input was sniffed as — check this when a conversion surprises you |
+| `sourceFormat` | string |  | the format the input was sniffed as: check this when a conversion surprises you |
 
 </details>
 
@@ -1450,13 +1454,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Select substitution model**: _Which substitution model do these data prefer, by AIC, AICc or BIC with Akaike weights?_
 
-Choose the substitution model for a maximum-likelihood phylogeny by fitting every candidate — model x rate-heterogeneity x invariant-sites — on ONE shared topology and ranking them by AIC, AICc or BIC with Akaike weights. Nucleotide and protein alignments both: a protein sweep ranks the empirical amino-acid matrices (LG, WAG, JTT, cpREV …), optionally each with the alignment's own residue frequencies (+F). Fitting on a shared topology is the point: a model test that also searched topologies would vary two things at once, and a log-likelihood measured on a different tree answers a different question. Wire the winning model into build_tree's `ml_model`, or `protein_model` for protein.
+Choose the substitution model for a maximum-likelihood phylogeny by fitting every candidate (model x rate-heterogeneity x invariant-sites) on ONE shared topology and ranking them by AIC, AICc or BIC with Akaike weights. Nucleotide and protein alignments both: a protein sweep ranks the empirical amino-acid matrices (LG, WAG, JTT, cpREV …), optionally each with the alignment's own residue frequencies (+F). Fitting on a shared topology is the point: a model test that also searched topologies would vary two things at once, and a log-likelihood measured on a different tree answers a different question. Wire the winning model into build_tree's `ml_model`, or `protein_model` for protein.
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
 - Every candidate is fitted on ONE shared topology, so only the model varies.
-- A protein matrix is empirical: its 190 exchangeabilities were estimated once and published, and are not refitted here — only the Γ shape, the invariant proportion and the branch lengths are.
+- A protein matrix is empirical: its 190 exchangeabilities were estimated once and published, and are not refitted here; only the Γ shape, the invariant proportion and the branch lengths are.
 
 **Does not:**
 - A ranking among the candidates fitted, not a claim that the best one is adequate.
@@ -1469,7 +1473,7 @@ Choose the substitution model for a maximum-likelihood phylogeny by fitting ever
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `sequences` | string[] | **yes** |  |  | aligned sequences — wire align_sequences' rows here, or name library documents. |
+| `sequences` | string[] | **yes** |  |  | aligned sequences · wire align_sequences' rows here, or name library documents. |
 | `include_subject` | boolean |  | `false` |  | also include the node's subject. |
 | `sequence_type` | `"auto"` · `"DNA"` · `"AA"` |  | `"auto"` |  | the alphabet: `auto` reads it off the sequences (a clear share of amino-acid letters that are not IUPAC nucleotides makes it protein), or force `DNA` or `AA`. A protein sweep ranks `protein_models` instead of `models`. Values: auto (Auto), DNA (Nucleotide), AA (Protein). |
 | `protein_models` | (`"JC69"` · `"WAG"` · `"JTT"` · `"LG"` · `"Dayhoff"` · `"cpREV"` · `"mtmam"` · `"mtArt"` · `"MtZoa"` · `"mtREV24"` · `"VT"` · `"RtREV"` · `"HIVw"` · `"HIVb"` · `"FLU"` · `"Blosum62"` · `"Dayhoff_DCMut"` · `"JTT_DCMut"` · `"Q.pfam"` · `"Q.LG"` · `"Q.bird"` · `"Q.mammal"` · `"Q.insect"` · `"Q.plant"` · `"Q.yeast"`)[] |  | `["JC69", "WAG", "JTT", "LG", "Dayhoff", "cpREV", "mtmam", "mtArt", "MtZoa", "mtREV24", "VT", "RtREV", "HIVw", "HIVb", "FLU", "Blosum62", "Dayhoff_DCMut", "JTT_DCMut", "Q.pfam", "Q.LG", "Q.bird", "Q.mammal", "Q.insect", "Q.plant", "Q.yeast"]` |  | candidate amino-acid models, ranked the same way: each is an empirical matrix whose exchangeabilities are fixed, so only the Γ shape, +I and the branch lengths are fitted. Used only when the sequences are protein. Only applies when sequence_type is AA or auto. |
@@ -1477,7 +1481,7 @@ Choose the substitution model for a maximum-likelihood phylogeny by fitting ever
 | `models` | (`"JC69"` · `"F81"` · `"K80"` · `"HKY"` · `"TN93"` · `"GTR"`)[] |  | `["JC69", "F81", "K80", "HKY", "TN93", "GTR"]` |  | candidate substitution models. Every one is fitted; the sweep costs one ML optimisation per candidate. |
 | `gamma_categories` | number[] |  | `[1, 4]` |  | discrete-Γ category counts to try. `[1]` is no rate heterogeneity; `[1, 4]` is the usual sweep and is the panel's default. |
 | `include_invariant` | boolean |  | `true` |  | also try each model with a proportion of invariant sites (+I), doubling the candidate count. |
-| `criterion` | `"AIC"` · `"AICc"` · `"BIC"` |  | `"AIC"` |  | which information criterion ranks the table. Changing it re-ranks candidates that are already fitted — it does not re-fit them. |
+| `criterion` | `"AIC"` · `"AICc"` · `"BIC"` |  | `"AIC"` |  | which information criterion ranks the table. Changing it re-ranks candidates that are already fitted: it does not re-fit them. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1486,11 +1490,11 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `best` | string |  | the winning model in the conventional shorthand (e.g. `GTR+G4+I`, `LG+F+G4`) |
-| `weight` | number |  | the winner's Akaike weight — the share of the evidence it carries. A low weight means the data do not choose between the top models, which is a finding and not a failure |
+| `weight` | number |  | the winner's Akaike weight: the share of the evidence it carries. A low weight means the data do not choose between the top models, which is a finding and not a failure |
 | `fits` | any |  | every candidate with its log-likelihood, free parameters, AIC/AICc/BIC and Akaike weight |
 | `candidates` | number |  | how many candidates were fitted |
-| `startingTree` | string |  | the ONE topology every candidate was fitted on, in Newick — reported because it is a shared assumption of the whole table |
-| `sequenceType` | string |  | the alphabet the sweep ranked — `DNA` or `AA`. Reported because `auto` decides it, and which family of models was ranked changes what the table means |
+| `startingTree` | string |  | the ONE topology every candidate was fitted on, in Newick: reported because it is a shared assumption of the whole table |
+| `sequenceType` | string |  | the alphabet the sweep ranked: `DNA` or `AA`. Reported because `auto` decides it, and which family of models was ranked changes what the table means |
 
 </details>
 
@@ -1538,8 +1542,8 @@ Which of these trees does the alignment reject? Fits every candidate tree under 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `sequences` | string[] | **yes** |  |  | aligned sequences — wire align_sequences' rows here, or name library documents. |
-| `trees` | string[] | **yes** |  |  | two or more candidate trees in Newick, each carrying every taxon of the alignment — wire `newick` outputs here. |
+| `sequences` | string[] | **yes** |  |  | aligned sequences · wire align_sequences' rows here, or name library documents. |
+| `trees` | string[] | **yes** |  |  | two or more candidate trees in Newick, each carrying every taxon of the alignment: wire `newick` outputs here. |
 | `tree_labels` | string[] |  |  |  | a name for each tree in the table, in the same order (default tree 1, tree 2, …). Advanced. |
 | `sequence_type` | `"auto"` · `"DNA"` · `"AA"` |  | `"auto"` |  | the alphabet: `auto` reads it off the sequences, or force `DNA` or `AA`. Values: auto (Auto), DNA (Nucleotide), AA (Protein). |
 | `ml_model` | `"JC69"` · `"F81"` · `"K80"` · `"HKY"` · `"TN93"` · `"GTR"` |  | `"GTR"` |  | the nucleotide substitution model every tree is fitted under. Values: JC69 (JC69), F81 (F81), K80 (K80), HKY (HKY), TN93 (TN93), GTR (GTR). Only applies when sequence_type is DNA or auto. |
@@ -1594,7 +1598,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Transform tree**: _What does this tree look like re-rooted, pruned, ladderized, or with weak branches collapsed?_
 
-Edit a tree that is already built — re-root it (at its midpoint, on an outgroup, or remove the root), prune taxa away or down to a set, ladderize it, or collapse branches that are too weakly supported or too short to believe. Pruning the TREE keeps the branch lengths estimated from the full alignment, which is a different answer from rebuilding without those taxa.
+Edit a tree that is already built: re-root it (at its midpoint, on an outgroup, or remove the root), prune taxa away or down to a set, ladderize it, or collapse branches that are too weakly supported or too short to believe. Pruning the TREE keeps the branch lengths estimated from the full alignment, which is a different answer from rebuilding without those taxa.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1613,9 +1617,9 @@ Edit a tree that is already built — re-root it (at its midpoint, on an outgrou
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `newick` | string | **yes** |  |  | the tree to edit — wire `newick` from build_tree, or paste one. |
+| `newick` | string | **yes** |  |  | the tree to edit: wire `newick` from build_tree, or paste one. |
 | `operation` | `"reroot-midpoint"` · `"reroot-outgroup"` · `"unroot"` · `"prune-keep"` · `"prune-remove"` · `"ladderize"` · `"collapse"` |  | `"reroot-midpoint"` |  | what to do to the tree. Values: reroot-midpoint (Re-root at the midpoint), reroot-outgroup (Re-root on an outgroup), unroot (Remove the root (unroot)), prune-keep (Prune down to these taxa), prune-remove (Prune these taxa away), ladderize (Ladderize (presentation only)), collapse (Collapse weak or short branches). |
-| `taxa` | string[] |  |  |  | tip labels — the outgroup for a re-root, or the taxa to keep/remove for a prune. Only applies when operation is reroot-outgroup or prune-keep or prune-remove. |
+| `taxa` | string[] |  |  |  | tip labels · the outgroup for a re-root, or the taxa to keep/remove for a prune. Only applies when operation is reroot-outgroup or prune-keep or prune-remove. |
 | `position` | number |  | `0` | 0–1 | where along the outgroup edge the root lands, 0 = at the outgroup, 1 = at its sister. Only applies when operation is reroot-outgroup. Advanced. |
 | `min_support` | number |  | `0` | 0–100 | contract any branch whose support is below this (0 = do not). Only applies when operation is collapse. |
 | `max_length` | number |  | `0` | 0–1 | collapse any branch shorter than this (0 = do not). Only applies when operation is collapse. |
@@ -1628,7 +1632,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `newick` | string |  | the edited tree |
-| `tipCount` | number |  | tips remaining — the number to check after a prune |
+| `tipCount` | number |  | tips remaining · the number to check after a prune |
 | `statistics` | any |  | statistics RE-DERIVED for the edited tree, because rerooting or pruning changes them and the previous numbers beside a changed tree would be wrong. Absent for `ladderize`, which only reorders tips and changes no statistic |
 
 </details>
@@ -1657,7 +1661,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Tree statistics**: _What shape does this tree have: tips, height, balance, the gamma statistic, lineages through time, and the patristic distances?_
 
-Describe a tree without rebuilding it: its shape statistics (tips, height, balance, the gamma statistic), the lineages-through-time curve, and the patristic distance matrix — the path lengths through the tree, which is what to compare against the alignment distances that built it.
+Describe a tree without rebuilding it: its shape statistics (tips, height, balance, the gamma statistic), the lineages-through-time curve, and the patristic distance matrix; the path lengths through the tree, which is what to compare against the alignment distances that built it.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1674,7 +1678,9 @@ Describe a tree without rebuilding it: its shape statistics (tips, height, balan
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `newick` | string | **yes** |  |  | the tree to describe — wire `newick` from build_tree, or paste one. |
+| `newick` | string | **yes** |  |  | the tree to describe: wire `newick` from build_tree, or paste one. |
+| `sequences` | string[] |  |  |  | the ALIGNED sequences this tree was built from, for the parsimony fit: wire align_sequences' rows, or name library documents. Omit for the shape statistics alone; a tip the alignment does not carry is refused by name rather than scored against a gap. |
+| `transition_matrix` | boolean |  | `true` |  | score transitions (A↔G, C↔T) more cheaply than transversions, using the transition/transversion cost matrix, instead of counting every change alike. Equal costs overstate how much evolution a topology requires, because transitions are chemically far more frequent. Only applies when sequences is set. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1704,6 +1710,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `patristicMap.label` | string |  |  |
 | `patristicMap.title` | string |  |  |
 | `tipCount` | number |  | number of tips |
+| `parsimony` | any |  | how well this topology fits the alignment: the implied substitution count, the minimum and maximum a tree of these data could imply, and the consistency and retention indices derived from them. Null when no alignment was given |
 
 </details>
 

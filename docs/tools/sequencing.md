@@ -2,7 +2,7 @@
 
 _Trace reading, base calling, construct verification, read QC and alignment to a reference._
 
-28 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+29 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -29,6 +29,7 @@ _Trace reading, base calling, construct verification, read QC and alignment to a
 | [`recompute_trace_quality`](#recompute_trace_quality) | What Phred quality does each of this trace's calls earn, measured from its peaks? |
 | [`restore_trace_file_calls`](#restore_trace_file_calls) | Put the open read back on its file's own calls. |
 | [`scan_noncanonical_translation`](#scan_noncanonical_translation) | Does a ribosome change frame, read through a stop codon, or translate a short ORF on any of these transcripts? |
+| [`scan_read_end_periodicity`](#scan_read_end_periodicity) | Do these reads end at regular intervals, at which period and in which register, and do they end at a fixed distance from a motif? |
 | [`scan_small_rna_signature`](#scan_small_rna_signature) | Do these small RNAs show a 10-nt ping-pong overlap, and how are their lengths and strands distributed? |
 | [`summarise_read_methylation`](#summarise_read_methylation) | Is each molecule over this region methylated as a whole, unmethylated as a whole, or partly, and do the reads fall into separate populations? |
 | [`trace_raw_signal`](#trace_raw_signal) | What did the instrument record before processing: scans, baselines and peak values per channel? |
@@ -43,7 +44,7 @@ _Trace reading, base calling, construct verification, read QC and alignment to a
 
 **Adopt trace calls**: _Replace the open read's calls with TraceTuner's._
 
-Replace a Sanger read's own base calls with TraceTuner's, on the trace that is open, so the rest of the editor works from the re-called read: its sequence, its consensus, its verification against a reference, and every export. The signal is untouched — this is the same electropherogram with a second opinion about where the bases are — and every coordinate already on the read is carried across the peaks it sits on, so a trim window, a hand-corrected call and an annotation all follow. Reports what moved and what could not be placed. Use `call_bases_from_trace` instead to ASK what the re-call says without changing the read.
+Replace a Sanger read's own base calls with TraceTuner's, on the trace that is open, so the rest of the editor works from the re-called read: its sequence, its consensus, its verification against a reference, and every export. The signal is untouched (this is the same electropherogram with a second opinion about where the bases are) and every coordinate already on the read is carried across the peaks it sits on, so a trim window, a hand-corrected call and an annotation all follow. Reports what moved and what could not be placed. Use `call_bases_from_trace` instead to ASK what the re-call says without changing the read.
 
 <sub>returns new records · runs locally on the engine</sub>
 
@@ -561,7 +562,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Compare reads to reference**: _Where do this set of reads, aligned in one frame, differ from the reference, and what does each change do to the protein?_
 
-Compare a SET of sequencing reads against one reference in ONE shared frame: align every read to the reference, vote a consensus column by column, and report the positions where the reads differ from it, each with the change it makes to the protein. This is the whole-plate answer that grading reads one at a time cannot give — a variant is accepted only when every covering read agrees, so a single bad call does not become a mutation. Reads arrive as records or bases; the reference is the record this step runs on.
+Compare a SET of sequencing reads against one reference in ONE shared frame: align every read to the reference, vote a consensus column by column, and report the positions where the reads differ from it, each with the change it makes to the protein. This is the whole-plate answer that grading reads one at a time cannot give: a variant is accepted only when every covering read agrees, so a single bad call does not become a mutation. Reads arrive as records or bases; the reference is the record this step runs on.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -578,7 +579,7 @@ Compare a SET of sequencing reads against one reference in ONE shared frame: ali
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `reads` | string[] |  |  |  | the reads to compare — wire a batch of trace RECORDS in (their names come with them, and the per-read table is keyed by name), wire plain sequences, or name project documents. |
+| `reads` | string[] |  |  |  | the reads to compare: wire a batch of trace RECORDS in (their names come with them, and the per-read table is keyed by name), wire plain sequences, or name project documents. |
 | `quality_filter` | boolean |  | `false` |  | mask low-quality bases before the vote. Off by default, deliberately: a comparison shows what the FILES say before it shows what a filter says. |
 | `min_phred` | number |  | `20` | 0–60 | mask any single base below this phred score. Only applies when quality_filter is true. |
 | `end_phred` | number |  | `20` | 0–60 | end trimming: the read becomes readable where three consecutive bases reach this score, and everything outside is masked. A Sanger read is unreliable at both ends by construction, which is why the ends are trimmed by RUN rather than per base. Only applies when quality_filter is true. |
@@ -590,13 +591,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `consensus` | string |  | the voted consensus as a sequence, gaps and unresolved insertions removed — the sequence to hand on |
+| `consensus` | string |  | the voted consensus as a sequence, gaps and unresolved insertions removed: the sequence to hand on |
 | `alignmentFigure` | string or null |  | the reference and every read in the shared frame, 80 columns around the first ACCEPTED change (else the first difference, else the start), shaded by column identity; draw_alignment draws any other window of `alignedReads` |
 | `variants` | any |  | one row per column where a read differs from the reference: its position, the reference base, the voted base, whether the vote ACCEPTED it, the coverage behind it and the consequence for the protein |
-| `accepted` | number |  | how many of those the vote accepted — every covering read agreed |
+| `accepted` | number |  | how many of those the vote accepted: every covering read agreed |
 | `coveragePct` | number | % | how much of the reference any read covers at all |
 | `identityPct` | number | % | of the covered columns, how many match the reference |
-| `perRead` | any |  | each read's own coverage, identity and substitution / deletion / insertion counts, plus how often it disagrees with the accepted consensus — the row that says WHICH read is the problem |
+| `perRead` | any |  | each read's own coverage, identity and substitution / deletion / insertion counts, plus how often it disagrees with the accepted consensus: the row that says WHICH read is the problem |
 | `gaps` | any |  | stretches of the reference no read covers, as 1-based inclusive runs. A clean comparison over 60% of a construct is not a verified construct, and this is the half that says so |
 | `conclusion` | string |  | the run's headline in one sentence, generated from THIS result and identical to the words the panel shows |
 | `cautions` | any |  | every caution this comparison raises, each naming its own subject: uncovered stretches, reads that reach across only part of the frame, reads that dissent from the accepted consensus, insertions the reads could not resolve, mixed peaks |
@@ -664,9 +665,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `consensus` | string |  | the consensus, compact (no spacers) — what you would export or align |
+| `consensus` | string |  | the consensus, compact (no spacers): what you would export or align |
 | `length` | number |  | its length in bases |
-| `ambiguousPositions` | number |  | positions written as an IUPAC code. Wire it into a gate — but read `readsUsed` first, because the number means two different things |
+| `ambiguousPositions` | number |  | positions written as an IUPAC code. Wire it into a gate, but read `readsUsed` first, because the number means two different things |
 | `readsUsed` | number |  | how many reads went in. With 1, an ambiguity is low confidence; with 2, it is disagreement |
 | `trimmedFromEnds` | number |  | positions the consensus's own trimming stage removed |
 | `reading` | string |  | the same sentence the editor shows for this run, generated from it |
@@ -696,7 +697,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Demultiplex reads**: _Which index did each read come from, and how many cannot be assigned reliably?_
 
-Assign reads to the index each one came from, and say how many could NOT be assigned reliably — a hit further from a barcode than the set's guaranteed correction radius is not that barcode, and counting it as one is how a demultiplexing report hides a failed run.
+Assign reads to the index each one came from, and say how many could NOT be assigned reliably: a hit further from a barcode than the set's guaranteed correction radius is not that barcode, and counting it as one is how a demultiplexing report hides a failed run.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -725,7 +726,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `hits` | any |  | each read with the barcode it was assigned to and the distance |
 | `assigned` | number |  | reads assigned within the guaranteed correction radius |
-| `ambiguous` | number |  | reads whose nearest barcode is further than the set can correct — these are NOT that sample |
+| `ambiguous` | number |  | reads whose nearest barcode is further than the set can correct: these are NOT that sample |
 
 </details>
 
@@ -840,7 +841,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Draw trace**: _Draw this window of the read as a figure._
 
-Draw a window of a Sanger read as an SVG figure: the four dye traces over their called bases, the per-base Phred bars and a base ruler. The same geometry the Chromatogram tab draws with, so the figure and the tab put every peak in the same place. Name the window around whatever you are asking about — a mutation site, a trim bound, an ambiguous call — because a whole 1,000-base read drawn at once shows nothing.
+Draw a window of a Sanger read as an SVG figure: the four dye traces over their called bases, the per-base Phred bars and a base ruler. The same geometry the Chromatogram tab draws with, so the figure and the tab put every peak in the same place. Name the window around whatever you are asking about (a mutation site, a trim bound, an ambiguous call) because a whole 1,000-base read drawn at once shows nothing.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -872,7 +873,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `firstBase` | number |  | first base drawn, 1-based inclusive, AFTER clamping into the read |
 | `lastBase` | number |  | last base drawn, 1-based inclusive |
 | `sequence` | string |  | the calls in the window drawn, so the picture and the string cannot disagree |
-| `meanQuality` | number |  | mean Phred over the window drawn, or 0 when the file carries no confidence — read `hasQuality` beside it rather than reading 0 as bad calls |
+| `meanQuality` | number |  | mean Phred over the window drawn, or 0 when the file carries no confidence: read `hasQuality` beside it rather than reading 0 as bad calls |
 | `hasQuality` | boolean |  | whether this file carries per-base confidence at all |
 
 </details>
@@ -1193,7 +1194,7 @@ Read ribosome-profiling (Ribo-seq) footprints aligned to transcripts: the P-site
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
-- The reads are ribosome footprints aligned to transcript sequences (a transcriptome alignment), so RNAME is a transcript and the plus strand is the sense strand — unless genome_annotation_gtf is given, when RNAME is a chromosome and the GTF decides which transcript and strand each read belongs to.
+- The reads are ribosome footprints aligned to transcript sequences (a transcriptome alignment), so RNAME is a transcript and the plus strand is the sense strand: unless genome_annotation_gtf is given, when RNAME is a chromosome and the GTF decides which transcript and strand each read belongs to.
 - The annotation's 5' UTR, CDS and 3' UTR lengths describe the same transcripts the reads were aligned to; CDS lengths include the stop codon.
 - Enough reads span annotated start codons to show the P-site offset; one offset per read length holds across the sample.
 
@@ -1212,7 +1213,7 @@ Read ribosome-profiling (Ribo-seq) footprints aligned to transcripts: the P-site
 | `alignment_sam` | string | **yes** |  |  | the footprints as SAM, aligned to transcript sequences (samtools view -h of a transcriptome BAM). |
 | `genome_annotation_gtf` | string |  |  |  | a GTF, when the SAM is aligned to a GENOME rather than to transcripts: every read is lifted onto the transcripts whose exons contain it (RiboCode's coordinate transform), and the regions come from the GTF instead of annotation_tsv. |
 | `annotation_tsv` | string |  |  |  | riboWaltz's annotation table, tab-separated with the header transcript, l_tr, l_utr5, l_cds, l_utr3: the 5' UTR, CDS (stop included) and 3' UTR length of every transcript. Without it the open record is the only annotated transcript, its CDS feature giving the regions. |
-| `transcript` | string |  |  |  | the transcript to detail (P sites per nucleotide and codon, ORF calls), as RNAME spells it. Defaults to the open record's name. |
+| `transcript` | string |  |  |  | the transcript to detail (P sites per nucleotide and codon, ORF calls), as RNAME spells it. Defaults to the open record's name, or, when the open record is a stretch of the genome the reads were aligned to (named like 20:35278418-35285272), to the transcript on it with most footprints. |
 | `transcript_fasta` | string |  |  |  | that transcript's sequence as FASTA, for the ORF calls. Defaults to the open record when its name is the transcript. Advanced. |
 | `flanking` | number |  | `6` | ≥ 1 | nucleotides a read must extend past the reference codon on both sides to train the offsets. |
 | `reference_codon` | `"start"` · `"stop"` |  | `"start"` |  | train the offsets on reads around the start codon or around the second-to-last codon. |
@@ -1246,7 +1247,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `codons` | any |  | the detailed transcript's P sites per codon in the CDS frame (5' UTR and CDS codons first, then 3' UTR): 0-based first-codon position, codons per region and the per-codon counts |
 | `orfs` | any |  | the detailed transcript's translated ORFs: 0-based start, stop-codon start, type, frame sums, coverage, the two Wilcoxon p-values, combined and adjusted p, RPKM, protein |
 | `orfCount` | number |  | ORFs called translated on the detailed transcript |
-| `record` | object or null |  | the open transcript with every translated ORF written on as a CDS feature (start codon through stop codon), what the panel's add-to-map writes. Empty when the detailed transcript is not the open record or no ORF was called |
+| `record` | object or null |  | the open record with every translated ORF written on as a CDS feature (start codon through stop codon, in its exons when the record is a stretch of the genome), what the panel's add-to-map writes. Empty when the detailed transcript is neither the open record nor on it, or no ORF was called |
 | `psitePlot` | object or null |  | the detailed transcript's P sites per nucleotide (1-based position), the lane the panel draws over the map |
 | `psitePlot.x` | number[] |  |  |
 | `psitePlot.series` | object[] |  |  |
@@ -1300,7 +1301,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Read sequencing QC**: _Is a disappointing read the clone's fault or the run's, from the provider's coverage table or summary?_
 
-Read the QC files a sequencing provider returns alongside the reads: a per-base COVERAGE table, or a Plasmidsaurus summary (k-mer composition and the contamination estimate with its named source). These are the numbers that say whether a disappointing read is the clone's fault or the run's — a base called wrong under 3x coverage is a sequencing problem, not a cloning one. For a coverage table it also measures the track's SHAPE, because a mean has none: a run averaging 200x with one uncovered region reads as excellent. The provider states one number and two shapes — 20x for an accurate consensus, and a large gap or a sudden large increase meaning an assembly issue or a mixture of plasmid species — so the longest stretch under the line and the largest change in level are both measured and located. How large is large is NOT a number they publish, and none is invented here: the shapes are reported and the call is the reader's.
+Read the QC files a sequencing provider returns alongside the reads: a per-base COVERAGE table, or a Plasmidsaurus summary (k-mer composition and the contamination estimate with its named source). These are the numbers that say whether a disappointing read is the clone's fault or the run's: a base called wrong under 3x coverage is a sequencing problem, not a cloning one. For a coverage table it also measures the track's SHAPE, because a mean has none: a run averaging 200x with one uncovered region reads as excellent. The provider states one number and two shapes (20x for an accurate consensus, and a large gap or a sudden large increase meaning an assembly issue or a mixture of plasmid species) so the longest stretch under the line and the largest change in level are both measured and located. How large is large is NOT a number they publish, and none is invented here: the shapes are reported and the call is the reader's.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1316,7 +1317,7 @@ Read the QC files a sequencing provider returns alongside the reads: a per-base 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `text` | string | **yes** |  |  | the file's contents — a per-base coverage TSV (pos / ref / reads_all), or the provider's summary text. |
+| `text` | string | **yes** |  |  | the file's contents · a per-base coverage TSV (pos / ref / reads_all), or the provider's summary text. |
 | `kind` | `"auto"` · `"perbase"` · `"plasmidsaurus"` |  | `"auto"` |  | which report this is; `auto` sniffs it. Values: auto (Detect from the contents), perbase (Per-base coverage table), plasmidsaurus (Plasmidsaurus summary). |
 | `coverage_line` | number |  | `20` | ≥ 1 | the depth a position must reach to count as well covered. The default is the provider's own published line and nothing of ours; raise it for a construct you intend to publish. |
 | `step_window` | number |  | `25` | ≥ 1 | positions either side of a boundary whose MEDIAN depth is compared, when looking for a sudden change in level. A median over a window rather than two adjacent positions, so one spike is not a step and a real change in level is. Advanced. |
@@ -1329,14 +1330,14 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `kind` | string |  | which report was actually read |
 | `perbase` | any |  | per-base coverage: positions counted, mean/min/max read depth, and how many positions reach 20x |
-| `minCoverage` | number or null |  | the LOWEST depth anywhere in the read — the number that decides whether a disagreement with the reference is believable. Null for a Plasmidsaurus summary, which measures no depth |
+| `minCoverage` | number or null |  | the LOWEST depth anywhere in the read: the number that decides whether a disagreement with the reference is believable. Null for a Plasmidsaurus summary, which measures no depth |
 | `positionsAbove20x` | number or null |  | positions at 20x or better, out of the total. Null for a Plasmidsaurus summary |
 | `contaminationPct` | number or null | % | Plasmidsaurus' contamination estimate, as a percentage. Null when the summary states none, and for a coverage table: a 0 would read as a clean run nobody measured |
-| `contaminationSource` | string or null |  | what the provider says the contaminant IS — the half of the estimate that tells you what to do about it. Null when the summary names none, and for a coverage table |
+| `contaminationSource` | string or null |  | what the provider says the contaminant IS: the half of the estimate that tells you what to do about it. Null when the summary names none, and for a coverage table |
 | `plasmidsaurus` | any |  | the whole parsed summary, including the raw text it came from |
 | `shape` | any |  | the coverage track's SHAPE: its median, how many positions fall under the line and in how many separate runs, the longest such run with its coordinates and its floor, and the largest change in level with the position it is at |
-| `longestGap` | number or null |  | positions in the longest unbroken stretch under the coverage line — the provider's first warning shape. 0 means no position falls under it; null for a Plasmidsaurus summary, which has no track |
-| `largestStepFold` | number or null |  | the largest sustained rise in depth, as a multiple — the provider's second warning shape. Branch on this rather than re-deriving it from the profile. Null when no step could be measured (a track shorter than two windows, or a Plasmidsaurus summary): a 0 is not a fold |
+| `longestGap` | number or null |  | positions in the longest unbroken stretch under the coverage line: the provider's first warning shape. 0 means no position falls under it; null for a Plasmidsaurus summary, which has no track |
+| `largestStepFold` | number or null |  | the largest sustained rise in depth, as a multiple: the provider's second warning shape. Branch on this rather than re-deriving it from the profile. Null when no step could be measured (a track shorter than two windows, or a Plasmidsaurus summary): a 0 is not a fold |
 | `depthProfile` | object or null |  | the depth track drawn: the MINIMUM and the mean depth per window, with the coverage line and the track's median as rules, so a drop-out reads as a drop-out rather than being averaged away. Null for a Plasmidsaurus summary, which measures no track |
 | `depthProfile.x` | number[] |  |  |
 | `depthProfile.series` | object[] |  |  |
@@ -1377,7 +1378,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Read structure consensus**: _Which base pairs does a Stockholm alignment's consensus structure state, and how many aligned rows actually form each one?_
 
-Read the consensus RNA secondary structure a Stockholm alignment states in its `#=GC SS_cons` line (WUSS, the notation Rfam and Infernal write), and measure how well the aligned rows actually support it. Reports the base pairs, what each unpaired column is (hairpin, bulge, multifurcation, external, insertion, local end), and per pair the fraction of rows whose two bases form a canonical or GU wobble pair. Use it to check whether a family's published structure is borne out by the sequences, or to pull a pair table out of an alignment for drawing. Reading only, and it REFUSES a Pfam alignment by name: `SS_cons` is two alphabets, and Pfam writes protein DSSP states in the same field, where C/H/E are pseudoknot letters in WUSS — parsing one as the other would invent base pairs for a protein.
+Read the consensus RNA secondary structure a Stockholm alignment states in its `#=GC SS_cons` line (WUSS, the notation Rfam and Infernal write), and measure how well the aligned rows actually support it. Reports the base pairs, what each unpaired column is (hairpin, bulge, multifurcation, external, insertion, local end), and per pair the fraction of rows whose two bases form a canonical or GU wobble pair. Use it to check whether a family's published structure is borne out by the sequences, or to pull a pair table out of an alignment for drawing. Reading only, and it REFUSES a Pfam alignment by name: `SS_cons` is two alphabets, and Pfam writes protein DSSP states in the same field, where C/H/E are pseudoknot letters in WUSS; parsing one as the other would invent base pairs for a protein.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1407,11 +1408,11 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `pairs` | number |  | base pairs the consensus states |
 | `columns` | number |  | alignment width the annotation covers |
 | `rows` | number |  | aligned sequences the support was measured over |
-| `pairTable` | any |  | per column, its partner column or -1 — the same shape `pairTable` returns, so it wires straight into an arc drawing |
+| `pairTable` | any |  | per column, its partner column or -1: the same shape `pairTable` returns, so it wires straight into an arc drawing |
 | `pairList` | any |  | every pair as {i, j}, plus `knotLetter` when it came from a pseudoknot letter rather than a bracket |
 | `roles` | any |  | per column, what its glyph said: pair, hairpin, bulge, multifurcation, external, insertion or missing |
-| `medianSupport` | number |  | the median, over pairs that any row spans, of the fraction of those rows forming a canonical or wobble pair. The panel's own headline number — a family whose structure is real sits high here, and a low value means the rows do not do what the annotation says |
-| `support` | any |  | per column, {observed, paired} or null where the column is unpaired — the denominator travels so a caller can say "no evidence" instead of drawing a zero |
+| `medianSupport` | number |  | the median, over pairs that any row spans, of the fraction of those rows forming a canonical or wobble pair. The panel's own headline number: a family whose structure is real sits high here, and a low value means the rows do not do what the annotation says |
+| `support` | any |  | per column, {observed, paired} or null where the column is unpaired: the denominator travels so a caller can say "no evidence" instead of drawing a zero |
 | `alphabet` | string |  | which alphabet the `SS_cons` line was written in: `wuss`, `protein-dssp`, or `unknown` |
 
 </details>
@@ -1581,12 +1582,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `events` | any |  | every non-canonical event found: transcript, kind (frameshift, readthrough, uORF, dORF), 0-based first and last nucleotide, frameshift direction, readthrough stop codon, and the transcript's log-odds |
+| `events` | any |  | every non-canonical event found: transcript, kind (frameshift, readthrough, uORF, dORF), 0-based first and last nucleotide on the transcript, frameshift direction, readthrough stop codon, the transcript's log-odds, the chromosome, strand and 0-based genome bases it covers (genome), and the same bases on the open record (onRecord, empty when the record is not that genome) |
 | `eventCount` | number |  | events found across every scanned transcript |
 | `transcripts` | any |  | per scanned transcript: mean reads per nucleotide, the score of the annotated, predicted and canonical-only paths, the log-odds and how many events the predicted path holds |
 | `scanned` | number |  | transcripts above the coverage threshold |
 | `skipped` | number |  | transcripts below it |
 | `model` | any |  | the trained model: states in each model, coverage bins, the share of ORFs with each UTR and the mean feature lengths it learned |
+| `record` | object or null |  | the open genome record with every event written on: a frameshift's or read-through's bases as a misc_feature, a short upstream or downstream ORF as a CDS in its exons. Empty when the open record is not the scanned genome, or a window of it, or no event lies on it |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 
 </details>
@@ -1614,11 +1616,118 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### scan_read_end_periodicity
+
+**Scan read end periodicity**: _Do these reads end at regular intervals, at which period and in which register, and do they end at a fixed distance from a motif?_
+
+Ask where short reads end: whether their 5' or 3' ends repeat every so many nucleotides (3 for ribosomes and co-translational decay, about 10 for a DNA helix on a nucleosome), scored by chi-square for every period in a range against a null that keeps each end's surrounding bases, so a nuclease's taste for some bases is not read as a rhythm; which phase the period keeps along the sequence, which shows a frame change; the strongest waves of the Fourier spectrum; and whether ends pile up at a set distance from a motif, a cut site. Takes alignments (SAM) or per-base count tracks (wiggle).
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed</sub>
+
+**Assumes:**
+- One read end marks one event: the reads were not trimmed at that end by quality or fragmented at random.
+- A wiggle holds whole counts per base (read ends or P sites). A normalised track is refused, because the null deals counts out.
+- The reference, when open or given, is the sequence the reads were aligned to; without it the null cannot match on sequence.
+
+**Does not:**
+- One region of up to 500,000 nt at a time, each strand on its own.
+- A real period also scores at its multiples; the smallest divisor holding at least half the strongest z is reported as the period.
+- The permutation p-value cannot fall below 1 / (permutations + 1).
+- Regular ends show regular cutting or protection, not what did it.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `alignment_sam` | string |  |  |  | the reads as SAM (samtools view -h). Give this or coverage_plus_wig. |
+| `coverage_plus_wig` | string |  |  |  | whole counts per base on the forward strand as a wiggle, instead of alignments. |
+| `coverage_minus_wig` | string |  |  |  | the reverse strand's counts, wiggle. |
+| `reference_fasta` | string |  |  |  | the sequence the reads were aligned to, or a window of it named like 20:35278418-35285272. Defaults to the open record when its name matches. Advanced. |
+| `contig` | string |  |  |  | the reference sequence to read, as the alignment names it. Defaults to the open record's, else the one with most reads. |
+| `start` | number |  |  | ≥ 1 | first base of the region, 1-based. Defaults to the start of the open record or of the sequence. |
+| `end` | number |  |  | ≥ 1 | last base of the region, 1-based. |
+| `read_end` | `"5"` · `"3"` |  | `"5"` |  | which end of each read to count. Values: 5 (5′ end), 3 (3′ end). |
+| `distinct` | boolean |  | `false` |  | count each position once however many reads end there, so copies of one molecule weigh one. |
+| `min_length` | number |  |  | ≥ 1 | shortest read used, in aligned nucleotides. |
+| `max_length` | number |  |  | ≥ 1 | longest read used, in aligned nucleotides. |
+| `min_period` | number |  | `2` | ≥ 2 | shortest period scored, in nucleotides. |
+| `max_period` | number |  | `30` | 2–500 | longest period scored. |
+| `match_bases` | `"0"` · `"2"` · `"4"` · `"6"` |  | `"4"` |  | bases around the end the null keeps, half on each side of the break; 0 ignores the sequence. |
+| `permutations` | number |  | `200` | 19–5000 | times the ends are dealt out again to build the null. |
+| `seed` | number |  | `0` | ≥ 0 | seed of the permutations, so a run can be repeated. Advanced. |
+| `register_window` | number |  | `500` | ≥ 10 | width of the windows the favoured phase is followed in, in nucleotides. Advanced. |
+| `motif` | string |  | `""` |  | a motif to look for cut sites around, in IUPAC letters (needs the reference). |
+| `motif_from` | number |  | `8` |  | start of the cut window, in nucleotides from the motif's first base. |
+| `motif_to` | number |  | `20` |  | end of the cut window, in nucleotides from the motif's first base. |
+| `motif_flank` | number |  | `30` | 1–500 | nucleotides shown on each side of the motif in the profile. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `best` | any |  | per strand: the called period, its z against the matched null, the scan-wide p, and the period with the highest z of all (a multiple of it, when they differ) |
+| `periods` | any |  | per strand and period: chi-square, its p under even cutting, the matched null's mean and standard deviation, z, permutation p, ends per phase (phase 0 is the region's first base), the fullest phase and its share |
+| `register` | any |  | per strand: the favoured phase of the called period in each window along the region (0-based start, exclusive end), its ends and share. A phase that changes and stays changed marks a frame shift |
+| `spectrum` | any |  | per strand: the five strongest waves of the Fourier spectrum, period, amplitude and amplitude over the spectrum's mean |
+| `cutSites` | any |  | the motif's sites (0-based in the region, with strand), ends at each distance from its first base on the motif's strand and the other, and the cut window's count against the matched null. Null without a motif |
+| `reads` | number |  | read ends (or counts) inside the region |
+| `region` | any |  | the sequence and the 1-based stretch of it that was read |
+| `periodPlot` | object or null |  | z against the matched null for every period, one series per strand |
+| `periodPlot.x` | number[] |  |  |
+| `periodPlot.series` | object[] |  |  |
+| `periodPlot.series[].name` | string |  |  |
+| `periodPlot.series[].y` | (number or null)[] |  |  |
+| `periodPlot.xLabel` | string |  |  |
+| `periodPlot.yLabel` | string |  |  |
+| `periodPlot.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `periodPlot.title` | string |  |  |
+| `periodPlot.rules` | object[] |  |  |
+| `periodPlot.rules[].y` | number |  |  |
+| `periodPlot.rules[].label` | string |  |  |
+| `cutPlot` | object or null |  | ends at each distance from the motif's first base, on the motif's strand and the other |
+| `cutPlot.x` | number[] |  |  |
+| `cutPlot.series` | object[] |  |  |
+| `cutPlot.series[].name` | string |  |  |
+| `cutPlot.series[].y` | (number or null)[] |  |  |
+| `cutPlot.xLabel` | string |  |  |
+| `cutPlot.yLabel` | string |  |  |
+| `cutPlot.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `cutPlot.title` | string |  |  |
+| `cutPlot.rules` | object[] |  |  |
+| `cutPlot.rules[].y` | number |  |  |
+| `cutPlot.rules[].label` | string |  |  |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "scan_read_end_periodicity",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### scan_small_rna_signature
 
 **Scan small RNA signature**: _Do these small RNAs show a 10-nt ping-pong overlap, and how are their lengths and strands distributed?_
 
-Read a small-RNA alignment: the ping-pong overlap signature (pairs of a forward and a reverse read at each overlap, with the z-score of each overlap against the rest of the window), the overlap probability h, reads per position and polarity, the size distribution per polarity with its strand bias, and a plain count of the 5' base. A 10-nt overlap standing above the window is the signature of a slicer-dependent piRNA amplification loop.
+Read a small-RNA alignment: the ping-pong overlap signature (pairs of a forward and a reverse read at each overlap, with the z-score of each overlap against the rest of the window), the overlap probability h, reads per position and polarity, the size distribution per polarity with its strand bias, and the base composition at every position of the read (the U of a primary piRNA at position 1, the A of its partner at position 10). A 10-nt overlap standing above the window is the signature of a slicer-dependent piRNA amplification loop.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1629,10 +1738,10 @@ Read a small-RNA alignment: the ping-pong overlap signature (pairs of a forward 
 
 **Does not:**
 - The z-score is relative to the overlap window scanned, not to a null model of shuffled reads: widening the window moves every z.
-- The 5' base is a COUNT off the reads and is graded by no oracle; it is never a validated readout.
+- Base composition is read over the query and target size classes together, on the reads as sequenced; it says nothing of which reads pair.
 - No clustering, no per-cluster signature and no comparison between samples.
 
-**Validated:** against the reference implementation by 2 golden suites.
+**Validated:** against the reference implementation by 3 golden suites.
 
 **Arguments**
 
@@ -1660,7 +1769,21 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `peakOverlap` | any |  | the overlap with the highest z on the merged row, its z and its pair count |
 | `sizes` | any |  | reads per length and polarity, the reference's strand bias, and each length's z against the other lengths |
 | `counts` | any |  | reads per position and polarity |
-| `fiveEnd` | any |  | reads starting with each base, and their share. A COUNT, graded by no oracle |
+| `composition` | any |  | percent A, C, G and T at each position of the reads in the query and target size classes, from the 5' end as sequenced (FastQC's per-base sequence content) |
+| `fiveEnd` | any |  | those reads by their first base, with each base's share: a primary piRNA starts with U (T here) |
+| `tenth` | any |  | those reads by their tenth base: ping-pong leaves A there on the partner of a U-first piRNA |
+| `signaturePlot` | object or null |  | the z-score of each overlap on the merged row |
+| `signaturePlot.x` | number[] |  |  |
+| `signaturePlot.series` | object[] |  |  |
+| `signaturePlot.series[].name` | string |  |  |
+| `signaturePlot.series[].y` | (number or null)[] |  |  |
+| `signaturePlot.xLabel` | string |  |  |
+| `signaturePlot.yLabel` | string |  |  |
+| `signaturePlot.mark` | `"line"` · `"bar"` · `"point"` |  |  |
+| `signaturePlot.title` | string |  |  |
+| `signaturePlot.rules` | object[] |  |  |
+| `signaturePlot.rules[].y` | number |  |  |
+| `signaturePlot.rules[].label` | string |  |  |
 | `reads` | number |  | alignments read |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 
@@ -1758,7 +1881,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Trace raw signal**: _What did the instrument record before processing: scans, baselines and peak values per channel?_
 
-The UNPROCESSED signal of a Sanger trace: how many scans the instrument recorded, where each channel's baseline sits, the peak raw value, and how many scans analysis discarded off the front as dye front. This separates an instrument problem from an analysis problem — a read whose analyzed trace looks wrong while its raw channels are clean was mis-analyzed, not mis-run, and a baseline spread far above the others names the channel responsible. ABIF only: SCF and ZTR store no raw channels, and this refuses rather than substituting the processed ones.
+The UNPROCESSED signal of a Sanger trace: how many scans the instrument recorded, where each channel's baseline sits, the peak raw value, and how many scans analysis discarded off the front as dye front. This separates an instrument problem from an analysis problem: a read whose analyzed trace looks wrong while its raw channels are clean was mis-analyzed, not mis-run, and a baseline spread far above the others names the channel responsible. ABIF only: SCF and ZTR store no raw channels, and this refuses rather than substituting the processed ones.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -1783,7 +1906,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `droppedFromFront` | number |  | scans analysis discarded off the front (dye front and primer peak). Gate on it: an unusually long discard is a run that took a long time to resolve |
 | `peakRawValue` | number |  | the largest raw sample across all four channels |
 | `baselineSpread` | number |  | highest channel baseline minus lowest. A large spread is one dye channel sitting high, which analysis removes and a raw view shows |
-| `baseline` | any |  | per-channel median raw sample (A/C/G/T) — the offset analysis subtracts |
+| `baseline` | any |  | per-channel median raw sample (A/C/G/T): the offset analysis subtracts |
 
 </details>
 
@@ -1877,7 +2000,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Trim trace**: _Where should this read's low-quality ends be cut, by the method named?_
 
-Trim a Sanger read's low-quality ends, by either of the two methods that answer different questions: the instrument's own Mott record as written into the file, or a sliding mean-Phred window computed here. Returns the kept interval as 1-based inclusive bounds, and the mean quality of what it KEPT beside the mean of what it DISCARDED — the pair that says whether the trim was worth making, because a trim whose discarded ends score no worse than the bases it left has shortened the read for nothing.
+Trim a Sanger read's low-quality ends, by either of the two methods that answer different questions: the instrument's own Mott record as written into the file, or a sliding mean-Phred window computed here. Returns the kept interval as 1-based inclusive bounds, and the mean quality of what it KEPT beside the mean of what it DISCARDED: the pair that says whether the trim was worth making, because a trim whose discarded ends score no worse than the bases it left has shortened the read for nothing.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -1935,7 +2058,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Verify construct**: _Where does the sequencing result differ from the designed construct, and what does each difference land in?_
 
-Compare a sequencing RESULT against the construct you designed and say what differs, where, and what it lands in. Aligns the two, reports every substitution, indel and uncalled position, then maps each onto the design's features and ranks them by Ensembl's published consequence severity — so a pipeline can gate on 'nothing worse than synonymous' rather than on a bare difference count.
+Compare a sequencing RESULT against the construct you designed and say what differs, where, and what it lands in. Aligns the two, reports every substitution, indel and uncalled position, then maps each onto the design's features and ranks them by Ensembl's published consequence severity, so a pipeline can gate on 'nothing worse than synonymous' rather than on a bare difference count.
 
 <sub>read-only · runs locally on the engine</sub>
 
@@ -1951,8 +2074,8 @@ Compare a sequencing RESULT against the construct you designed and say what diff
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `design` | string | **yes** |  |  | the construct you INTENDED — wire an upstream record or name a library document. Its features come with it, and they are what turns a difference into a consequence. |
-| `result` | string | **yes** |  |  | what actually came back from sequencing — wire a record or name a document. |
+| `design` | string | **yes** |  |  | the construct you INTENDED · wire an upstream record or name a library document. Its features come with it, and they are what turns a difference into a consequence. |
+| `result` | string | **yes** |  |  | what actually came back from sequencing: wire a record or name a document. |
 | `word_size` | number |  | `16` | 8–64 | alignment limit `wordSize`, as the Verify panel's own slider sets it. Advanced. |
 | `band_margin` | number |  | `32` | 0–4096 | alignment limit `bandMargin`, as the Verify panel's own slider sets it. Advanced. |
 | `min_result_fraction` | number |  | `0.2` | 0–1 | alignment limit `minResultFraction`, as the Verify panel's own slider sets it. Advanced. |
@@ -1969,13 +2092,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `identity` | number | % | positions where design and result agree, over the aligned length, as a PERCENTAGE — 100 for an exact match, not 1 |
-| `differenceCount` | number |  | substitutions, insertions and deletions found — NOT counting positions the sequencer could not call |
+| `identity` | number | % | positions where design and result agree, over the aligned length, as a PERCENTAGE: 100 for an exact match, not 1 |
+| `differenceCount` | number |  | substitutions, insertions and deletions found: NOT counting positions the sequencer could not call |
 | `uncalledPositions` | number |  | positions the result could not call. Counted apart from differences on purpose: an uncalled base is not a mutation, and folding the two together reports a clean read as a damaged one |
-| `worstConsequence` | string |  | the most severe consequence term any affected feature carries, by Ensembl's published ranking — the one value a gate should read |
-| `affectedFeatures` | any |  | features with a real difference, missing bases or uncalled positions — worst first |
+| `worstConsequence` | string |  | the most severe consequence term any affected feature carries, by Ensembl's published ranking: the one value a gate should read |
+| `affectedFeatures` | any |  | features with a real difference, missing bases or uncalled positions: worst first |
 | `differences` | any |  | every difference with its 1-based position on the design and a one-line description |
-| `largeEvents` | any |  | structural events — a dropped cassette or a duplicated span reads as one event here rather than as hundreds of substitutions |
+| `largeEvents` | any |  | structural events: a dropped cassette or a duplicated span reads as one event here rather than as hundreds of substitutions |
 | `report` | any |  | the whole verification, including the alignment frame and band |
 
 </details>
@@ -2026,10 +2149,10 @@ Grade a sequencing read against a reference (✓ verified / ⚠ near / ~ partial
 | `target_name` | string |  | `"reference"` |  | what to call the reference in the report row. |
 | `read_name` | string |  | `"read"` |  | what to call the read in the report row. |
 | `target_len` | number | **yes** |  | ≥ 1 | reference length in bp. In bp. |
-| `verified_ungapped_pct` | number |  | `99.5` | 0–100 | ungapped identity required to grade a read verified — NOT the gap-inclusive `identity` output. In %. |
+| `verified_ungapped_pct` | number |  | `99.5` | 0–100 | ungapped identity required to grade a read verified: NOT the gap-inclusive `identity` output. In %. |
 | `verified_coverage_pct` | number |  | `99` | 0–100 | reference coverage required to grade a read verified. In %. |
 | `verified_max_gaps` | number |  | `0` | ≥ 0 | gaps tolerated in a verified alignment. |
-| `near_ungapped_pct` | number |  | `95` | 0–100 | ungapped identity required to grade a read near — NOT the gap-inclusive `identity` output. In %. |
+| `near_ungapped_pct` | number |  | `95` | 0–100 | ungapped identity required to grade a read near: NOT the gap-inclusive `identity` output. In %. |
 | `near_coverage_pct` | number |  | `80` | 0–100 | reference coverage required to grade a read near. In %. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -2042,8 +2165,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `identity` | number | % | gap-inclusive identity % (BLAST convention) |
 | `mismatches` | number |  | mismatch count |
 | `report` | any |  | the row that goes in the record: target, read, grade, ungapped identity, coverage, mismatches and indel events |
-| `coveragePct` | number | % | how much of the reference the read actually covers — a perfect identity over 20% of the target is not a verified clone |
-| `indelEvents` | number |  | insertion/deletion EVENTS, not bases — one 12 bp deletion is one event |
+| `coveragePct` | number | % | how much of the reference the read actually covers: a perfect identity over 20% of the target is not a verified clone |
+| `indelEvents` | number |  | insertion/deletion EVENTS, not bases: one 12 bp deletion is one event |
 | `result` | any |  | the full alignment result (matches, mismatches, gaps, identities) |
 
 </details>
