@@ -51,6 +51,26 @@ tool's `sequences`, `parts` or `document` arguments name — including a chromat
 as `{file: {name: "read_F.ab1", base64: "…"}}` and named in `document`. A tool that needs a subject and gets none refuses
 by name: supply it, do not guess.
 
+## Coordinates and units
+
+Established by calling each tool on an input whose answer was known in advance, not read off a
+schema. Hold to these when you quote a position to the user or hand one tool's number to another:
+
+- Positions are **0-based**. A feature, ORF, guide or primer footprint has an **inclusive** `end`,
+  always on the forward strand, with a `forward` flag for which strand it is on; the thing's own
+  sequence is the reverse complement of that span when `forward` is false.
+- A fragment from `digest_fragments` has an **exclusive** `end` — `end - start` bases — and a
+  fragment crossing the origin reports `end` below `start` with `wraps: true`.
+- `find_restriction_sites` gives `top` and `bot`: the bases before the cut on each strand.
+  Biopython's `Bio.Restriction` reports one more for the same cut.
+- Alignment spans and the sentences built from them are **1-based and inclusive**.
+- `gc_content` returns a fraction and `record_composition` a percentage, for the same quantity.
+- `convert_mass_moles` answers in the units of `amount_unit` and `mass_unit`, defaulting to **pmol**
+  and **ng**, and the result does not repeat them. Set them when you quote the number.
+
+The full table, with the exchange that proved each row, is in `docs/protocol.md` under
+"Coordinates, units and the conventions behind them".
+
 ## Reporting results: proofread against the synthesis block
 
 - Each result carries `structuredContent`, and a result that makes a scientific claim also carries a

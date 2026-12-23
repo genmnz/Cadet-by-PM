@@ -661,7 +661,11 @@ def main():
                      ("TOOLS", "\n" + render_readme_catalogue(readme_groups) + "\n")])
     rewrite(PLUGIN_README, [("COUNT", str(shown)), ("VALIDATED", str(validated)), ("DOMAINS", str(domains)),
                             ("PLUGIN", render_plugin_domains(readme_groups))])
+    # How many tools name the unit of an output field, so the protocol guide can tell a caller when
+    # to fall back to the conventions table instead of asserting that every unit is declared.
+    with_units = sum(1 for t in listed if '"x-unit"' in json.dumps(t.get("outputSchema") or {}))
     rewrite(PROTOCOL, [("SERVER", render_server(init, resources)),
+                       ("XUNIT", str(with_units)), ("XUNIT_TOTAL", str(len(listed))),
                        ("SCIENTIFIC", str(shown)), ("VALIDATED", str(validated)),
                        ("WORKSPACE", str(len(groups.get("workspace") or []))),
                        ("DOMAINCOUNT", str(domains)),

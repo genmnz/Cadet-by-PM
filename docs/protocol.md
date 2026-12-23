@@ -18,6 +18,7 @@ The rest is prose, and every example below is a real exchange with the server.
 - [Naming the molecule: `_subject`](#naming-the-molecule-_subject)
 - [More records: `_files`](#more-records-_files)
 - [What a result contains](#what-a-result-contains)
+- [Coordinates, units and the conventions behind them](#coordinates-units-and-the-conventions-behind-them)
 - [Errors and refusals](#errors-and-refusals)
 - [Tool metadata](#tool-metadata)
 - [Full descriptions: `describe_tools`](#full-descriptions-describe_tools)
@@ -293,7 +294,7 @@ A successful `tools/call` returns:
 
 | Part | What it is |
 |---|---|
-| `structuredContent` | the answer as JSON, matching the tool's `outputSchema`. Fields carrying a unit say so in `x-unit` (`°C`, `bp`, `nM`, …). This is the part to compute from |
+| `structuredContent` | the answer as JSON, matching the tool's `outputSchema`. This is the part to compute from. <!-- XUNIT:START -->61<!-- XUNIT:END --> of the <!-- XUNIT_TOTAL:START -->407<!-- XUNIT_TOTAL:END --> tools name the unit of an output field in `x-unit` (`°C`, `bp`, `nM`, …); for the rest the unit is the one in [Coordinates, units and the conventions behind them](#coordinates-units-and-the-conventions-behind-them) or the default of the input that chose it |
 | `content[0]` | the full engine result as JSON text. It is often richer than `structuredContent`: `design_primers`, for example, adds each primer's footprint, coordinates and GC, and the product sequence |
 | `content` `resolved:` block | the subject the tool acted on, and where it came from |
 | `content` explanation block | the conclusion in a sentence; **What would undermine this**, the caveats this particular run earned; **How it was derived**, the method and its citation; then the readouts as `name: value` |
@@ -307,6 +308,71 @@ A 1864 bp product from a 17 / 14 nt pair melting at 59.5 / 59.8 °C, annealing a
 What would undermine this:
 - Both primers sit on the template's own ends, so this amplifies the WHOLE open record (1864 bp) rather than a part of it …
 - No buffer was stated, so every temperature here is in the nearest-neighbour defaults rather than in your mix. … Set `conditions` to design in the reaction you will run.
+```
+
+## Coordinates, units and the conventions behind them
+
+Two numbers can be right and still disagree, and nothing in a schema says which convention produced
+one. Everything in this section was established by **calling the tool on an input whose answer is
+known by construction** — a 16 bp sequence with one BamHI site at a counted position, a built ORF of
+known length, a 51 bp fragment — and comparing what came back. None of it was read off a schema or a
+description; where the two differ, what the server does is what is written here.
+
+### Coordinates
+
+| Reported by | Base | End | Strand |
+|---|---|---|---|
+| features (`auto_annotate`, `find_genes`), ORFs (`find_orfs`), guides (`crispr_design_guides`), primer footprints | **0-based** | **inclusive**: `end - start + 1` bases | always the **forward** strand, whichever strand the thing is on; a separate `forward` flag says which. A reverse feature's own sequence is the reverse complement of `seq[start:end+1]` |
+| fragments (`digest_fragments`) | **0-based** | **exclusive**: `end - start` bases | top strand. A fragment crossing the origin of a circular record has `end` **less than** `start`, with `wraps: true` |
+| cut sites (`find_restriction_sites`) | **0-based** | `top` and `bot` are the positions the two strands are cut at, counted as the number of bases before the cut | an `overhangSeq` of `bot - top` bases and `kind` of `5'` or `3'` |
+| alignments (`align_pair`, `align_sequences` summaries, `spans`) | **1-based** | **inclusive** | n/a |
+| `primer_check` | `foot_start` is **0-based**; the sentence in the same result says "position 1" for the same site, because prose is written for a bench reader | | `strand` is `1` or `-1` |
+
+Worked examples, each one a real exchange:
+
+```text
+AAAAAGGATCCAAAAA with BamHI → {"top": 6, "bot": 10, "overhangSeq": "GATC", "kind": "5'"}
+```
+
+The site begins at index 5 and BamHI cuts `G^GATCC`, so six bases sit before the cut on the top
+strand and ten before it on the bottom. **Biopython reports 7 for the same cut**, because
+`Bio.Restriction` counts from 1; subtract one to compare.
+
+```text
+GGG ATG AAAAAAAAAAAAAAAAAAAAAAAAAAA TAA GGG → {"start": 3, "end": 35, "length": 33}
+```
+
+The `A` of the start codon is index 3 and the last base of the stop codon is index 35: 33 bases, so
+`end` is inclusive.
+
+```text
+pUC19 cut with EcoRI and HindIII → {"start": 396, "end": 447, "top_seq": 51 bases}
+                                   {"start": 447, "end": 396, "wraps": true, "top_seq": 2635 bases}
+```
+
+`447 - 396` is 51, so a fragment's `end` is exclusive — the one place in the catalogue where it is.
+The second fragment runs the other way round the circle, which is what `end < start` means.
+
+### Units
+
+| Reported by | Unit | Watch for |
+|---|---|---|
+| `gc_content` | a **fraction**: `{"gc": 0.5}` | `record_composition` reports the same quantity as `gcPercent: 50`. Both are correct; they are not interchangeable |
+| `convert_mass_moles` | `amount` is in the unit of `amount_unit`, which **defaults to `pmol`**, and `mass` in that of `mass_unit`, which defaults to `ng` | the result does not echo either unit, so a caller that leaves them unset and reads `amount` as moles is out by 10¹² |
+| `melting_temperature`, every `*_temperature` argument | °C | — |
+| `quantify_dpcr` | `lambda` is copies per partition, `copiesPerUl` copies per µl of the analysed volume | — |
+| `protein_properties` | `mw` in Da, `pI` dimensionless | — |
+
+### Checking one of these yourself
+
+Pick a tool, give it an input whose answer you can count, and compare. The sequence above is the
+whole method:
+
+```bash
+curl -sS -X POST https://cadett.vercel.app/mcp \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_restriction_sites",
+       "arguments":{"_subject":{"sequence":"AAAAAGGATCCAAAAA"},"enzymes":["BamHI"]}}}'
 ```
 
 ## Errors and refusals

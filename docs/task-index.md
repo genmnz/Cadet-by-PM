@@ -13,6 +13,13 @@ Tools take the molecule as `_subject` (one of `sequence`, `accession` + `source`
 [More records: `_files`](protocol.md#more-records-_files). A refusal saying no project is open means
 no file was named, not that the endpoint cannot do it.
 
+**Before you compare a coordinate or a unit with another tool's**, read
+[Coordinates, units and the conventions behind them](protocol.md#coordinates-units-and-the-conventions-behind-them).
+Cut sites and features are 0-based, a fragment's `end` is exclusive where a feature's is inclusive,
+alignment spans are 1-based, `gc_content` reports a fraction where `record_composition` reports a
+percentage, and `convert_mass_moles` answers in picomoles unless told otherwise. Each of those was
+established by calling the tool on an input whose answer was known in advance.
+
 The calling contract is in
 [protocol.md](protocol.md); every argument and output is in [tools/](tools/README.md); three worked
 examples are in [quickstart.md](quickstart.md).
