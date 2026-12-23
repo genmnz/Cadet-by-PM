@@ -51,6 +51,33 @@ tool's `sequences`, `parts` or `document` arguments name — including a chromat
 as `{file: {name: "read_F.ab1", base64: "…"}}` and named in `document`. A tool that needs a subject and gets none refuses
 by name: supply it, do not guess.
 
+## Working on part of a record
+
+No tool cuts a feature out of a record, and most tools act on the whole subject. Nine take a
+`feature` argument and scope themselves to it, `translate_sequence` and `codon_usage_analysis`
+among them. For every other tool, including `design_primers`, `gc_content`, `digest_fragments` and
+`crispr_design_guides`, work a region this way:
+
+1. `auto_annotate` (or `find_genes`) for the feature's `start` and `end`.
+2. Pass `seq[start:end + 1]` as the `sequence` of `_subject` — the end is inclusive.
+3. Reverse-complement that span first when the feature has `forward: false`, or the protein and the
+   primers come out of the wrong strand.
+
+Say which you did. "Primers for the resistance gene" designed on the whole plasmid amplifies the
+whole plasmid, and the product length is the tell.
+
+## When a tool refuses on shape
+
+A refusal naming a property or a value is about the SHAPE of the call, never the science, and the
+answer is always in that tool's own input schema rather than in another attempt:
+
+- Tables differ between tools of the same field. `relative_expression` takes `ct_table` as a header
+  row of gene names with one row per sample, plus a separate `groups` line per sample, where
+  neighbouring tools take a long table with Target, Sample and Cq columns.
+- An enum is refused with "must be equal to one of the allowed values" and no list. Spell the value
+  exactly as the tool's own description writes it — `t.test`, not `t_test` — and read the schema
+  rather than guessing a second time.
+
 ## Coordinates and units
 
 Established by calling each tool on an input whose answer was known in advance, not read off a
