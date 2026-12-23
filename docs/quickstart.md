@@ -37,7 +37,7 @@ GGATCCAAAA"*. One site, cutting after position 1. If you get a confident answer 
 visible, the server was not added and your assistant is guessing, which is the whole thing this is
 here to stop.
 
-If 394 tools are more than your client wants to hold at once, connect
+If the whole catalogue is more than your client wants to hold at once, connect
 `https://cadett.vercel.app/mcp/discover` instead: two tools, a search and a runner, reaching all of
 them. One field only, say qPCR, is `https://cadett.vercel.app/mcp/qpcr`. See
 [protocol.md](protocol.md#smaller-listings-mcpdiscover-and-sections).

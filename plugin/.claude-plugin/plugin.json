@@ -2,7 +2,7 @@
   "name": "cadet",
   "displayName": "Cadet",
   "version": "2.3.2",
-  "description": "A free, private research and discovery engine for the life sciences. Claude computes with 390+ validated tools across 61 domains, flags what is unusual in your data and tests it with the false discovery rate controlled, and proofreads its answers against each result's conclusion, caveats and method.",
+  "description": "A free, private research and discovery engine for the life sciences. Claude computes with 390+ tools across 61 domains, most of them validated against their field's reference software, flags what is unusual in your data and tests it with the false discovery rate controlled, and proofreads its answers against each result's conclusion, caveats and method.",
   "author": {
     "name": "Project Melad",
     "url": "https://github.com/genmnz"

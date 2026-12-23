@@ -46,14 +46,17 @@ using exactly one of:
 - `sample`: a bundled example (`list_samples` lists them)
 - `file`: `{name, text}` or `{name, base64}` for a file the user gave you
 
-Pass further records as `_files`; their records become the library documents that a tool's
-`sequences`, `parts` or `document` arguments name. A tool that needs a subject and gets none refuses
+Pass further records as `_files`, each with a `name`; they become the library documents that a
+tool's `sequences`, `parts` or `document` arguments name — including a chromatogram, which is passed
+as `{file: {name: "read_F.ab1", base64: "…"}}` and named in `document`. A tool that needs a subject and gets none refuses
 by name: supply it, do not guess.
 
 ## Reporting results: proofread against the synthesis block
 
-- Each result carries `structuredContent` and a synthesis block: the conclusion, then **what would
-  undermine it**, then **how it was derived** (method, inputs, settings). Lead with the conclusion,
+- Each result carries `structuredContent`, and a result that makes a scientific claim also carries a
+  synthesis block: the conclusion, then **what would undermine it**, then **how it was derived**
+  (method, inputs, settings). A tool that only transforms its input — a reverse complement, a
+  translation, a GC fraction — returns the value alone. Lead with the conclusion,
   quote the numbers as returned, and pass on every caveat that applies to the user's case. A caveat
   that says the input was wrong for the question (the whole record scored as one frame, the wrong
   genetic code, too few reads) comes before the number, not after it.

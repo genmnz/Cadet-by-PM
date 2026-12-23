@@ -3,8 +3,9 @@
 **A research and discovery engine for the life sciences, inside Claude. Free and private.**
 
 Claude reasons well, but a melting temperature, a Gibson overlap or a ΔΔCq recalled from memory can be
-fluent, confident and wrong. Cadet gives Claude <!-- COUNT:START -->394<!-- COUNT:END --> validated
-scientific tools across <!-- DOMAINS:START -->61<!-- DOMAINS:END --> domains, so it computes the answer,
+fluent, confident and wrong. Cadet gives Claude <!-- COUNT:START -->394<!-- COUNT:END --> scientific
+tools across <!-- DOMAINS:START -->61<!-- DOMAINS:END --> domains, <!-- VALIDATED:START -->343<!-- VALIDATED:END -->
+of them validated against their field's reference software, so it computes the answer,
 shows how it got there, and helps you find the question worth asking next.
 
 ## Discovery first
@@ -152,6 +153,9 @@ name instead of returning an empty result that reads as an answer.
 The plugin connects the full server. To give Claude one field's tools instead, point the connector at
 that domain's endpoint, for example `https://cadett.vercel.app/mcp/novelty-discovery`,
 `https://cadett.vercel.app/mcp/qpcr` or `https://cadett.vercel.app/mcp/crispr`.
+
+The MIT licence in this folder covers the plugin itself — this manifest and skill. The engine behind
+the URL is proprietary software by Project Melad, offered as the hosted service above.
 
 Every tool, with the question it answers: https://github.com/genmnz/Cadet-by-PM#-every-domain-every-tool ·
 Documentation: https://cadet.by-pm.workers.dev/docs/api/mcp ·

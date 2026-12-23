@@ -628,6 +628,10 @@ def main():
     for v in groups.values():
         v.sort(key=lambda t: title_of(t).lower())
     shown = sum(len(v) for k, v in groups.items() if k != "workspace")
+    # "validated" is a claim, so it is counted, not asserted: a tool earns it by declaring what it
+    # was graded against in its contract.
+    validated = sum(1 for k, v in groups.items() if k != "workspace"
+                    for t in v if (contract_of(t).get("validatedBy") or []))
 
     TOOLS_DIR.mkdir(parents=True, exist_ok=True)
     keep = set()
@@ -644,9 +648,9 @@ def main():
     card = server.card()
     readme_groups = domain_groups(server, card, tools)
     domains = sum(1 for g in readme_groups if g[4])
-    rewrite(README, [("COUNT", str(shown)), ("DOMAINS", str(domains)),
+    rewrite(README, [("COUNT", str(shown)), ("VALIDATED", str(validated)), ("DOMAINS", str(domains)),
                      ("TOOLS", "\n" + render_readme_catalogue(readme_groups) + "\n")])
-    rewrite(PLUGIN_README, [("COUNT", str(shown)), ("DOMAINS", str(domains)),
+    rewrite(PLUGIN_README, [("COUNT", str(shown)), ("VALIDATED", str(validated)), ("DOMAINS", str(domains)),
                             ("PLUGIN", render_plugin_domains(readme_groups))])
     rewrite(PROTOCOL, [("SERVER", render_server(init, resources)),
                        ("INSTRUCTIONS", "\n" + "\n".join(f"> {l}" if l else ">" for l in init.get("instructions", "").splitlines()) + "\n"),

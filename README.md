@@ -6,7 +6,7 @@
 
 ### The research and discovery engine your AI assistant computes with
 
-**<!-- COUNT:START -->394<!-- COUNT:END --> validated tools · <!-- DOMAINS:START -->61<!-- DOMAINS:END --> scientific domains · one URL · free · private by design**
+**<!-- COUNT:START -->394<!-- COUNT:END --> tools, <!-- VALIDATED:START -->343<!-- VALIDATED:END --> of them validated against their field's reference software · <!-- DOMAINS:START -->61<!-- DOMAINS:END --> scientific domains · one URL · free · private by design**
 
 **Discover** what is unusual · **Design** the experiment · **Simulate** the bench · **Analyze** the data · **Verify** the result
 
@@ -123,24 +123,29 @@ Long programmes run as research runs you can check on, resume or cancel (`resear
 A language model is good at telling a story and bad at noticing when its numbers do not support it.
 Cadet is built to close that gap from the engine's side.
 
-**Every answer arrives as a synthesis block.** The same block, written by the same function, that
-Cadet's experts designed for the workbench panels: **the conclusion**, then **what would undermine
-it**, then **how it was derived**, with the inputs and settings behind every number. A real answer,
-from `codon_usage_analysis` run on GFP against a yeast codon table:
+**An answer that makes a scientific claim arrives as a synthesis block.** The same block, written by
+the same function, that Cadet's experts designed for the workbench panels: **the conclusion**, then
+**what would undermine it**, then **how it was derived**, with the inputs and settings behind every
+number. A tool that only transforms what you gave it — a reverse complement, a translation, a GC
+fraction — returns the value alone, because there is nothing to undermine. A real answer, from
+`codon_usage_analysis` run on the wild-type GFP CDS (NCBI M62653, bases 26–742) against a yeast
+codon table:
 
 ```text
-240 codons score CAI 0.752 against pydna's curated sce. 1 (0.4%) is rare by sce's curated low-usage list.
+239 codons score CAI 0.755 against pydna's curated sce. None is rare by sce's curated low-usage list.
 
 What would undermine this:
 - Nothing was selected, so the whole record was scored as one reading frame from its first base.
   On anything but a bare CDS that frame is nobody's gene: select the CDS or name it in `feature`.
 
 How it was derived:
-CAI is the geometric mean of each codon's relative adaptiveness in the reference. ENC and RCBS are
-properties of the region alone and need no reference, so they compare across organisms where CAI does not.
-- region: whole record (720 bp) · 240 codons · 39.2% GC
+CAI is the geometric mean of each codon's relative adaptiveness (its usage over its most-used
+synonym's) in the reference. ENC and RCBS are properties of the region alone and need no reference,
+so they compare across organisms where CAI does not.
+- region: whole record (717 bp) · 239 codons · 38.5% GC
 - reference: pydna's curated sce
-- ENC (Wright 1990): 47.41 · RCBS, geometric mean: 0.204
+- adaptation: CAI 0.755 · rare codons: 0 of 239
+- ENC (Wright 1990): 47.28 · RCBS, geometric mean: 0.208
 ```
 
 The caveat is the point: it names the one thing that would make the number meaningless, so the
@@ -1483,10 +1488,10 @@ _Bring records into a call: the bundled samples, the files you sent, and what ea
 
 ## 🚧 Coming next
 
-Eight of the nine domains announced last release are now served (genetic code, base modification,
-structure comparison, dN/dS selection, splice junctions, ribosome profiling, RNA editing and gene
-finding). Still being built: **repeats and mobile elements**. Status and what each will answer:
-[**docs/roadmap.md**](docs/roadmap.md).
+All nine domains announced last release are now served: genetic code, base modification, structure
+comparison, dN/dS selection, splice junctions, ribosome profiling, RNA editing, gene finding, and
+repeats and mobile elements, each on its own endpoint. What each one answers and what it was graded
+against: [**docs/roadmap.md**](docs/roadmap.md).
 
 ## 📚 Reference
 
@@ -1514,9 +1519,10 @@ public databases (NCBI, EMBL-EBI, UCSC, UniProt) with exactly the query you aske
 **Which assistants work?** Any MCP client: Claude, Claude Code, ChatGPT, Cursor, VS Code, Windsurf,
 Cline, and agent frameworks that speak MCP.
 
-**How do I know a result is right?** Each engine is tested against the reference implementation of its
-field before it ships, and every result carries its synthesis block: the conclusion, what would
-undermine it, and how it was derived, with the inputs and parameters. If you find a wrong answer,
+**How do I know a result is right?** Each engine that makes a scientific claim is tested against the
+reference implementation of its field before it ships — the count in the line under the title is
+read off those declarations, not asserted — and its result carries a synthesis block: the
+conclusion, what would undermine it, and how it was derived, with the inputs and parameters. If you find a wrong answer,
 [open an issue](https://github.com/genmnz/Cadet-by-PM/issues): wrong answers are treated as bugs.
 
 **What is "discovery first"?** Beyond running the tool you name, Cadet's discovery tools look for what
