@@ -79,7 +79,14 @@ arguments and results are never logged. No ads, no data sales, no training on yo
 claude mcp add --transport http cadet https://cadett.vercel.app/mcp
 ```
 
-A **Claude plugin** (the server plus a skill that teaches Claude how to call it) is in [`plugin/`](plugin).
+A **Claude plugin** (the server plus a skill that teaches Claude how to call it) installs in two
+commands, until the directory listing is live:
+
+```bash
+claude plugin marketplace add https://raw.githubusercontent.com/genmnz/Cadet-by-PM/main/docs/marketplace.json
+claude plugin install cadet@cadet-by-pm
+```
+
 
 **Cursor**, in `~/.cursor/mcp.json`:
 
@@ -96,8 +103,9 @@ A **Claude plugin** (the server plus a skill that teaches Claude how to call it)
 **Any other MCP client:** add a remote server with the URL above. Field-by-field help for every
 connector dialog is at [cadet.by-pm.workers.dev/docs/api/mcp](https://cadet.by-pm.workers.dev/docs/api/mcp).
 
-**Light on context:** `https://cadett.vercel.app/mcp/discover` lists a handful of tools (`find_tools`
-searches the catalogue, `call_tool` runs a match) in place of all of them. Every domain below has its
+**Light on context:** the full endpoint's `tools/list` is <!-- LISTBYTES:START -->2.2 MB<!-- LISTBYTES:END -->
+of JSON, which a client holds for the whole session. `https://cadett.vercel.app/mcp/discover` lists a
+handful of tools (`find_tools` searches the catalogue, `call_tool` runs a match) in place of all of them. Every domain below has its
 own endpoint too, `https://cadett.vercel.app/mcp/<domain>`, for example `/mcp/qpcr`, `/mcp/crispr` or
 `/mcp/novelty-discovery`, and the broad sections have theirs, for example `/mcp/cloning`
 ([all endpoints](docs/protocol.md#smaller-listings-mcpdiscover-and-sections)).

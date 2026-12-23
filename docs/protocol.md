@@ -18,6 +18,7 @@ The rest is prose, and every example below is a real exchange with the server.
 - [Naming the molecule: `_subject`](#naming-the-molecule-_subject)
 - [More records: `_files`](#more-records-_files)
 - [What a result contains](#what-a-result-contains)
+- [Working on part of a record](#working-on-part-of-a-record)
 - [Coordinates, units and the conventions behind them](#coordinates-units-and-the-conventions-behind-them)
 - [Errors and refusals](#errors-and-refusals)
 - [Tool metadata](#tool-metadata)
@@ -309,6 +310,24 @@ What would undermine this:
 - Both primers sit on the template's own ends, so this amplifies the WHOLE open record (1864 bp) rather than a part of it …
 - No buffer was stated, so every temperature here is in the nearest-neighbour defaults rather than in your mix. … Set `conditions` to design in the reaction you will run.
 ```
+
+## Working on part of a record
+
+There is no tool that cuts a feature out of a record, and `find_tools` does not point at one,
+because the extraction happens in the argument rather than in a step of its own. Two ways in:
+
+- <!-- FEATURESCOPED:START -->9<!-- FEATURESCOPED:END --> tools take a `feature` argument and scope
+  themselves to it: <!-- FEATURELIST:START -->`blast_project_sequences` · `blast_search` · `check_manufacturability` · `codon_usage_analysis` · `codon_usage_distance` · `design_expression_variants` · `design_gene_fragment_order` · `discover_annotation_contradictions` · `translate_sequence`<!-- FEATURELIST:END -->.
+- Every other tool acts on the whole subject. To work on a region, run `auto_annotate` (or
+  `find_genes`), take the feature's `start` and `end`, and pass that span as the `sequence` of
+  `_subject`. The end is inclusive, so the span is `seq[start:end + 1]`, and a feature with
+  `forward: false` needs reverse-complementing before it is translated.
+
+Worked through on pUC19: `auto_annotate` reports Ampicillin at 1625–2485 on the reverse strand;
+that span, designed on with `design_primers`, gives a 21 nt pair at 54.9 / 55.2 °C, and
+`pcr_amplify` on the whole plasmid with that pair returns one 861 bp product at an annealing
+temperature of 57 °C — the gene, not the plasmid. `design_primers` itself takes no region argument,
+so handing it the whole record amplifies the whole record.
 
 ## Coordinates, units and the conventions behind them
 

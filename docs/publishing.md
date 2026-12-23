@@ -205,6 +205,21 @@ plugin/
   LICENSE                      MIT, for the plugin folder only; the Cadet server stays proprietary
 ```
 
+**Installing it before the listing is live.** A plugin can only be installed through a marketplace:
+`claude plugin install <path>` is refused, and `claude plugin marketplace add genmnz/Cadet-by-PM`
+fails with "Marketplace file not found" because there is no `marketplace.json` at the root. So the
+manifest lives at [`docs/marketplace.json`](marketplace.json) instead, which `marketplace add` takes
+as a URL, and which names the plugin by repository and path:
+
+```bash
+claude plugin marketplace add https://raw.githubusercontent.com/genmnz/Cadet-by-PM/main/docs/marketplace.json
+claude plugin install cadet@cadet-by-pm
+```
+
+Checked on 2026-12-23 with Claude Code 2.1.357: the marketplace is accepted, the plugin installs
+from `plugin/` on the default branch and reports `enabled`. Keeping the manifest out of the root is
+what lets the directory go on validating `plugin/` alone.
+
 **Submit to the directory:** portal → Submit new → **Plugin bundle**. In the **Repository** field paste
 the folder's link, not the repository's:
 

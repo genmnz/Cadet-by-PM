@@ -664,8 +664,16 @@ def main():
     # How many tools name the unit of an output field, so the protocol guide can tell a caller when
     # to fall back to the conventions table instead of asserting that every unit is declared.
     with_units = sum(1 for t in listed if '"x-unit"' in json.dumps(t.get("outputSchema") or {}))
+    # Which tools can scope themselves to a feature, so the "working on part of a record" section
+    # never goes stale against the catalogue, and how big the full listing is in a client's context.
+    scoped = sorted(t["name"] for t in listed
+                    if "feature" in (t.get("inputSchema", {}).get("properties") or {}))
+    list_mb = len(json.dumps({"tools": listed})) / 1024 / 1024
+    rewrite(README, [("LISTBYTES", f"{list_mb:.1f} MB")])
     rewrite(PROTOCOL, [("SERVER", render_server(init, resources)),
                        ("XUNIT", str(with_units)), ("XUNIT_TOTAL", str(len(listed))),
+                       ("FEATURESCOPED", str(len(scoped))),
+                       ("FEATURELIST", " · ".join(f"`{n}`" for n in scoped)),
                        ("SCIENTIFIC", str(shown)), ("VALIDATED", str(validated)),
                        ("WORKSPACE", str(len(groups.get("workspace") or []))),
                        ("DOMAINCOUNT", str(domains)),
