@@ -203,7 +203,7 @@ Score a deep mutational scan: a score and standard error for every variant, repl
 | Question | Answer |
 |---|---|
 | What people need before connecting | `Nothing. No account, API key or subscription.` |
-| Reads, writes or both | Read only, if the form has that option. Cadet computes and looks things up; it changes nothing in anyone's account or in any outside service. |
+| Reads, writes or both | Read. If it asks why: `Cadet only computes and looks things up. Tools that design or assemble return a new sequence and are therefore not marked read-only, but nothing is stored or changed in any account or outside service.` |
 | Whose API is it | Your own. Some tools also query public scientific databases you do not control, which the data-handling text says. |
 | Personal health data | No. Cadet is a research tool and is not meant for identifiable patient data. |
 | Sponsored content | No |
