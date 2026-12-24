@@ -61,7 +61,7 @@ need to create or upload anything: the plugin is already in this repository.
 ChEMBL, ClinicalTrials.gov and others). Its docs describe no way for a third party to apply, and the
 directory docs do not publish the category list. What you control: pick the closest life-science or
 science categories in the form, make the listing strong, and once it is published, ask Anthropic about
-featuring (at `mcp-review@anthropic.com`, or through the portal).
+featuring through the portal, or at the MCP review address the directory's own support page gives.
 
 ---
 
@@ -353,7 +353,7 @@ review).
 
 | What | How |
 |---|---|
-| **Directory connector** | Email `mcp-review@anthropic.com` and ask for the listing to be removed. The portal has no delist button for connectors. The same address handles edits the portal cannot make. |
+| **Directory connector** | Write to the MCP review address on the directory's support page and ask for the listing to be removed. The portal has no delist button for connectors. The same address handles edits the portal cannot make. |
 | **Directory plugin** | Portal → plugin → **Delist plugin**. It can take a while to disappear from every app, and relisting is a request. Before publication: **Withdraw submission** or **Delete draft**. |
 | **MCP Registry** | Published versions can never be deleted. Stop publishing new ones by disabling the workflow on github.com (Actions → the workflow → ⋯ → Disable workflow). |
 | **For a single user** | claude.ai: Customize → Connectors (or Plugins) → Cadet → remove. Claude Code: `/plugin` → Installed → Cadet → uninstall. |
