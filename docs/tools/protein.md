@@ -2,7 +2,7 @@
 
 _Domains and motifs, residue sites, protein properties and peptide evidence._
 
-31 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+30 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -32,7 +32,6 @@ _Domains and motifs, residue sites, protein properties and peptide evidence._
 | [`protein_membrane_profile`](#protein_membrane_profile) | Which windows of this protein look transmembrane, globular or surface-seeking on an Eisenberg hydrophobic-moment plot? |
 | [`protein_profile`](#protein_profile) | How does a chosen physicochemical scale vary along this protein? |
 | [`protein_properties`](#protein_properties) | What are this protein's mass, formula, isoelectric point, instability index and amphipathicity? |
-| [`protein_topology`](#protein_topology) | Which residues of this protein are inside, in a transmembrane helix, or outside, by the HMM-TM model? |
 | [`rps_blast_cdd`](#rps_blast_cdd) | Which conserved domains does NCBI's CD-Search find in this protein? |
 | [`rps_blast_smart`](#rps_blast_smart) | Which SMART domain models does this protein hit? |
 | [`rpstblastn_smart`](#rpstblastn_smart) | Which SMART domains does this DNA encode in any of its six frames? |
@@ -1699,67 +1698,6 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 ```json
 {
   "name": "protein_properties",
-  "arguments": {
-    "protein": "<string>",
-    "_subject": {
-      "sequence": "<bases, or use accession / sample / file>"
-    }
-  }
-}
-```
-
-</details>
-
-[↑ top](#contents)
-
----
-
-### protein_topology
-
-**Protein topology**: _Which residues of this protein are inside, in a transmembrane helix, or outside, by the HMM-TM model?_
-
-Transmembrane topology of a protein by the HMM-TM 114-state hidden Markov model (JUCHMME, Bagos et al.), decoded residue by residue into inside / transmembrane-helix / outside runs. Reports the labelled path, the runs as residue spans, and the per-residue posterior. Needs the trained model, which the host loads once per session: this refuses by name when it has not been.
-
-<sub>read-only · runs locally on the engine</sub>
-
-**Assumes:**
-- JUCHMME's trained 114-state model applies to this protein's family.
-- The host has loaded the trained model; without it the tool says so.
-
-**Does not:**
-- A posterior per residue is the model's confidence, not an experimental topology.
-- Signal peptides can be mistaken for helices, which the labelled path shows.
-
-**Validated:** against the reference implementation by 1 golden suite.
-
-**Arguments**
-
-| Argument | Type | Required | Default | Range | Description |
-|---|---|---|---|---|---|
-| `protein` | string | **yes** |  |  | the protein sequence (unambiguous one-letter codes); wire it from translate_sequence. |
-| `decoding` | `"viterbi"` · `"posterior-viterbi"` · `"optimal-accuracy"` · `"n-best"` |  | `"viterbi"` |  | which decoder: 'viterbi' the single most probable state path (default, and the fast one); 'posterior-viterbi' and 'optimal-accuracy' re-decode over the posterior; 'n-best' beams over label SEQUENCES rather than states and is a genuinely different algorithm, and much slower on a long chain. |
-
-Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
-
-<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
-
-| Field | Type | Unit | Description |
-|---|---|---|---|
-| `path` | string |  | one label per residue, in sequence order |
-| `segments` | any |  | runs of one label as 1-based inclusive residue spans |
-| `helices` | number |  | how many runs are transmembrane helices: 0 means no helix was predicted, which for a cytosolic protein is the right answer and not a failure |
-| `summary` | string |  | the topology in words: how many helices and which side the N-terminus is on, or that none was predicted |
-| `logProb` | number |  | log probability of the decoded path, in nats |
-| `decoding` | string |  | which decoder produced this path |
-| `posterior` | any |  | per-residue posterior probability of each label: the confidence behind the path |
-
-</details>
-
-<details><summary><b>Minimal call</b></summary>
-
-```json
-{
-  "name": "protein_topology",
   "arguments": {
     "protein": "<string>",
     "_subject": {

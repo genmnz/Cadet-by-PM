@@ -1,6 +1,6 @@
 # Tool reference
 
-Every tool on `https://cadett.vercel.app/mcp`: **479** in all. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
+`tools/list` serves **480** tools; this reference documents **479** of them, all but `describe_tools`, which the [protocol guide](../protocol.md) covers instead. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
 
 ## Sections
 
@@ -14,13 +14,13 @@ Every tool on `https://cadett.vercel.app/mcp`: **479** in all. Generated from th
 | [🎛️ Design & expression](design.md) | 54 | Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and annotation. |
 | [🌳 Alignment & phylogenetics](phylo.md) | 24 | Pairwise and multiple alignment, dot plots, model selection, trees and tree comparison. |
 | [🧫 Genomics, variants & copy number](variants.md) | 28 | Variant calls, copy-number segmentation, LOH and mosaicism, genome regions. |
-| [🧩 Proteins, domains & proteomics](protein.md) | 31 | Domains and motifs, residue sites, protein properties and peptide evidence. |
+| [🧩 Proteins, domains & proteomics](protein.md) | 30 | Domains and motifs, residue sites, protein properties and peptide evidence. |
 | [⚗️ Cheminformatics](chem.md) | 16 | Molecules, conformers, scaffolds, reactions, chemical space and library screening. |
 | [🔬 Expression & hypothesis testing](discovery.md) | 16 | Differential expression, gene-set enrichment and falsification-tested discovery programmes. |
 | [🗄️ Public databases & records](data.md) | 28 | Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool. |
 | [📊 Sequence analysis](analyze.md) | 116 | Everything else a bench scientist asks of a sequence. |
-| [🔗 Pipelines & lab records](pipelines.md) | 17 | Chain tools into reproducible workflows, export records, keep lab notes. |
-| [🖥️ Workbench state](workspace.md) | 16 | Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant. |
+| [🔗 Pipelines & lab records](pipelines.md) | 14 | Chain tools into reproducible workflows, export records, keep lab notes. |
+| [🖥️ Workbench state](workspace.md) | 20 | Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant. |
 
 ## A–Z
 
@@ -236,7 +236,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **479** in all. Generated from th
 | [`enumerate_protonation_states`](chem.md#enumerate_protonation_states) | Enumerate protonation states | ⚗️ Cheminformatics |
 | [`enumerate_reaction`](chem.md#enumerate_reaction) | Enumerate reaction | ⚗️ Cheminformatics |
 | [`enumerate_strand_displacement`](design.md#enumerate_strand_displacement) | Enumerate strand displacement | 🎛️ Design & expression |
-| [`enzyme_collection`](pipelines.md#enzyme_collection) | Enzyme collection | 🔗 Pipelines & lab records |
+| [`enzyme_collection`](workspace.md#enzyme_collection) | Enzyme collection | 🖥️ Workbench state |
 | [`enzyme_cut_counts`](analyze.md#enzyme_cut_counts) | Enzyme cut counts | 📊 Sequence analysis |
 | [`estimate_cytof_spillover`](analyze.md#estimate_cytof_spillover) | Estimate cytof spillover | 📊 Sequence analysis |
 | [`estimate_detection_limits`](analyze.md#estimate_detection_limits) | Estimate detection limits | 📊 Sequence analysis |
@@ -394,7 +394,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **479** in all. Generated from th
 | [`protein_profile`](protein.md#protein_profile) | Protein profile | 🧩 Proteins, domains & proteomics |
 | [`protein_properties`](protein.md#protein_properties) | Protein properties | 🧩 Proteins, domains & proteomics |
 | [`protein_signal_peptide`](crispr.md#protein_signal_peptide) | Protein signal peptide | ✂️ CRISPR & genome editing |
-| [`protein_topology`](protein.md#protein_topology) | Protein topology | 🧩 Proteins, domains & proteomics |
+| [`protein_topology`](workspace.md#protein_topology) | Protein topology | 🖥️ Workbench state |
 | [`quantify_base_editing`](crispr.md#quantify_base_editing) | Quantify base editing | ✂️ CRISPR & genome editing |
 | [`quantify_dpcr`](qpcr.md#quantify_dpcr) | Quantify dPCR | 🧪 qPCR & digital PCR |
 | [`quantify_reporters`](pipelines.md#quantify_reporters) | Quantify reporters | 🔗 Pipelines & lab records |
@@ -420,7 +420,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **479** in all. Generated from th
 | [`record_experiment`](workspace.md#record_experiment) | Record experiment | 🖥️ Workbench state |
 | [`register_entity`](workspace.md#register_entity) | Register entity | 🖥️ Workbench state |
 | [`relative_expression`](analyze.md#relative_expression) | Relative expression | 📊 Sequence analysis |
-| [`remember_lab_preference`](pipelines.md#remember_lab_preference) | Remember lab preference | 🔗 Pipelines & lab records |
+| [`remember_lab_preference`](workspace.md#remember_lab_preference) | Remember lab preference | 🖥️ Workbench state |
 | [`remove_phasing`](sequencing.md#remove_phasing) | Remove phasing | 📈 Sanger, sequencing & verification |
 | [`research_run_status`](data.md#research_run_status) | Research run status | 🗄️ Public databases & records |
 | [`resolve_gene_sets`](discovery.md#resolve_gene_sets) | Resolve gene sets | 🔬 Expression & hypothesis testing |
@@ -435,7 +435,7 @@ Every tool on `https://cadett.vercel.app/mcp`: **479** in all. Generated from th
 | [`run_gel_lane`](cloning.md#run_gel_lane) | Run gel lane | 🧬 Cloning & assembly |
 | [`run_gel_plate`](cloning.md#run_gel_plate) | Run gel plate | 🧬 Cloning & assembly |
 | [`run_workflow`](pipelines.md#run_workflow) | Run workflow | 🔗 Pipelines & lab records |
-| [`save_enzyme_collection`](pipelines.md#save_enzyme_collection) | Save enzyme collection | 🔗 Pipelines & lab records |
+| [`save_enzyme_collection`](workspace.md#save_enzyme_collection) | Save enzyme collection | 🖥️ Workbench state |
 | [`scaffold_network`](chem.md#scaffold_network) | Scaffold network | ⚗️ Cheminformatics |
 | [`scan_g_quadruplexes`](analyze.md#scan_g_quadruplexes) | Scan g quadruplexes | 📊 Sequence analysis |
 | [`scan_intrinsic_terminators`](analyze.md#scan_intrinsic_terminators) | Scan intrinsic terminators | 📊 Sequence analysis |

@@ -2814,6 +2814,9 @@ Measure several fluorescence images with the same settings and put them side by 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `images` | string[] |  | `[]` |  | the project’s images, by name or id, in the order to show them; a file that holds several gives all of them, `name#3` its third; empty takes every image in the project. |
+| `doses` | string |  | `""` |  | what each image was given, one number per image in the order of the images, such as `0, 1.95, 7.81`; fills `dose_table`, which fit_dose_response fits. |
+| `dose_unit` | string |  | `""` |  | the unit of the doses, such as nM. |
+| `dose_reading` | `"ratio"` · `"spotsPerCell"` · `"nuclei"` · `"nucleusArea"` |  | `"ratio"` |  | which reading of each image goes against its dose. Values: ratio (Nucleus over cytoplasm), nucleusArea (Nucleus area (px)). |
 | `settings` | object |  |  |  | settings of analyze_microscopy_image by the names they have there, such as {"threshold": "li", "min_area": 80}; what is left out keeps its default. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -2824,6 +2827,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `images` | any |  | one row per image: counts and medians over its objects |
 | `table` | string |  | every object of every image as CSV, the image named in the first column |
+| `dose_table` | string |  | the chosen reading of every image against its dose, one row per image; empty unless `doses` is given |
 | `chart` | object |  | nucleus-to-cytoplasm ratio and spots per cell, image by image in the order given |
 | `chart.x` | number[] |  |  |
 | `chart.series` | object[] |  |  |

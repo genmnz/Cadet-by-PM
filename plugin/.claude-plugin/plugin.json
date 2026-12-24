@@ -1,8 +1,8 @@
 {
   "name": "cadet",
   "displayName": "Cadet",
-  "version": "2.3.1",
-  "description": "A free, private research and discovery engine for the life sciences. Claude computes with 380+ validated tools across 60 domains, flags what is unusual in your data and tests it with the false discovery rate controlled, and proofreads its answers against each result's conclusion, caveats and method.",
+  "version": "2.4.0",
+  "description": "A free, private research and discovery engine for the life sciences. Claude computes with 450+ tools across 67 domains, most of them validated against their field's reference software, flags what is unusual in your data and tests it with the false discovery rate controlled, and proofreads its answers against each result's conclusion, caveats and method.",
   "author": {
     "name": "Project Melad",
     "url": "https://github.com/genmnz"
@@ -28,6 +28,9 @@
     "genomics",
     "proteomics",
     "flow-cytometry",
+    "metabolomics",
+    "single-cell",
+    "microscopy",
     "cheminformatics",
     "mcp"
   ]

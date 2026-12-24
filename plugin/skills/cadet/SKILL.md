@@ -1,6 +1,6 @@
 ---
 name: cadet
-description: Use Cadet's MCP tools whenever a life-science answer must be computed rather than recalled (a melting temperature, primer, digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, dN/dS, variant, peptide mass, flow cytometry gate or molecule property), and whenever the user asks what is unusual in their data, whether a hypothesis holds, or which experiment to run next. Also covers how to name the molecule a tool acts on and how to report Cadet's conclusion, caveats and method.
+description: Use Cadet's MCP tools whenever a life-science answer must be computed rather than recalled (a melting temperature, primer, digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, dN/dS, variant, peptide mass, IC50 or Km fit, metabolite, single-cell cluster, microscope image, gel photograph, flow cytometry gate or molecule property), and whenever the user asks what is unusual in their data, whether a hypothesis holds, or which experiment to run next. Also covers how to name the molecule a tool acts on and how to report Cadet's conclusion, caveats and method.
 ---
 
 # Researching biology with Cadet
@@ -33,6 +33,8 @@ reach for the discovery tools before reasoning from memory:
   `rank_tradeoffs`.
 - **Check the literature:** `confirm_literature_hit`, `screen_literature`, `search_literature`.
 
+- **Hand it on:** `export_run_record` writes the session's calls as a notebook a colleague can re-run.
+
 Report a discovery result as Cadet states it: which hypotheses the programme supports and at what
 false discovery rate. Do not promote a flagged observation to a finding the test did not support.
 
@@ -46,14 +48,64 @@ using exactly one of:
 - `sample`: a bundled example (`list_samples` lists them)
 - `file`: `{name, text}` or `{name, base64}` for a file the user gave you
 
-Pass further records as `_files`; their records become the library documents that a tool's
-`sequences`, `parts` or `document` arguments name. A tool that needs a subject and gets none refuses
+Pass further records as `_files`, each with a `name`; they become the library documents that a
+tool's `sequences`, `parts` or `document` arguments name — including a chromatogram, which is passed
+as `{file: {name: "read_F.ab1", base64: "…"}}` and named in `document`. A tool that needs a subject and gets none refuses
 by name: supply it, do not guess.
+
+## Working on part of a record
+
+No tool cuts a feature out of a record, and most tools act on the whole subject. Ten take a
+`feature` argument and scope themselves to it, `translate_sequence` and `codon_usage_analysis`
+among them. For every other tool, including `design_primers`, `gc_content`, `digest_fragments` and
+`crispr_design_guides`, work a region this way:
+
+1. `auto_annotate` (or `find_genes`) for the feature's `start` and `end`.
+2. Pass `seq[start:end + 1]` as the `sequence` of `_subject` — the end is inclusive.
+3. Reverse-complement that span first when the feature has `forward: false`, or the protein and the
+   primers come out of the wrong strand.
+
+Say which you did. "Primers for the resistance gene" designed on the whole plasmid amplifies the
+whole plasmid, and the product length is the tell.
+
+## When a tool refuses on shape
+
+A refusal naming a property or a value is about the SHAPE of the call, never the science, and the
+answer is always in that tool's own input schema rather than in another attempt:
+
+- Tables differ between tools of the same field. `relative_expression` takes `ct_table` as a header
+  row of gene names with one row per sample, plus a separate `groups` line per sample, where
+  neighbouring tools take a long table with Target, Sample and Cq columns.
+- An enum is refused with "must be equal to one of the allowed values" and no list. Spell the value
+  exactly as the tool's own description writes it — `t.test`, not `t_test` — and read the schema
+  rather than guessing a second time.
+
+## Coordinates and units
+
+Established by calling each tool on an input whose answer was known in advance, not read off a
+schema. Hold to these when you quote a position to the user or hand one tool's number to another:
+
+- Positions are **0-based**. A feature, ORF, guide or primer footprint has an **inclusive** `end`,
+  always on the forward strand, with a `forward` flag for which strand it is on; the thing's own
+  sequence is the reverse complement of that span when `forward` is false.
+- A fragment from `digest_fragments` has an **exclusive** `end` — `end - start` bases — and a
+  fragment crossing the origin reports `end` below `start` with `wraps: true`.
+- `find_restriction_sites` gives `top` and `bot`: the bases before the cut on each strand.
+  Biopython's `Bio.Restriction` reports one more for the same cut.
+- Alignment spans and the sentences built from them are **1-based and inclusive**.
+- `gc_content` returns a fraction and `record_composition` a percentage, for the same quantity.
+- `convert_mass_moles` answers in the units of `amount_unit` and `mass_unit`, defaulting to **pmol**
+  and **ng**, and the result does not repeat them. Set them when you quote the number.
+
+The full table, with the exchange that proved each row, is in `docs/protocol.md` under
+"Coordinates, units and the conventions behind them".
 
 ## Reporting results: proofread against the synthesis block
 
-- Each result carries `structuredContent` and a synthesis block: the conclusion, then **what would
-  undermine it**, then **how it was derived** (method, inputs, settings). Lead with the conclusion,
+- Each result carries `structuredContent`, and a result that makes a scientific claim also carries a
+  synthesis block: the conclusion, then **what would undermine it**, then **how it was derived**
+  (method, inputs, settings). A tool that only transforms its input — a reverse complement, a
+  translation, a GC fraction — returns the value alone. Lead with the conclusion,
   quote the numbers as returned, and pass on every caveat that applies to the user's case. A caveat
   that says the input was wrong for the question (the whole record scored as one frame, the wrong
   genetic code, too few reads) comes before the number, not after it.

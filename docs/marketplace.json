@@ -1,0 +1,36 @@
+{
+  "name": "cadet-by-pm",
+  "owner": {
+    "name": "Project Melad",
+    "url": "https://github.com/genmnz"
+  },
+  "metadata": {
+    "description": "Cadet: a free research and discovery engine for the life sciences, served over MCP.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "cadet",
+      "source": {
+        "source": "github",
+        "repo": "genmnz/Cadet-by-PM",
+        "path": "plugin"
+      },
+      "description": "A free, private research and discovery engine for the life sciences: Claude computes with validated tools across every domain from cloning to phylogenetics, and proofreads its answer against each result's conclusion, caveats and method.",
+      "category": "science",
+      "keywords": [
+        "research",
+        "bioinformatics",
+        "molecular-biology",
+        "cloning",
+        "primers",
+        "crispr",
+        "qpcr",
+        "sanger",
+        "phylogenetics",
+        "genomics",
+        "proteomics"
+      ]
+    }
+  ]
+}

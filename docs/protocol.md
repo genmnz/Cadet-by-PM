@@ -18,6 +18,8 @@ The rest is prose, and every example below is a real exchange with the server.
 - [Naming the molecule: `_subject`](#naming-the-molecule-_subject)
 - [More records: `_files`](#more-records-_files)
 - [What a result contains](#what-a-result-contains)
+- [Working on part of a record](#working-on-part-of-a-record)
+- [Coordinates, units and the conventions behind them](#coordinates-units-and-the-conventions-behind-them)
 - [Errors and refusals](#errors-and-refusals)
 - [Tool metadata](#tool-metadata)
 - [Full descriptions: `describe_tools`](#full-descriptions-describe_tools)
@@ -133,7 +135,7 @@ The table below is generated from the live server's own listing of each domain e
 | `population-genetics` | `https://cadett.vercel.app/mcp/population-genetics` | [`compare_phasings`](tools/sequencing.md#compare_phasings), [`export_run_record`](tools/pipelines.md#export_run_record), [`genotype_from_reads`](tools/sequencing.md#genotype_from_reads), [`genotype_pca`](tools/analyze.md#genotype_pca), [`haplotag_reads`](tools/sequencing.md#haplotag_reads), [`linkage_disequilibrium`](tools/analyze.md#linkage_disequilibrium), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`phase_from_tagged_reads`](tools/sequencing.md#phase_from_tagged_reads), [`phase_haplotypes`](tools/sequencing.md#phase_haplotypes), [`phase_polyploid_haplotypes`](tools/sequencing.md#phase_polyploid_haplotypes), [`population_ancestry`](tools/variants.md#population_ancestry), [`population_diversity`](tools/variants.md#population_diversity), [`population_fst`](tools/variants.md#population_fst), [`population_site_stats`](tools/variants.md#population_site_stats), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`remove_phasing`](tools/sequencing.md#remove_phasing), [`run_workflow`](tools/pipelines.md#run_workflow), [`split_reads_by_haplotype`](tools/sequencing.md#split_reads_by_haplotype), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
 | `primer-designer` | `https://cadett.vercel.app/mcp/primer-designer` | [`check_primer_specificity`](tools/analyze.md#check_primer_specificity), [`design_bisulfite_primers`](tools/amplify.md#design_bisulfite_primers), [`design_codehop`](tools/amplify.md#design_codehop), [`design_degenerate_primers`](tools/amplify.md#design_degenerate_primers), [`design_lamp_primers`](tools/amplify.md#design_lamp_primers), [`design_oligo_plate_order`](tools/design.md#design_oligo_plate_order), [`design_primer_pairs`](tools/amplify.md#design_primer_pairs), [`design_primers`](tools/amplify.md#design_primers), [`design_sequencing_primers`](tools/amplify.md#design_sequencing_primers), [`export_run_record`](tools/pipelines.md#export_run_record), [`find_primer_snps`](tools/analyze.md#find_primer_snps), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`prepare_oligo_pool`](tools/cloning.md#prepare_oligo_pool), [`primer_check`](tools/amplify.md#primer_check), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`run_workflow`](tools/pipelines.md#run_workflow), [`screen_oligo_structure`](tools/crispr.md#screen_oligo_structure), [`screen_primer_library`](tools/crispr.md#screen_primer_library), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
 | `protease-digest` | `https://cadett.vercel.app/mcp/protease-digest` | [`export_run_record`](tools/pipelines.md#export_run_record), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`protein_digest`](tools/cloning.md#protein_digest), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`run_workflow`](tools/pipelines.md#run_workflow), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
-| `protein-analysis` | `https://cadett.vercel.app/mcp/protein-analysis` | [`export_run_record`](tools/pipelines.md#export_run_record), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`protein_disorder`](tools/protein.md#protein_disorder), [`protein_disorder_metapredict`](tools/protein.md#protein_disorder_metapredict), [`protein_membrane_profile`](tools/protein.md#protein_membrane_profile), [`protein_profile`](tools/protein.md#protein_profile), [`protein_properties`](tools/protein.md#protein_properties), [`protein_signal_peptide`](tools/crispr.md#protein_signal_peptide), [`protein_topology`](tools/protein.md#protein_topology), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`run_workflow`](tools/pipelines.md#run_workflow), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
+| `protein-analysis` | `https://cadett.vercel.app/mcp/protein-analysis` | [`export_run_record`](tools/pipelines.md#export_run_record), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`protein_disorder`](tools/protein.md#protein_disorder), [`protein_disorder_metapredict`](tools/protein.md#protein_disorder_metapredict), [`protein_membrane_profile`](tools/protein.md#protein_membrane_profile), [`protein_profile`](tools/protein.md#protein_profile), [`protein_properties`](tools/protein.md#protein_properties), [`protein_signal_peptide`](tools/crispr.md#protein_signal_peptide), [`protein_topology`](tools/workspace.md#protein_topology), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`run_workflow`](tools/pipelines.md#run_workflow), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
 | `protein-domains` | `https://cadett.vercel.app/mcp/protein-domains` | [`delta_blast_smart`](tools/protein.md#delta_blast_smart), [`export_run_record`](tools/pipelines.md#export_run_record), [`find_linear_motifs`](tools/protein.md#find_linear_motifs), [`hmmscan`](tools/analyze.md#hmmscan), [`jackhmmer`](tools/analyze.md#jackhmmer), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`lookup_residue_sites`](tools/protein.md#lookup_residue_sites), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`rps_blast_cdd`](tools/protein.md#rps_blast_cdd), [`rps_blast_smart`](tools/protein.md#rps_blast_smart), [`rpstblastn_smart`](tools/protein.md#rpstblastn_smart), [`run_workflow`](tools/pipelines.md#run_workflow), [`scan_protein_domains`](tools/protein.md#scan_protein_domains), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
 | `protein-families` | `https://cadett.vercel.app/mcp/protein-families` | [`cluster_proteins`](tools/protein.md#cluster_proteins), [`export_run_record`](tools/pipelines.md#export_run_record), [`fetch_proteins`](tools/protein.md#fetch_proteins), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`run_workflow`](tools/pipelines.md#run_workflow), [`search_proteins`](tools/protein.md#search_proteins), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
 | `proteomics` | `https://cadett.vercel.app/mcp/proteomics` | [`bayesian_protein_inference`](tools/protein.md#bayesian_protein_inference), [`export_run_record`](tools/pipelines.md#export_run_record), [`fragment_ions`](tools/analyze.md#fragment_ions), [`infer_proteins`](tools/protein.md#infer_proteins), [`isotope_envelope`](tools/analyze.md#isotope_envelope), [`isotopic_composition`](tools/analyze.md#isotopic_composition), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`peptide_mass`](tools/crispr.md#peptide_mass), [`place_peptides_on_record`](tools/crispr.md#place_peptides_on_record), [`quantify_reporters`](tools/pipelines.md#quantify_reporters), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`read_mgf`](tools/analyze.md#read_mgf), [`read_mzml`](tools/analyze.md#read_mzml), [`run_workflow`](tools/pipelines.md#run_workflow), [`score_spectrum`](tools/analyze.md#score_spectrum), [`search_spectra`](tools/data.md#search_spectra), [`target_decoy_qvalues`](tools/analyze.md#target_decoy_qvalues), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
@@ -151,7 +153,7 @@ The table below is generated from the live server's own listing of each domain e
 | `sequence-properties` | `https://cadett.vercel.app/mcp/sequence-properties` | [`export_run_record`](tools/pipelines.md#export_run_record), [`get_open_record`](tools/workspace.md#get_open_record), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`record_composition`](tools/analyze.md#record_composition), [`run_workflow`](tools/pipelines.md#run_workflow), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
 | `single-cell` | `https://cadett.vercel.app/mcp/single-cell` | [`analyze_single_cells`](tools/analyze.md#analyze_single_cells), [`describe_single_cell_file`](tools/analyze.md#describe_single_cell_file), [`export_run_record`](tools/pipelines.md#export_run_record), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`run_workflow`](tools/pipelines.md#run_workflow), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
 | `splice-junctions` | `https://cadett.vercel.app/mcp/splice-junctions` | [`analyze_splice_junctions`](tools/sequencing.md#analyze_splice_junctions), [`export_run_record`](tools/pipelines.md#export_run_record), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`run_workflow`](tools/pipelines.md#run_workflow), [`test_differential_splicing`](tools/discovery.md#test_differential_splicing), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
-| `splicecraft` | `https://cadett.vercel.app/mcp/splicecraft` | [`add_notebook_figure`](tools/workspace.md#add_notebook_figure), [`align_read`](tools/phylo.md#align_read), [`classify_grammar_part`](tools/cloning.md#classify_grammar_part), [`enzyme_collection`](tools/pipelines.md#enzyme_collection), [`export_run_record`](tools/pipelines.md#export_run_record), [`list_experiments`](tools/workspace.md#list_experiments), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`notebook_cross_refs`](tools/data.md#notebook_cross_refs), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`read_sequencing_qc`](tools/sequencing.md#read_sequencing_qc), [`record_experiment`](tools/workspace.md#record_experiment), [`run_workflow`](tools/pipelines.md#run_workflow), [`save_enzyme_collection`](tools/pipelines.md#save_enzyme_collection), [`validate_workflow`](tools/pipelines.md#validate_workflow), [`verify_construct`](tools/sequencing.md#verify_construct), [`verify_read`](tools/sequencing.md#verify_read) |
+| `splicecraft` | `https://cadett.vercel.app/mcp/splicecraft` | [`add_notebook_figure`](tools/workspace.md#add_notebook_figure), [`align_read`](tools/phylo.md#align_read), [`classify_grammar_part`](tools/cloning.md#classify_grammar_part), [`enzyme_collection`](tools/workspace.md#enzyme_collection), [`export_run_record`](tools/pipelines.md#export_run_record), [`list_experiments`](tools/workspace.md#list_experiments), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`notebook_cross_refs`](tools/data.md#notebook_cross_refs), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`read_sequencing_qc`](tools/sequencing.md#read_sequencing_qc), [`record_experiment`](tools/workspace.md#record_experiment), [`run_workflow`](tools/pipelines.md#run_workflow), [`save_enzyme_collection`](tools/workspace.md#save_enzyme_collection), [`validate_workflow`](tools/pipelines.md#validate_workflow), [`verify_construct`](tools/sequencing.md#verify_construct), [`verify_read`](tools/sequencing.md#verify_read) |
 | `structure-comparison` | `https://cadett.vercel.app/mcp/structure-comparison` | [`align_structure_family`](tools/phylo.md#align_structure_family), [`align_structures`](tools/phylo.md#align_structures), [`compare_interfaces`](tools/analyze.md#compare_interfaces), [`export_run_record`](tools/pipelines.md#export_run_record), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`place_sites_on_structure`](tools/analyze.md#place_sites_on_structure), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`run_workflow`](tools/pipelines.md#run_workflow), [`search_fold_databases`](tools/data.md#search_fold_databases), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
 | `tm-conditions` | `https://cadett.vercel.app/mcp/tm-conditions` | [`export_run_record`](tools/pipelines.md#export_run_record), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`melt_profile`](tools/qpcr.md#melt_profile), [`melting_temperature`](tools/qpcr.md#melting_temperature), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`run_workflow`](tools/pipelines.md#run_workflow), [`validate_workflow`](tools/pipelines.md#validate_workflow) |
 | `vcf` | `https://cadett.vercel.app/mcp/vcf` | [`apply_variant_call`](tools/variants.md#apply_variant_call), [`export_run_record`](tools/pipelines.md#export_run_record), [`list_workflow_templates`](tools/pipelines.md#list_workflow_templates), [`read_answer_window`](tools/pipelines.md#read_answer_window), [`read_variant_calls`](tools/variants.md#read_variant_calls), [`run_workflow`](tools/pipelines.md#run_workflow), [`triage_variant_confirmation`](tools/variants.md#triage_variant_confirmation), [`validate_workflow`](tools/pipelines.md#validate_workflow), [`variant_call_summary`](tools/variants.md#variant_call_summary), [`variant_consequences`](tools/variants.md#variant_consequences) |
@@ -190,7 +192,7 @@ statement of the calling contract, quoted exactly:
 >
 > Results carry `structuredContent` matching each tool's `outputSchema`. Numbers come from the engine; none are estimated here.
 >
-> Outputs and inputs are typed by a shared carrier vocabulary (23 carriers: a tree, an alignment, a variant set, a structure, residue sites, and so on), declared on each parameter as `x-port-type` with the carrier's shape and defining format beside it. A carrier may be wired wherever the carrier it refines is accepted, never the reverse: an alignment reaches a `sequence` parameter, a bare sequence never reaches an `alignment` one. `plan_next_tools` walks that graph: give it the tool you have just run and it names what can take its outputs, on which parameter, with each carrier's contract.
+> Outputs and inputs are typed by a shared carrier vocabulary (25 carriers: a tree, an alignment, a variant set, a structure, residue sites, and so on), declared on each parameter as `x-port-type` with the carrier's shape and defining format beside it. A carrier may be wired wherever the carrier it refines is accepted, never the reverse: an alignment reaches a `sequence` parameter, a bare sequence never reaches an `alignment` one. `plan_next_tools` walks that graph: give it the tool you have just run and it names what can take its outputs, on which parameter, with each carrier's contract.
 >
 > Each tool description here is its opening sentences; `describe_tools` returns the full text for the tools you name.
 >
@@ -222,9 +224,27 @@ The `data:` line of the reply carries the result:
 }
 ```
 
-`tools/list` returns <!-- TOTAL:START -->479<!-- TOTAL:END --> tools, each with an `inputSchema`, an
-`outputSchema`, `annotations` and `_meta`. `resources/list` returns the result view. The server
+`tools/list` returns <!-- TOTAL:START -->480<!-- TOTAL:END --> tools, each with an `inputSchema`,
+`annotations` and `_meta`, and all but five with an `outputSchema`: the three workflow tools,
+`read_answer_window` and `describe_tools`, whose output shape depends on what they are asked to run
+or read. `resources/list` returns the result view. The server
 has no prompts or resource templates.
+
+### How many tools, and which number answers which question
+
+Every figure here is read off the live server when this page is generated, so a number written
+anywhere else is either one of these or out of date.
+
+| Figure | Now | What it counts | Use it when |
+|---|---|---|---|
+| **Listed** | <!-- TOTAL:START -->480<!-- TOTAL:END --> | everything `tools/list` returns on the full endpoint | you are saying what a client will hold after connecting. A reader can check it with one call, which no other figure here allows |
+| **Scientific** | <!-- SCIENTIFIC:START -->459<!-- SCIENTIFIC:END --> | the listed tools minus the <!-- WORKSPACE:START -->20<!-- WORKSPACE:END --> workspace tools — the record, library, workflow and introspection plumbing that answers no scientific question | you are describing what the engine can work out, or pairing the number with a claim about science |
+| **Validated** | <!-- VALIDATED:START -->406<!-- VALIDATED:END --> | the scientific tools that declare, in their contract, the reference implementation they are graded against | you are saying "validated". The remainder are database lookups, figures and export tools, which no oracle grades |
+| **Domains** | <!-- DOMAINCOUNT:START -->67<!-- DOMAINCOUNT:END --> | the domain endpoints the server's own card names | you are counting fields rather than tools |
+
+The three tool figures move every time the engine ships, and they do not move together. Any number
+in outside material should be re-read from the server on the day it goes out, and a number kept in a
+dated measurement row should carry its date, because a stale figure reads as a different definition.
 
 ## Naming the molecule: `_subject`
 
@@ -247,6 +267,12 @@ on the sample above:
 resolved: {"subject":{"id":"sample:data/DnaChisel/tests/data/10_emma_genbanks/p8_Linker1.gb","name":"p8_Linker1","length":1864,"circular":false,"features":11,"unit":"bp","from":"the bundled sample data/DnaChisel/tests/data/10_emma_genbanks/p8_Linker1.gb"}}
 ```
 
+**Not every tool takes `_subject`.** A tool whose input is not a record takes the molecule as its
+own named argument instead, and giving `_subject` alone is not enough: `melting_temperature`
+takes `oligo`, `protein_properties` takes `protein`, `relative_expression` takes `ct_table`, and the
+`lookup_*` and `search_*` tools take `query` with a `source`. The refusal names the properties the
+tool does take, so one wrong call tells you the right shape.
+
 To find a subject:
 
 - `search_records` searches NCBI, ENA, UniProtKB and iGEM by free text and returns accessions.
@@ -259,13 +285,32 @@ that `sequences`, `parts` and `document` arguments name, the way a multi-part as
 fragments. A trace or an alignment is found by its file name. `list_library` shows what the files
 held.
 
+**This is how the project-shaped tools are reached without a project**, and their refusals do not
+say so. Give each reference a `name`, then name it in the argument that wants it:
+
+```json
+{"_files": [{"file": {"name": "design.gb", "text": "LOCUS …"}},
+            {"sequence": "ATGAGT…", "name": "result"}],
+ "design": "design.gb", "result": "result"}
+```
+
+A chromatogram is passed the same way and named in `document`:
+`{"_files": [{"file": {"name": "read_F.ab1", "base64": "…"}}], "document": "read_F.ab1"}`. Every
+Sanger tool — base calling, mixed bases, trimming, consensus, indel detection, the trace figure —
+runs on that, although a call without `document` refuses with *no project is open, so there is
+nothing to read a trace from*. Read that message as "no file was named".
+
+**One call carries at most 4 MB** (4,194,304 bytes, and base64 adds a third to a binary file). A larger
+file is refused with HTTP 413: send a public record by `accession`, a subset, or open the file in the
+[browser workbench](https://cadet.by-pm.workers.dev), which reads larger files.
+
 ## What a result contains
 
 A successful `tools/call` returns:
 
 | Part | What it is |
 |---|---|
-| `structuredContent` | the answer as JSON, matching the tool's `outputSchema`. Fields carrying a unit say so in `x-unit` (`°C`, `bp`, `nM`, …). This is the part to compute from |
+| `structuredContent` | the answer as JSON, matching the tool's `outputSchema`. This is the part to compute from. <!-- XUNIT:START -->66<!-- XUNIT:END --> of the <!-- XUNIT_TOTAL:START -->480<!-- XUNIT_TOTAL:END --> tools name the unit of an output field in `x-unit` (`°C`, `bp`, `nM`, …); for the rest the unit is the one in [Coordinates, units and the conventions behind them](#coordinates-units-and-the-conventions-behind-them) or the default of the input that chose it |
 | `content[0]` | the full engine result as JSON text. It is often richer than `structuredContent`: `design_primers`, for example, adds each primer's footprint, coordinates and GC, and the product sequence |
 | `content` `resolved:` block | the subject the tool acted on, and where it came from |
 | `content` explanation block | the conclusion in a sentence; **What would undermine this**, the caveats this particular run earned; **How it was derived**, the method and its citation; then the readouts as `name: value` |
@@ -281,6 +326,100 @@ What would undermine this:
 - No buffer was stated, so every temperature here is in the nearest-neighbour defaults rather than in your mix. … Set `conditions` to design in the reaction you will run.
 ```
 
+## Working on part of a record
+
+There is no tool that cuts a feature out of a record, and `find_tools` does not point at one,
+because the extraction happens in the argument rather than in a step of its own. Two ways in:
+
+- <!-- FEATURESCOPED:START -->10<!-- FEATURESCOPED:END --> tools take a `feature` argument and scope
+  themselves to it: <!-- FEATURELIST:START -->`blast_project_sequences` · `blast_search` · `check_manufacturability` · `codon_usage_analysis` · `codon_usage_distance` · `design_expression_variants` · `design_gene_fragment_order` · `discover_annotation_contradictions` · `place_peptides_on_record` · `translate_sequence`<!-- FEATURELIST:END -->.
+- Every other tool acts on the whole subject. To work on a region, run `auto_annotate` (or
+  `find_genes`), take the feature's `start` and `end`, and pass that span as the `sequence` of
+  `_subject`. The end is inclusive, so the span is `seq[start:end + 1]`, and a feature with
+  `forward: false` needs reverse-complementing before it is translated.
+
+Worked through on pUC19: `auto_annotate` reports Ampicillin at 1625–2485 on the reverse strand;
+that span, designed on with `design_primers`, gives a 21 nt pair at 54.9 / 55.2 °C, and
+`pcr_amplify` on the whole plasmid with that pair returns one 861 bp product at an annealing
+temperature of 57 °C — the gene, not the plasmid. `design_primers` itself takes no region argument,
+so handing it the whole record amplifies the whole record.
+
+## Coordinates, units and the conventions behind them
+
+Two numbers can be right and still disagree, and nothing in a schema says which convention produced
+one. Everything in this section was established by **calling the tool on an input whose answer is
+known by construction** — a 16 bp sequence with one BamHI site at a counted position, a built ORF of
+known length, a 51 bp fragment — and comparing what came back. None of it was read off a schema or a
+description; where the two differ, what the server does is what is written here.
+
+### Coordinates
+
+| Reported by | Base | End | Strand |
+|---|---|---|---|
+| features (`auto_annotate`, `find_genes`), ORFs (`find_orfs`), guides (`crispr_design_guides`), primer footprints | **0-based** | **inclusive**: `end - start + 1` bases | always the **forward** strand, whichever strand the thing is on; a separate `forward` flag says which. A reverse feature's own sequence is the reverse complement of `seq[start:end+1]` |
+| fragments (`digest_fragments`) | **0-based** | **exclusive**: `end - start` bases | top strand. A fragment crossing the origin of a circular record has `end` **less than** `start`, with `wraps: true` |
+| cut sites (`find_restriction_sites`) | **0-based** | `top` and `bot` are the positions the two strands are cut at, counted as the number of bases before the cut | an `overhangSeq` of `bot - top` bases and `kind` of `5'` or `3'` |
+| alignments (`align_pair`, `align_sequences` summaries, `spans`) | **1-based** | **inclusive** | n/a |
+| `primer_check` | `foot_start` is **0-based**; the sentence in the same result says "position 1" for the same site, because prose is written for a bench reader | | `strand` is `1` or `-1` |
+
+Worked examples, each one a real exchange:
+
+```text
+AAAAAGGATCCAAAAA with BamHI → {"top": 6, "bot": 10, "overhangSeq": "GATC", "kind": "5'"}
+```
+
+The site begins at index 5 and BamHI cuts `G^GATCC`, so six bases sit before the cut on the top
+strand and ten before it on the bottom. **Biopython reports 7 for the same cut**, because
+`Bio.Restriction` counts from 1; subtract one to compare.
+
+```text
+GGG ATG AAAAAAAAAAAAAAAAAAAAAAAAAAA TAA GGG → {"start": 3, "end": 35, "length": 33}
+```
+
+The `A` of the start codon is index 3 and the last base of the stop codon is index 35: 33 bases, so
+`end` is inclusive.
+
+```text
+pUC19 cut with EcoRI and HindIII → {"start": 396, "end": 447, "top_seq": 51 bases}
+                                   {"start": 447, "end": 396, "wraps": true, "top_seq": 2635 bases}
+```
+
+`447 - 396` is 51, so a fragment's `end` is exclusive — the one place in the catalogue where it is.
+The second fragment runs the other way round the circle, which is what `end < start` means.
+
+### Units
+
+| Reported by | Unit | Watch for |
+|---|---|---|
+| `gc_content` | a **fraction**: `{"gc": 0.5}` | `record_composition` reports the same quantity as `gcPercent: 50`. Both are correct; they are not interchangeable |
+| `convert_mass_moles` | `amount` is in the unit of `amount_unit`, which **defaults to `pmol`**, and `mass` in that of `mass_unit`, which defaults to `ng` | the result does not echo either unit, so a caller that leaves them unset and reads `amount` as moles is out by 10¹² |
+| `melting_temperature`, every `*_temperature` argument | °C | — |
+| `quantify_dpcr` | `lambda` is copies per partition, `copiesPerUl` copies per µl of the analysed volume | — |
+| `protein_properties` | `mw` in Da, `pI` dimensionless | — |
+
+### The handoffs are tested
+
+`scripts/handoffs.py` runs thirteen of these workflows against the live server on every scheduled
+run and asserts what a scientist would check: that a digest's fragments add up to the plasmid, that
+a coding feature cut out at its own coordinates translates to the protein it is named for, that
+every guide's spacer really sits where the guide says. Four checks are expected to fail today —
+each recorded in the file with the reason and the fix — and the script exits non-zero if one of
+them starts passing, so a fix is reported as loudly as a regression. The worst of the four is worth
+knowing before you chain anything: a fragment length computed as `end - start` is negative for the
+fragment that crosses the origin, and `draw_gel` accepts it and silently draws one band fewer.
+
+### Checking one of these yourself
+
+Pick a tool, give it an input whose answer you can count, and compare. The sequence above is the
+whole method:
+
+```bash
+curl -sS -X POST https://cadett.vercel.app/mcp \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_restriction_sites",
+       "arguments":{"_subject":{"sequence":"AAAAAGGATCCAAAAA"},"enzymes":["BamHI"]}}}'
+```
+
 ## Errors and refusals
 
 There are three kinds, and only the first is a JSON-RPC error:
@@ -294,6 +433,13 @@ There are three kinds, and only the first is a JSON-RPC error:
 A refusal is a real answer. It names the missing or contradictory input rather than returning an
 empty list that reads as "nothing found". Over MCP, "no record is open" means `_subject` was not
 given.
+
+One gap in the validation errors: a value outside an **enumerated** set is refused with
+`data/source must be equal to one of the allowed values` and no list of them, where a misspelled
+property name is refused with the properties the tool does take. The values are in the tool's own
+input schema, so read them from `tools/list`, from `find_tools` on that tool's name, or from its
+entry in [tools/](tools/README.md), rather than guessing a second time. The spelling is exact:
+`lookup_gene` takes `ncbi-gene`, not `ncbi_gene`.
 
 ## Tool metadata
 

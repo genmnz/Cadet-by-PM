@@ -2,7 +2,7 @@
 
 _Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant._
 
-16 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+20 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -11,6 +11,7 @@ _Tools that read or write the open project inside the Cadet workbench. Over this
 | [`add_notebook_figure`](#add_notebook_figure) | Add this drawing to the lab notebook as a figure. |
 | [`check_value`](#check_value) | Does this value meet its threshold, and should the pipeline continue? |
 | [`describe_project`](#describe_project) | What files does this project hold, what does each carry, and which tool reads it? |
+| [`enzyme_collection`](#enzyme_collection) | Which enzymes does this saved collection hold, which can the cut catalog resolve, and how often does each cut the record? |
 | [`get_open_record`](#get_open_record) | Which record is open in the editor? |
 | [`get_selection`](#get_selection) | What is the region selected on the canvas, as a record? |
 | [`list_experiments`](#list_experiments) | Which lab-notebook entries match this search, newest first? |
@@ -21,8 +22,11 @@ _Tools that read or write the open project inside the Cadet workbench. Over this
 | [`pick_first`](#pick_first) | Which branch of a conditional pipeline actually ran? |
 | [`place_entity`](#place_entity) | Where is this entity, after moving it? |
 | [`plan_next_tools`](#plan_next_tools) | Which tools can run on what this run produced, what would each add, and what is the shortest chain to the output I want? |
+| [`protein_topology`](#protein_topology) | Which residues of this protein are inside, in a transmembrane helix, or outside, by the HMM-TM model? |
 | [`record_experiment`](#record_experiment) | Write this text into the lab notebook. |
 | [`register_entity`](#register_entity) | What accession does this new entity get, and what does the registry now hold? |
+| [`remember_lab_preference`](#remember_lab_preference) | Remember the polymerase, primer window and expression host this lab uses. |
+| [`save_enzyme_collection`](#save_enzyme_collection) | Save these enzymes as a named collection. |
 | [`use_entity`](#use_entity) | How much of this is left after the run used some of it? |
 
 ---
@@ -187,6 +191,65 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 ```json
 {
   "name": "describe_project",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### enzyme_collection
+
+**Enzyme collection**: _Which enzymes does this saved collection hold, which can the cut catalog resolve, and how often does each cut the open record?_
+
+Resolve one of your saved enzyme collections to the enzyme names in it, so a later step can scan, digest or design with 'my Golden Gate set' by name instead of whatever happens to be selected. Names the collection, says which of its enzymes the cut catalog can resolve and which it cannot, and (when a record is open) how many times each one cuts it. Left unnamed it answers for the collection that is currently active, and says that is what it did.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Enzyme names resolve against the bundled REBASE cut catalog.
+
+**Does not:**
+- A name the catalog does not hold is reported, never guessed.
+- Counts cuts on the open record only.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `name` | string |  |  |  | the collection to resolve, by the name it has in the Enzyme Collections panel. Left unset, the active collection is used; with none active, the whole catalog is in scope and this says so rather than returning an empty set. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `enzymes` | any |  | the enzyme names in the collection, ready to wire into any tool's `enzymes` parameter: the resolvable ones only, so a downstream digest never refuses on a name this step already knew was unusable |
+| `collection` | string |  | the collection this answered for, or 'the whole catalog' when nothing is scoped |
+| `count` | number |  | how many enzymes resolved · branch on this rather than counting the array |
+| `unresolved` | any |  | names in the collection that the bundled cut catalog does not carry, usually a custom enzyme defined in the panel or a supplier spelling. Reported rather than dropped: a set that silently shrinks is the reason a digest comes back short |
+| `census` | any |  | what this collection does to the open record, counted once: bases scanned, whether the scan wrapped the origin, names asked and resolved, total cuts, and how many enzymes cut it once, twice or more. Absent when nothing is open. This is the collection panel's own reading, so the sentence the door returns and the numbers it returns cannot disagree |
+| `cutting` | any |  | per enzyme, how many times it cuts the OPEN record: absent when nothing is open, because a cut count with no molecule behind it is a number nobody asked for |
+| `singleCutters` | any |  | the enzymes cutting the open record exactly once: the ones a linearization or a directional clone can use. Empty when nothing is open |
+| `available` | any |  | every collection you have, by name, with its size and whether it is the active one, so a run that named the wrong collection can say what the right names were |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "enzyme_collection",
   "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
@@ -687,7 +750,7 @@ What can run next, and what each next step would add. Give it a tool whose run j
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `after` | string |  |  |  | the tool whose run just finished: its declared outputs are what is in hand. Leave unset and give `output_types` instead. |
-| `output_types` | string[] |  |  |  | the port types in hand, when no single tool produced them (`record`, `sequence`, `sites`, `bands`, `starsites`, `counts`, `svg`, `series`, `matrix`, `protocol`, `codonTable`, `tree`, `alignment`, `variantSet`, `measurement`, `expressionTable`, `peptideEvidence`, `residueSites`, `structure`, `guideSet`, `molecule`, `allelicProfile`, `geneSet`). |
+| `output_types` | string[] |  |  |  | the port types in hand, when no single tool produced them (`record`, `sequence`, `sites`, `bands`, `starsites`, `counts`, `svg`, `series`, `matrix`, `protocol`, `codonTable`, `tree`, `alignment`, `variantSet`, `measurement`, `expressionTable`, `peptideEvidence`, `residueSites`, `structure`, `guideSet`, `molecule`, `allelicProfile`, `geneSet`, `cellTable`, `doseResponse`). |
 | `target_type` | string |  |  |  | optional: the output type you want to reach. Returns the shortest chains of tools that get there. |
 | `max_steps` | number |  | `3` | 1–6 | longest chain to consider when a `target_type` is given. |
 | `read_only` | boolean |  | `false` |  | keep only steps that write nothing. |
@@ -714,6 +777,67 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "plan_next_tools",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### protein_topology
+
+**Protein topology**: _Which residues of this protein are inside, in a transmembrane helix, or outside, by the HMM-TM model?_
+
+Transmembrane topology of a protein by the HMM-TM 114-state hidden Markov model (JUCHMME, Bagos et al.), decoded residue by residue into inside / transmembrane-helix / outside runs. Reports the labelled path, the runs as residue spans, and the per-residue posterior. Needs the trained model, which the host loads once per session: this refuses by name when it has not been.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- JUCHMME's trained 114-state model applies to this protein's family.
+- The host has loaded the trained model; without it the tool says so.
+
+**Does not:**
+- A posterior per residue is the model's confidence, not an experimental topology.
+- Signal peptides can be mistaken for helices, which the labelled path shows.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `protein` | string | **yes** |  |  | the protein sequence (unambiguous one-letter codes); wire it from translate_sequence. |
+| `decoding` | `"viterbi"` · `"posterior-viterbi"` · `"optimal-accuracy"` · `"n-best"` |  | `"viterbi"` |  | which decoder: 'viterbi' the single most probable state path (default, and the fast one); 'posterior-viterbi' and 'optimal-accuracy' re-decode over the posterior; 'n-best' beams over label SEQUENCES rather than states and is a genuinely different algorithm, and much slower on a long chain. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `path` | string |  | one label per residue, in sequence order |
+| `segments` | any |  | runs of one label as 1-based inclusive residue spans |
+| `helices` | number |  | how many runs are transmembrane helices: 0 means no helix was predicted, which for a cytosolic protein is the right answer and not a failure |
+| `summary` | string |  | the topology in words: how many helices and which side the N-terminus is on, or that none was predicted |
+| `logProb` | number |  | log probability of the decoded path, in nats |
+| `decoding` | string |  | which decoder produced this path |
+| `posterior` | any |  | per-residue posterior probability of each label: the confidence behind the path |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "protein_topology",
+  "arguments": {
+    "protein": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -834,6 +958,120 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "name": "<string>",
     "kind": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### remember_lab_preference
+
+**Remember lab preference**: _Remember the polymerase, primer window and expression host this lab uses._
+
+Remember what this lab uses, so the PCR program, primer design and codon optimization start on it: the polymerase, the primer length and GC windows, and the expression host. Use it when the user says what they use ("we use Q5", "our primers are 20 to 24 nt"). Saved where the user reads and edits it, Settings · Lab; each panel still says when it is showing the lab's choice, and a project can still choose otherwise. Enzyme supplier order is saved in Enzyme Collections, not here.
+
+<sub>returns new records · runs locally on the engine</sub>
+
+**Does not:**
+- Stored in this browser.
+
+**No scientific claim:** Stores the user's preferences; computes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `polymerase` | `"keep"` · `"taq"` · `"dbd"` |  | `"keep"` |  | the polymerase family the PCR program starts on, or `keep` to leave the saved one as it is. Values: keep (Keep as saved), dbd (Phusion / Q5 (DNA-binding domain)). |
+| `polymerase_product` | `"generic"` · `"takara-taq"` · `"takara-ex-taq"` · `"takara-la-taq"` · `"takara-ex-premier"` · `"primestar-gxl"` · `"primestar-hs"` · `"primestar-max"` · `"primestar-longseq"` · `"cloneamp-hifi"` · `"speedstar-hs"` · `"terra-direct"` · `"titanium-taq"` · `"advantage-hd"` · `"qiagen-taq"` · `"qiagen-hotstartaq"` |  | `"generic"` |  | the cataloged product within that family, or `generic` for the preset alone. Values: generic (Generic preset (no datasheet)), takara-taq (Takara Bio · TaKaRa Taq / EmeraldAmp GT), takara-ex-taq (Takara Bio · TaKaRa Ex Taq / EmeraldAmp MAX), takara-la-taq (Takara Bio · TaKaRa LA Taq), takara-ex-premier (Takara Bio · TaKaRa Ex Premier), primestar-gxl (Takara Bio · PrimeSTAR GXL DNA Polymerase), primestar-hs (Takara Bio · PrimeSTAR HS DNA Polymerase), primestar-max (Takara Bio · PrimeSTAR Max DNA Polymerase Ver.2), primestar-longseq (Takara Bio · PrimeSTAR LongSeq DNA Polymerase), cloneamp-hifi (Takara Bio · CloneAmp HiFi PCR Premix), speedstar-hs (Takara Bio · SpeedSTAR HS DNA Polymerase), terra-direct (Takara Bio · Terra PCR Direct Polymerase Mix), titanium-taq (Takara Bio · Titanium Taq DNA Polymerase), advantage-hd (Takara Bio · Advantage HD Polymerase Mix), qiagen-taq (QIAGEN · Taq DNA Polymerase), qiagen-hotstartaq (QIAGEN · HotStarTaq DNA Polymerase). Only when polymerase is not keep. |
+| `primer_length_min` | number |  |  | ≥ 1 | shortest primer, nt. |
+| `primer_length_max` | number |  |  | ≥ 1 | longest primer, nt. |
+| `primer_gc_min` | number |  |  | 0–100 | lowest primer GC, %. |
+| `primer_gc_max` | number |  |  | 0–100 | highest primer GC, %. |
+| `expression_host` | string |  |  |  | the organism codon optimization targets: a scientific name or an NCBI taxonomy id. |
+| `clear` | (`"polymerase"` · `"primer_length"` · `"primer_gc"` · `"expression_host"`)[] |  |  |  | preferences to forget, so those panels start on their own defaults again. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `preferences` | any |  | every lab preference as saved after this call; null where none is set |
+| `changed` | any |  | which preferences this call set or cleared |
+| `reading` | string |  | the saved preferences in one sentence, as the assistant reads them each turn |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "remember_lab_preference",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### save_enzyme_collection
+
+**Save enzyme collection**: _Save these enzymes as a named collection._
+
+Save a set of enzymes as a named collection in your Enzyme Collections panel, so a scan that found the enzymes worth keeping ends by keeping them instead of asking you to retype the list. Every name is checked against the cut catalog first and an unknown one refuses the whole save by name, because a collection that silently lost two enzymes is worse than one that was never made. An existing collection is never overwritten unless you say so.
+
+<sub>returns new records · runs locally on the engine</sub>
+
+**Does not:**
+- Names the catalog cannot resolve are kept and reported.
+
+**No scientific claim:** Stores the user's choice of enzymes; computes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `name` | string | **yes** |  |  | what to call the collection, as it will read in the panel. |
+| `enzymes` | string[] | **yes** |  |  | the enzyme names to save: wire these from a scan (enzyme_cut_counts, digest_fragments) or from enzyme_collection rather than typing them, so the set is one the engine has already resolved. |
+| `replace` | boolean |  | `false` |  | overwrite a collection that already has this name. Left false, a name clash refuses and says which collection it would have replaced. |
+| `activate` | boolean |  | `true` |  | make it the active collection, which is what the panel does when you create one: every enzyme parameter that is left unset then scopes to it. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `collection` | string |  | the name it was saved under |
+| `count` | number |  | how many enzymes it holds |
+| `created` | boolean |  | true for a new collection, false when an existing one of the same name was replaced |
+| `enzymes` | any |  | the names as saved, de-duplicated in the order given: wireable straight into a scan |
+| `active` | boolean |  | whether this collection is now the one an unset enzyme parameter resolves to |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "save_enzyme_collection",
+  "arguments": {
+    "name": "<string>",
+    "enzymes": [],
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
