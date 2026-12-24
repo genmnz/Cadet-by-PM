@@ -89,9 +89,10 @@ diffcyt differential abundance over project FCS files and a sample sheet: every 
 - Every sample is clustered on the same channels and transform, so a cluster is the same cells in each.
 
 **Does not:**
-- edgeR's dispersion trend is not fitted (diffcyt's default, trend none); limma-voom's blocking factor needs at least int(11 b / 6) residual degrees of freedom per cluster for b blocks (the one dgesdd path ported) and is refused below that; the GLMM takes only the per-sample random intercept diffcyt adds, not a random effect on another column (cols_random).
+- edgeR's dispersion trend is not fitted (diffcyt's default, trend none); limma-voom's blocking factor needs at least int(11 b / 6) residual degrees of freedom per cluster for b blocks (the one dgesdd path ported) and is refused below that; the GLMM's random effects are intercepts (the per-sample one and any sample-sheet column's), never random slopes, and CHOLMOD's supernodal factor (chosen at 40 flops per nonzero of L or more) is refused rather than run simplicial.
+- CITRUS's survival endpoints are not offered, nor glmnet on three or more groups (citrus stops on them in R); pamr refuses a training fold with no more samples than groups, as nsc in R stops.
 
-**Validated:** against the reference implementation by 5 golden suites.
+**Validated:** against the reference implementation by 12 golden suites.
 
 **Arguments**
 
@@ -115,7 +116,7 @@ diffcyt differential abundance over project FCS files and a sample sheet: every 
 | `xdim` | number |  | `10` | ≥ 2 | FlowSOM map width. |
 | `ydim` | number |  | `10` | ≥ 2 | FlowSOM map height. |
 | `meta_clustering` | boolean |  | `false` |  | group the map nodes into metaclusters by ConsensusClusterPlus (otherwise every node is a cluster). |
-| `meta_k` | number |  | `40` | ≥ 2 | the number of metaclusters. Only applies when meta_clustering is true. |
+| `meta_k` | number |  | `40` | ≥ 2 | the number of metaclusters. Only when meta_clustering is true. |
 | `cluster_seed` | number |  | `123` |  | R's set.seed before the map is trained (diffcyt seed_clustering). |
 | `min_cells` | number |  | `3` | ≥ 0 | a cluster is tested when at least min_samples samples hold this many of its events. |
 | `min_samples` | number |  |  | ≥ 1 | see min_cells; empty for half the samples. |
@@ -123,27 +124,36 @@ diffcyt differential abundance over project FCS files and a sample sheet: every 
 | `state_channels` | string |  | `""` |  | channels whose per-cluster medians are compared too (diffcyt's state markers, testDS_limma), comma-separated PnN or PnS, none of them clustered on; empty for none. |
 | `state_trend` | boolean |  | `true` |  | testDS_limma's trend: the prior variance follows each row's average median (limma eBayes trend = TRUE). |
 | `voom` | boolean |  | `false` |  | also test every cluster's abundance by limma-voom (diffcyt testDA_voom: precision-weighted log-CPM, moderated t), beside edgeR. |
-| `voom_block` | string |  | `""` |  | a sample-sheet column whose groups share a random effect in the voom test (diffcyt block_id: limma duplicateCorrelation, then lmFit with that correlation); empty for none. Only applies when voom is true. |
+| `voom_block` | string |  | `""` |  | a sample-sheet column whose groups share a random effect in the voom test (diffcyt block_id: limma duplicateCorrelation, then lmFit with that correlation); empty for none. Only when voom is true. |
 | `glmm` | boolean |  | `false` |  | also test every cluster's abundance by diffcyt's binomial GLMM (testDA_GLMM: lme4 glmer with a random intercept per sample, multcomp glht), beside edgeR. |
+| `glmm_random` | string |  | `""` |  | sample-sheet columns, comma-separated, each adding a random intercept to the GLMM (+ (1 \| column)) beside the per-sample one; levels ordered as R factor() orders them; empty for none. Only when glmm is true. |
 | `sam` | `"none"` · `"SAM"` · `"SAMseq"` |  | `"none"` |  | also test every cluster by samr (Tusher 2001, as CITRUS feeds it): SAM on each cluster's share of its sample's events, or SAMseq on the raw counts; permutation FDR over the reference and compared samples only. |
-| `sam_pair` | string |  | `""` |  | a sample-sheet column pairing each reference sample with one compared sample (samr "Two class paired", permutations within pairs); empty for unpaired. Only applies when sam is SAM or SAMseq. |
-| `sam_test` | `"standard"` · `"wilcoxon"` |  | `"standard"` |  | SAM's testStatistic for unpaired shares: standard (t with s0) or wilcoxon (rank sum). Only applies when sam is SAM. |
-| `sam_nperms` | number |  | `100` | ≥ 1 | permutations (samr nperms); every distinct labeling instead when there are fewer. Only applies when sam is SAM or SAMseq. |
-| `sam_seed` | number |  | `123` |  | samr random.seed: R's set.seed before the permutations are drawn. Only applies when sam is SAM or SAMseq. |
-| `sam_fdr` | number |  | `0.2` | 0–1 | samr fdr.output: SAM() reports from the largest Δ whose median FDR is still at or above it (samr's own rule), so the reported FDR can exceed it. Only applies when sam is SAM or SAMseq. |
-| `sam_nresamp` | number |  | `20` | ≥ 1 | SAMseq's nresamp: Poisson resamplings of the counts the ranks are averaged over. Only applies when sam is SAMseq. |
+| `sam_pair` | string |  | `""` |  | a sample-sheet column pairing each reference sample with one compared sample (samr "Two class paired", permutations within pairs); empty for unpaired. Only when sam is not none. |
+| `sam_test` | `"standard"` · `"wilcoxon"` |  | `"standard"` |  | SAM's testStatistic for unpaired shares: standard (t with s0) or wilcoxon (rank sum). Only when sam is SAM. |
+| `sam_nperms` | number |  | `100` | ≥ 1 | permutations (samr nperms); every distinct labeling instead when there are fewer. Only when sam is not none. |
+| `sam_seed` | number |  | `123` |  | samr random.seed: R's set.seed before the permutations are drawn. Only when sam is not none. |
+| `sam_fdr` | number |  | `0.2` | 0–1 | samr fdr.output: SAM() reports from the largest Δ whose median FDR is still at or above it (samr's own rule), so the reported FDR can exceed it. Only when sam is not none. |
+| `sam_nresamp` | number |  | `20` | ≥ 1 | SAMseq's nresamp: Poisson resamplings of the counts the ranks are averaged over. Only when sam is SAMseq. |
 | `citrus` | boolean |  | `false` |  | also run CITRUS (Bruggner 2014, citrus.full with the SAM endpoint): its own Ward clustering of events sampled from every file, each merge holding enough events a candidate population, each file described by those populations' abundances or medians, tested by SAM against the endpoint. |
-| `citrus_feature` | `"abundances"` · `"medians"` |  | `"abundances"` |  | CITRUS featureType: each population's share of the file's sampled events, or its median on every clustered channel. Only applies when citrus is true. |
-| `citrus_sample_size` | number |  | `1000` | ≥ 0 | CITRUS fileSampleSize: events sampled from each file (every event when a file has fewer); 0 for every event. Only applies when citrus is true. |
-| `citrus_min_size` | number |  | `0.05` | 0–1 | CITRUS minimumClusterSizePercent: a merge is a candidate population when it holds at least this fraction of the pooled events. Only applies when citrus is true. |
-| `citrus_endpoint` | string |  | `""` |  | a numeric sample-sheet column as the endpoint (CITRUS continuous family, SAM quantitative); empty to classify by the condition column (two levels: two-class, more: multiclass). Only applies when citrus is true. |
-| `citrus_seed` | number |  | `123` |  | R's set.seed before CITRUS samples the files; SAM's permutations continue the same stream, as citrus calls SAM without a seed. Only applies when citrus is true. |
-| `citrus_nperms` | number |  | `10000` | ≥ 1 | SAM's permutations inside CITRUS (citrus passes 10000). Only applies when citrus is true. |
+| `citrus_feature` | `"abundances"` · `"medians"` |  | `"abundances"` |  | CITRUS featureType: each population's share of the file's sampled events, or its median on every clustered channel. Only when citrus is true. |
+| `citrus_sample_size` | number |  | `1000` | ≥ 0 | CITRUS fileSampleSize: events sampled from each file (every event when a file has fewer); 0 for every event. Only when citrus is true. |
+| `citrus_min_size` | number |  | `0.05` | 0–1 | CITRUS minimumClusterSizePercent: a merge is a candidate population when it holds at least this fraction of the pooled events. Only when citrus is true. |
+| `citrus_endpoint` | string |  | `""` |  | a numeric sample-sheet column as the endpoint (CITRUS continuous family, SAM quantitative); empty to classify by the condition column (two levels: two-class, more: multiclass). Only when citrus is true. |
+| `citrus_seed` | number |  | `123` |  | R's set.seed before CITRUS samples the files; SAM's permutations continue the same stream, as citrus calls SAM without a seed. Only when citrus is true. |
+| `citrus_nperms` | number |  | `10000` | ≥ 1 | SAM's permutations inside CITRUS (citrus passes 10000). Only when citrus is true. |
+| `citrus_pamr` | boolean |  | `false` |  | also fit CITRUS's pamr endpoint model (nearest shrunken centroids, modelTypes pamr then sam): 100 thresholds, balanced-fold CV error and its SE, label-permutation FDR, and the populations called at the CV minimum, within one SE of it, and at the FDR-constrained minimum; groups endpoints only. Only when citrus is true. |
+| `citrus_pamr_fdr_perms` | number |  | `1000` | ≥ 1 | label permutations behind pamr's FDR (citrus's pamr.fdr.new is called with 1000). Only when citrus_pamr is true. |
+| `citrus_glmnet` | boolean |  | `false` |  | also fit CITRUS's glmnet endpoint model (the lasso, after pamr and before sam): logistic for two groups, least squares for a numeric endpoint, 100 penalties from glmnet's own path, 10-fold cross-validated misclassification or mean squared error and its SE, and the populations with a nonzero coefficient at the CV minimum and within one SE of it; three or more groups are refused, as citrus stops on them. Only when citrus is true. |
+| `citrus_folds` | number |  | `1` | ≥ 1 | citrus nFolds for pamr and glmnet: 1 scores the thresholds by each model's own cross-validation; more splits the files into balanced folds, re-clusters each fold's remaining files, maps the left-out events to their nearest clustered event, and scores each threshold by the fold models' left-out calls (and, for pamr, their mean FDR). Only when citrus is true. |
+| `citrus_scale` | boolean |  | `false` |  | citrus scaleColumns on the clustered channels: after the asinh, each is centered and divided by its SD over the pooled sampled events before the Ward clustering. Only when citrus is true. |
+| `citrus_baseline_column` | string |  | `""` |  | two conditions (citrus conditionComparaMatrix): the sample-sheet column naming each file's condition; every file of both conditions is sampled and clustered together and each sample's features are its compared file's value minus its baseline file's. Empty for one condition. Only when citrus is true. |
+| `citrus_baseline_level` | string |  | `""` |  | the baseline level of citrus_baseline_column, subtracted from the other (such as the unstimulated tube); empty takes the first file's level. Only when citrus is true. |
+| `citrus_pair_column` | string |  | `""` |  | the sample-sheet column pairing each compared file with its one baseline file (the donor or patient); required with citrus_baseline_column. Only when citrus is true. |
 | `mem` | boolean |  | `false` |  | also type every cluster by marker enrichment modeling on the clustered channels (cytoMEM MEM, on asinh(x / cofactor)). |
-| `mem_iqr_thresh` | string |  | `"0.5"` |  | cytoMEM IQR.thresh: the floor on both IQRs, a number or 'auto' (cytoMEM forces 0.5 below four clusters). Only applies when mem is true. |
-| `mem_zero_ref` | boolean |  | `false` |  | cytoMEM zero.ref: compare each cluster with zero expression instead of the other cells. Only applies when mem is true. |
-| `mem_scale` | `"linear"` · `"log"` · `"arcsinh"` |  | `"linear"` |  | cytoMEM scale.matrix: how the scores are rescaled. Only applies when mem is true. |
-| `mem_scale_factor` | number |  | `0` |  | cytoMEM scale.factor: log base e^f, or asinh(x / f). Only applies when mem_scale is log or arcsinh. |
+| `mem_iqr_thresh` | string |  | `"0.5"` |  | cytoMEM IQR.thresh: the floor on both IQRs, a number or 'auto' (cytoMEM forces 0.5 below four clusters). Only when mem is true. |
+| `mem_zero_ref` | boolean |  | `false` |  | cytoMEM zero.ref: compare each cluster with zero expression instead of the other cells. Only when mem is true. |
+| `mem_scale` | `"linear"` · `"log"` · `"arcsinh"` |  | `"linear"` |  | cytoMEM scale.matrix: how the scores are rescaled. Only when mem is true. |
+| `mem_scale_factor` | number |  | `0` |  | cytoMEM scale.factor: log base e^f, or asinh(x / f). Only when mem_scale is not linear. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -158,7 +168,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `voom_block` | any |  | when voom_block was given: the consensus intra-block correlation lmFit used, the number of blocks, and each tested cluster's own correlation (duplicateCorrelation) |
 | `glmm` | any |  | when glmm was asked for: per cluster the contrast's log odds ratio, its standard error, z, p, BH-adjusted p, the fitted between-sample SD, and glmer's error or warnings (NaN where the filter left it out or the fit failed) |
 | `sam` | any |  | when sam was asked for: per cluster samr's score d, numerator, s + s0, fold change, permutation p, q-value (%) and whether it is called up or down at the chosen Δ; with s0, π0, the permutations run and SAM's delta table |
-| `citrus` | any |  | when citrus was asked for: the kept populations and their sizes, the file x feature matrix, SAM's score, numerator, s + s0, fold change and q-value (%) per feature, s0, π0, Δ, and the populations called at FDR 10%, 5% and 1% |
+| `citrus` | any |  | when citrus was asked for: the kept populations and their sizes, the file x feature matrix, SAM's score, numerator, s + s0, fold change and q-value (%) per feature, s0, π0, Δ, and the populations called at FDR 10%, 5% and 1%; with citrus_baseline_column, the compared and baseline file of each sample; with citrus_pamr, pamr's thresholds with their feature counts, CV error, its SE and FDR, the folds (re-clustered when citrus_folds > 1, with each fold's population count), and the features and populations at each cv point; with citrus_glmnet, glmnet's penalties with their nonzero counts, CV error and its SE, the fold count, and the features and populations at the CV minimum and within one SE |
 | `mem` | any |  | when mem was asked for: per cluster and clustered channel the MEM score, the medians (MAG) and IQRs of the cluster and its reference, and the IQR floor used |
 | `dispersion` | any |  | edgeR's common dispersion, the tested clusters' tagwise dispersions and the prior degrees of freedom |
 
@@ -202,33 +212,33 @@ Differential expression from raw RNA-seq read counts, by one of the three standa
 | `method` | `"DESeq2"` · `"edgeR-QL"` · `"limma-voom"` |  | `"DESeq2"` |  | the count model: DESeq2 (negative binomial, Wald or LRT), edgeR-QL (negative binomial with quasi-likelihood F-test) or limma-voom (precision-weighted linear model on log-CPM, moderated t). |
 | `design` | string |  | `"~ condition"` |  | the design formula over the sample table's columns, the variable of interest last (e.g. '~ batch + condition'). |
 | `reference` | string |  | `""` |  | reference level per factor, 'variable=level' separated by commas; a factor not named takes its alphabetically first level, as R does. |
-| `test` | `"Wald"` · `"LRT"` |  | `"Wald"` |  | Wald: one coefficient or contrast. LRT: the full design against `reduced`, testing every removed term at once. Only applies when method is DESeq2. |
-| `reduced` | string |  | `""` |  | the reduced design for the likelihood-ratio test. Only applies when method is DESeq2. |
+| `test` | `"Wald"` · `"LRT"` |  | `"Wald"` |  | Wald: one coefficient or contrast. LRT: the full design against `reduced`, testing every removed term at once. Only when method is DESeq2. |
+| `reduced` | string |  | `""` |  | the reduced design for the likelihood-ratio test. Only when method is DESeq2. |
 | `contrast` | string |  | `""` |  | 'factor, numerator, denominator': the log2 fold change of numerator over denominator. Empty is the design's last coefficient. Under edgeR and voom the denominator must be the factor's reference level. |
 | `name` | string |  | `""` |  | one fitted coefficient to report, by its DESeq2 name (e.g. 'condition_treated_vs_untreated') or its model-matrix column ('conditiontreated'); empty is the last. |
-| `fitType` | `"parametric"` · `"local"` · `"mean"` · `"glmGamPoi"` |  | `"parametric"` |  | the dispersion trend: parametric (asymptDisp + extraPois / mean, DESeq2's default, which falls back to local when it does not fit), local (locfit regression of log dispersion on log mean), the mean of gene-wise estimates, or glmGamPoi (gene-wise maximum likelihood by glmGamPoi, a local-median trend and quasi-likelihood shrinkage; with test LRT the p-values are glmGamPoi's quasi-likelihood F test; no outlier replacement, minmu 1e-6, no observation weights). Only applies when method is DESeq2. |
-| `sfType` | `"ratio"` · `"poscounts"` · `"iterate"` |  | `"ratio"` |  | size factors: median of ratios over genes with no zero (ratio), with zeros allowed (poscounts, for sparse data), or iterated to maximise the NB likelihood of all but the worst-fitting 5% of genes (iterate, when every gene has a zero). Only applies when method is DESeq2. |
-| `avgTxLength` | string |  | `""` |  | optional: tximport's average transcript lengths (txi$length), the same genes and samples as `counts`. DESeq2 then normalizes by gene-by-sample factors (each gene's lengths over their geometric mean, times median-of-ratios size factors), correcting for changes in transcript usage between samples. Only applies when method is DESeq2. |
-| `weights` | string |  | `""` |  | optional: observation weights (assays(dds)[["weights"]]), the same genes and samples as `counts`, e.g. zinbwave's posterior probability that a single-cell count is not a dropout. DESeq2 divides each gene's weights by their largest and uses them in the base means, the dispersion likelihoods (samples at or below 0.01 leave the Cox-Reid term), the GLM and its tests. Only applies when method is DESeq2. |
-| `useT` | boolean |  | `false` |  | Wald p-values from a Student t on each gene's summed weights (or the sample count) minus the coefficients, instead of the normal: zinbwave's recommendation for weighted single-cell data. Wald test only. Only applies when method is DESeq2. |
-| `minmu` | number |  |  | ≥ 0 | the floor on fitted means in the GLM and the dispersion fit; empty is DESeq2's default, 0.5, or 1e-6 with fitType glmGamPoi. Single-cell counts, often below 1, want a small value such as 1e-6 (zinbwave's vignette). Only applies when method is DESeq2. |
-| `betaPrior` | boolean |  | `false` |  | DESeq2's pre-1.16 default: a zero-mean Normal prior on every level's log2 fold change, so the reported fold changes, SEs and Wald test are the shrunken (MAP) ones. Wald only, no interactions; use instead of `shrink`. Only applies when method is DESeq2. |
+| `fitType` | `"parametric"` · `"local"` · `"mean"` · `"glmGamPoi"` |  | `"parametric"` |  | the dispersion trend: parametric (asymptDisp + extraPois / mean, DESeq2's default, which falls back to local when it does not fit), local (locfit regression of log dispersion on log mean), the mean of gene-wise estimates, or glmGamPoi (gene-wise maximum likelihood by glmGamPoi, a local-median trend and quasi-likelihood shrinkage; with test LRT the p-values are glmGamPoi's quasi-likelihood F test; no outlier replacement, minmu 1e-6, no observation weights). Only when method is DESeq2. |
+| `sfType` | `"ratio"` · `"poscounts"` · `"iterate"` |  | `"ratio"` |  | size factors: median of ratios over genes with no zero (ratio), with zeros allowed (poscounts, for sparse data), or iterated to maximise the NB likelihood of all but the worst-fitting 5% of genes (iterate, when every gene has a zero). Only when method is DESeq2. |
+| `avgTxLength` | string |  | `""` |  | optional: tximport's average transcript lengths (txi$length), the same genes and samples as `counts`. DESeq2 then normalizes by gene-by-sample factors (each gene's lengths over their geometric mean, times median-of-ratios size factors), correcting for changes in transcript usage between samples. Only when method is DESeq2. |
+| `weights` | string |  | `""` |  | optional: observation weights (assays(dds)[["weights"]]), the same genes and samples as `counts`, e.g. zinbwave's posterior probability that a single-cell count is not a dropout. DESeq2 divides each gene's weights by their largest and uses them in the base means, the dispersion likelihoods (samples at or below 0.01 leave the Cox-Reid term), the GLM and its tests. Only when method is DESeq2. |
+| `useT` | boolean |  | `false` |  | Wald p-values from a Student t on each gene's summed weights (or the sample count) minus the coefficients, instead of the normal: zinbwave's recommendation for weighted single-cell data. Wald test only. Only when method is DESeq2. |
+| `minmu` | number |  |  | ≥ 0 | the floor on fitted means in the GLM and the dispersion fit; empty is DESeq2's default, 0.5, or 1e-6 with fitType glmGamPoi. Single-cell counts, often below 1, want a small value such as 1e-6 (zinbwave's vignette). Only when method is DESeq2. |
+| `betaPrior` | boolean |  | `false` |  | DESeq2's pre-1.16 default: a zero-mean Normal prior on every level's log2 fold change, so the reported fold changes, SEs and Wald test are the shrunken (MAP) ones. Wald only, no interactions; use instead of `shrink`. Only when method is DESeq2. |
 | `alpha` | number |  | `0.1` | 0–1 | the target FDR: the summary counts genes below this adjusted p, and DESeq2's independent filtering maximizes rejections at it. |
-| `filterByExpr` | boolean |  | `true` |  | keep only genes edgeR's filterByExpr finds expressed (the edgeR and limma workflows' first step); off fits every gene. Only applies when method is edgeR-QL or limma-voom. |
-| `minCount` | number |  | `10` | ≥ 0 | filterByExpr: the count, at the median library size, a gene needs in the smallest group's worth of samples (taken as CPM). Only applies when method is edgeR-QL or limma-voom. |
-| `minTotalCount` | number |  | `15` | ≥ 0 | filterByExpr: the total count a gene needs across all samples. Only applies when method is edgeR-QL or limma-voom. |
-| `lfcThreshold` | number |  | `0` | ≥ 0 | test \|log2 fold change\| against this threshold instead of 0. Only applies when method is DESeq2. |
-| `altHypothesis` | `"greaterAbs"` · `"greaterAbsUPSHOT"` · `"lessAbs"` · `"greater"` · `"less"` · `"greaterAbs2014"` |  | `"greaterAbs"` |  | which side of the threshold is the alternative. Only applies when method is DESeq2. |
+| `filterByExpr` | boolean |  | `true` |  | keep only genes edgeR's filterByExpr finds expressed (the edgeR and limma workflows' first step); off fits every gene. Only when method is not DESeq2. |
+| `minCount` | number |  | `10` | ≥ 0 | filterByExpr: the count, at the median library size, a gene needs in the smallest group's worth of samples (taken as CPM). Only when method is not DESeq2. |
+| `minTotalCount` | number |  | `15` | ≥ 0 | filterByExpr: the total count a gene needs across all samples. Only when method is not DESeq2. |
+| `lfcThreshold` | number |  | `0` | ≥ 0 | test \|log2 fold change\| against this threshold instead of 0. Only when method is DESeq2. |
+| `altHypothesis` | `"greaterAbs"` · `"greaterAbsUPSHOT"` · `"lessAbs"` · `"greater"` · `"less"` · `"greaterAbs2014"` |  | `"greaterAbs"` |  | which side of the threshold is the alternative. Only when method is DESeq2. |
 | `pAdjustMethod` | `"holm"` · `"hochberg"` · `"hommel"` · `"bonferroni"` · `"BH"` · `"BY"` · `"fdr"` · `"none"` |  | `"BH"` |  | multiple-testing adjustment across genes (R `p.adjust`). |
-| `independentFiltering` | boolean |  | `true` |  | drop low-mean genes from the adjustment when that gains rejections at `alpha`. Only applies when method is DESeq2. |
-| `cooksFilter` | boolean |  | `true` |  | set the p-value of genes with a Cook's-distance outlier to NA. Only applies when method is DESeq2. |
-| `cooksCutoff` | number |  |  | ≥ 0 | the Cook's distance cutoff; empty is DESeq2's F(0.99; p, m - p). Only applies when method is DESeq2. |
-| `minReplicatesForReplace` | number |  | `7` | ≥ 3 | samples per group from which outlier counts are replaced and the gene refitted, instead of flagged. Only applies when method is DESeq2. |
-| `shrink` | `"none"` · `"normal"` · `"apeglm"` · `"ashr"` |  | `"none"` |  | shrink the reported coefficient's or contrast's log2 fold changes toward zero where the counts cannot support them (DESeq2 lfcShrink), for ranking and plotting by effect size; p-values stay the unshrunken test's. apeglm: adaptive Cauchy prior, posterior mode (a coefficient only). ashr: mixture-of-normals prior, posterior mean. normal: DESeq2's original zero-centred Normal prior (Wald only), a contrast on the expanded model matrix. With lfcThreshold, apeglm and ashr give s-values of a false sign or a fold change inside the threshold, and normal re-tests the shrunken fit. Only applies when method is DESeq2. |
-| `transform` | `"vst"` · `"VST"` · `"rlog"` · `"normTransform"` · `"none"` |  | `"vst"` |  | the count transformation the sample-level checks (PCA, sample distances) run on: vst (DESeq2's variance stabilizing transformation, the trend fitted on 1,000 genes; with fewer than 1,000 genes above a mean of 5 use VST), VST (varianceStabilizingTransformation, every gene), rlog (regularized log, a per-gene ridge fit, slow above ~30 samples) or normTransform (log2 of normalized count + 1, no stabilization). none skips the checks. Only applies when method is DESeq2. |
-| `blind` | boolean |  | `true` |  | fit the transformation's dispersion trend under ~ 1, blind to the design (DESeq2's default, for quality assessment); off reuses the fitted design and trend, for downstream use when large differences between groups are expected. Only applies when method is DESeq2. |
-| `pcaTop` | number |  | `500` | ≥ 2 | plotPCA's ntop: the PCA uses this many genes with the largest variance of the transformed values. Only applies when method is DESeq2. |
-| `pcaGroup` | string |  | `""` |  | plotPCA's intgroup: the sample-table variables, separated by commas, that colour the samples (joined with ':' when more than one); empty is the factor of the reported comparison. Only applies when method is DESeq2. |
+| `independentFiltering` | boolean |  | `true` |  | drop low-mean genes from the adjustment when that gains rejections at `alpha`. Only when method is DESeq2. |
+| `cooksFilter` | boolean |  | `true` |  | set the p-value of genes with a Cook's-distance outlier to NA. Only when method is DESeq2. |
+| `cooksCutoff` | number |  |  | ≥ 0 | the Cook's distance cutoff; empty is DESeq2's F(0.99; p, m - p). Only when method is DESeq2. |
+| `minReplicatesForReplace` | number |  | `7` | ≥ 3 | samples per group from which outlier counts are replaced and the gene refitted, instead of flagged. Only when method is DESeq2. |
+| `shrink` | `"none"` · `"normal"` · `"apeglm"` · `"ashr"` |  | `"none"` |  | shrink the reported coefficient's or contrast's log2 fold changes toward zero where the counts cannot support them (DESeq2 lfcShrink), for ranking and plotting by effect size; p-values stay the unshrunken test's. apeglm: adaptive Cauchy prior, posterior mode (a coefficient only). ashr: mixture-of-normals prior, posterior mean. normal: DESeq2's original zero-centred Normal prior (Wald only), a contrast on the expanded model matrix. With lfcThreshold, apeglm and ashr give s-values of a false sign or a fold change inside the threshold, and normal re-tests the shrunken fit. Only when method is DESeq2. |
+| `transform` | `"vst"` · `"VST"` · `"rlog"` · `"normTransform"` · `"none"` |  | `"vst"` |  | the count transformation the sample-level checks (PCA, sample distances) run on: vst (DESeq2's variance stabilizing transformation, the trend fitted on 1,000 genes; with fewer than 1,000 genes above a mean of 5 use VST), VST (varianceStabilizingTransformation, every gene), rlog (regularized log, a per-gene ridge fit, slow above ~30 samples) or normTransform (log2 of normalized count + 1, no stabilization). none skips the checks. Only when method is DESeq2. |
+| `blind` | boolean |  | `true` |  | fit the transformation's dispersion trend under ~ 1, blind to the design (DESeq2's default, for quality assessment); off reuses the fitted design and trend, for downstream use when large differences between groups are expected. Only when method is DESeq2. |
+| `pcaTop` | number |  | `500` | ≥ 2 | plotPCA's ntop: the PCA uses this many genes with the largest variance of the transformed values. Only when method is DESeq2. |
+| `pcaGroup` | string |  | `""` |  | plotPCA's intgroup: the sample-table variables, separated by commas, that colour the samples (joined with ':' when more than one); empty is the factor of the reported comparison. Only when method is DESeq2. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -256,6 +266,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `maPlot.rules` | object[] |  |  |
 | `maPlot.rules[].y` | number |  |  |
 | `maPlot.rules[].label` | string |  |  |
+| `maPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `maPlot.xRules` | object[] |  |  |
+| `maPlot.xRules[].x` | number |  |  |
+| `maPlot.xRules[].label` | string |  |  |
+| `maPlot.xRules[].name` | string |  |  |
+| `maPlot.points` | object[] |  |  |
+| `maPlot.points[].name` | string |  |  |
+| `maPlot.points[].x` | number[] |  |  |
+| `maPlot.points[].y` | number[] |  |  |
+| `maPlot.points[].excluded` | boolean[] |  |  |
+| `maPlot.points[].flagged` | boolean[] |  |  |
+| `maPlot.points[].low` | (number or null)[] |  |  |
+| `maPlot.points[].high` | (number or null)[] |  |  |
+| `maPlot.points[].places` | string[] |  |  |
+| `maPlot.bands` | object[] |  |  |
+| `maPlot.bands[].name` | string |  |  |
+| `maPlot.bands[].low` | (number or null)[] |  |  |
+| `maPlot.bands[].high` | (number or null)[] |  |  |
 | `volcano` | object or null |  | -log10 p against log2 fold change, significant genes apart |
 | `volcano.x` | number[] |  |  |
 | `volcano.series` | object[] |  |  |
@@ -268,6 +296,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `volcano.rules` | object[] |  |  |
 | `volcano.rules[].y` | number |  |  |
 | `volcano.rules[].label` | string |  |  |
+| `volcano.xScale` | `"linear"` · `"log"` |  |  |
+| `volcano.xRules` | object[] |  |  |
+| `volcano.xRules[].x` | number |  |  |
+| `volcano.xRules[].label` | string |  |  |
+| `volcano.xRules[].name` | string |  |  |
+| `volcano.points` | object[] |  |  |
+| `volcano.points[].name` | string |  |  |
+| `volcano.points[].x` | number[] |  |  |
+| `volcano.points[].y` | number[] |  |  |
+| `volcano.points[].excluded` | boolean[] |  |  |
+| `volcano.points[].flagged` | boolean[] |  |  |
+| `volcano.points[].low` | (number or null)[] |  |  |
+| `volcano.points[].high` | (number or null)[] |  |  |
+| `volcano.points[].places` | string[] |  |  |
+| `volcano.bands` | object[] |  |  |
+| `volcano.bands[].name` | string |  |  |
+| `volcano.bands[].low` | (number or null)[] |  |  |
+| `volcano.bands[].high` | (number or null)[] |  |  |
 | `dispersionPlot` | object or null |  | DESeq2: gene-wise, fitted and final dispersions against mean count. edgeR: quarter-root raw, squeezed and trend QL dispersions against average log2 CPM (plotQLDisp). voom: sqrt standard deviation against log2 count size, with the lowess trend that sets the weights |
 | `dispersionPlot.x` | number[] |  |  |
 | `dispersionPlot.series` | object[] |  |  |
@@ -280,6 +326,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `dispersionPlot.rules` | object[] |  |  |
 | `dispersionPlot.rules[].y` | number |  |  |
 | `dispersionPlot.rules[].label` | string |  |  |
+| `dispersionPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `dispersionPlot.xRules` | object[] |  |  |
+| `dispersionPlot.xRules[].x` | number |  |  |
+| `dispersionPlot.xRules[].label` | string |  |  |
+| `dispersionPlot.xRules[].name` | string |  |  |
+| `dispersionPlot.points` | object[] |  |  |
+| `dispersionPlot.points[].name` | string |  |  |
+| `dispersionPlot.points[].x` | number[] |  |  |
+| `dispersionPlot.points[].y` | number[] |  |  |
+| `dispersionPlot.points[].excluded` | boolean[] |  |  |
+| `dispersionPlot.points[].flagged` | boolean[] |  |  |
+| `dispersionPlot.points[].low` | (number or null)[] |  |  |
+| `dispersionPlot.points[].high` | (number or null)[] |  |  |
+| `dispersionPlot.points[].places` | string[] |  |  |
+| `dispersionPlot.bands` | object[] |  |  |
+| `dispersionPlot.bands[].name` | string |  |  |
+| `dispersionPlot.bands[].low` | (number or null)[] |  |  |
+| `dispersionPlot.bands[].high` | (number or null)[] |  |  |
 | `samplePca` | object or null |  | DESeq2 runs only (null under edgeR and voom): plotPCA on the transformed counts (`transform`, `blind`): PC2 against PC1 per sample, one series per `pcaGroup` level, each axis labelled with its share of the variance |
 | `samplePca.x` | number[] |  |  |
 | `samplePca.series` | object[] |  |  |
@@ -292,6 +356,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `samplePca.rules` | object[] |  |  |
 | `samplePca.rules[].y` | number |  |  |
 | `samplePca.rules[].label` | string |  |  |
+| `samplePca.xScale` | `"linear"` · `"log"` |  |  |
+| `samplePca.xRules` | object[] |  |  |
+| `samplePca.xRules[].x` | number |  |  |
+| `samplePca.xRules[].label` | string |  |  |
+| `samplePca.xRules[].name` | string |  |  |
+| `samplePca.points` | object[] |  |  |
+| `samplePca.points[].name` | string |  |  |
+| `samplePca.points[].x` | number[] |  |  |
+| `samplePca.points[].y` | number[] |  |  |
+| `samplePca.points[].excluded` | boolean[] |  |  |
+| `samplePca.points[].flagged` | boolean[] |  |  |
+| `samplePca.points[].low` | (number or null)[] |  |  |
+| `samplePca.points[].high` | (number or null)[] |  |  |
+| `samplePca.points[].places` | string[] |  |  |
+| `samplePca.bands` | object[] |  |  |
+| `samplePca.bands[].name` | string |  |  |
+| `samplePca.bands[].low` | (number or null)[] |  |  |
+| `samplePca.bands[].high` | (number or null)[] |  |  |
 | `sampleDistances` | any |  | DESeq2 runs only (null under edgeR and voom): the sample checks as data: the transformation and its trend, the PCA genes, percentVar, PC1 and PC2 per sample, the sample-to-sample Euclidean distance matrix over every gene and its complete-linkage clustering (leaf order, merges, heights), as the vignette's heatmap draws it; or why the checks could not run |
 
 </details>
@@ -341,7 +423,7 @@ Report how often a PUBLISHED plasmid map carries each auditable defect, measured
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `defects` | (`"frameshift"` · `"internal-stop"` · `"no-start"` · `"no-stop"` · `"translation-mismatch"` · `"read-through"` · `"sigma70-strongest"` · `"splice-donor"` · `"splice-acceptor"` · `"homopolymer"` · `"tandem-repeat"` · `"long-repeat"` · `"inverted-repeat"`)[] |  |  |  | which defects to report. Empty reports all thirteen. |
-| `maps_carrying` | `""` · `"frameshift"` · `"internal-stop"` · `"no-start"` · `"no-stop"` · `"translation-mismatch"` · `"read-through"` · `"sigma70-strongest"` · `"splice-donor"` · `"splice-acceptor"` · `"homopolymer"` · `"tandem-repeat"` · `"long-repeat"` · `"inverted-repeat"` |  | `""` |  | also list every map of the corpus carrying this defect, by accession. Values:  (none), frameshift (Frameshifted CDS), internal-stop (Internal stop), no-start (No start codon), no-stop (No stop codon), translation-mismatch (Translation mismatch), read-through (Annotation ending without a stop), sigma70-strongest (Strongest σ70 promoter), splice-donor (Strongest splice donor), splice-acceptor (Strongest splice acceptor), homopolymer (Longest homopolymer), tandem-repeat (Longest tandem repeat), long-repeat (Longest repeated stretch), inverted-repeat (Longest hairpin arm). |
+| `maps_carrying` | `""` · `"frameshift"` · `"internal-stop"` · `"no-start"` · `"no-stop"` · `"translation-mismatch"` · `"read-through"` · `"sigma70-strongest"` · `"splice-donor"` · `"splice-acceptor"` · `"homopolymer"` · `"tandem-repeat"` · `"long-repeat"` · `"inverted-repeat"` |  | `""` |  | also list every map of the corpus carrying this defect, by accession. Values:  (none), frameshift (Frameshifted CDS), no-start (No start codon), no-stop (No stop codon), read-through (Annotation ending without a stop), sigma70-strongest (Strongest σ70 promoter), splice-donor (Strongest splice donor), splice-acceptor (Strongest splice acceptor), homopolymer (Longest homopolymer), tandem-repeat (Longest tandem repeat), long-repeat (Longest repeated stretch), inverted-repeat (Longest hairpin arm). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -600,9 +682,9 @@ Sweep a set of sequences against every exact recognition site in the NEB catalog
 | `alpha` | number |  | `0.05` | 0.0001–0.5 | false discovery rate at which a site is reported avoided or enriched. |
 | `correction` | `"BH"` · `"BY"` |  | `"BH"` |  | Benjamini–Hochberg (independent or positively dependent tests) or Benjamini–Yekutieli (any dependence, including overlapping sites on one sequence; less power). Values: BH (Benjamini–Hochberg), BY (Benjamini–Yekutieli). |
 | `null_model` | `"order0"` · `"shuffle"` · `"maximal"` |  | `"order0"` |  | what a site is rare relative to: base composition, shuffles that keep the record's own k-let counts, or the record's own (k−1)-mers for a site of length k (R'MES maximal order, Gaussian score). Values: order0 (Base composition (order-0)), shuffle (k-let shuffles (uShuffle)), maximal (Maximal-order Markov (R'MES)). |
-| `shuffle_k` | number |  | `2` | 1–6 | k-let size the shuffles preserve. 2 holds every dinucleotide count, so CpG depletion is in the null. Only applies when null_model is shuffle. |
-| `shuffles` | number |  | `99` | 9–9999 | shuffles per record. The smallest p the null can give is 1 / (shuffles + 1). Only applies when null_model is shuffle. |
-| `seed` | number |  | `1` | ≥ 0 | seed for the shuffles, so a run reproduces. Only applies when null_model is shuffle. Advanced. |
+| `shuffle_k` | number |  | `2` | 1–6 | k-let size the shuffles preserve. 2 holds every dinucleotide count, so CpG depletion is in the null. Only when null_model is shuffle. |
+| `shuffles` | number |  | `99` | 9–9999 | shuffles per record. The smallest p the null can give is 1 / (shuffles + 1). Only when null_model is shuffle. |
+| `seed` | number |  | `1` | ≥ 0 | seed for the shuffles, so a run reproduces. Only when null_model is shuffle. Advanced. |
 | `positions` | boolean |  | `false` |  | also return every occurrence's coordinate and strand, for drawing on a map. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -717,21 +799,21 @@ Competitive gene set test that accounts for inter-gene correlation (camera; Wu &
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `statistic` | `"ranked"` · `"voom"` |  | `"ranked"` |  | ranked: cameraPR on a supplied gene-wise statistic (`ranked`). voom: camera on a voom fit of `counts` and `samples`, each gene's own residuals and weights. Given only `counts`, voom is assumed. |
-| `ranked` | string |  | `""` |  | a gene-wise statistic, 'gene statistic' per line (e.g. a DE run's Wald or moderated t). Only applies when statistic is ranked. |
-| `counts` | string |  | `""` |  | a gene-by-sample table of raw read counts, gene IDs in the first column: camera then runs on its voom fit (filterByExpr, TMM, voom weights). Give this or `ranked`. Only applies when statistic is voom. |
-| `samples` | string |  | `""` |  | with `counts`: one row per sample, its name first, then the design's variables. Only applies when statistic is voom. |
-| `design` | string |  | `"~ condition"` |  | with `counts`: the design formula, the variable of interest last. Only applies when statistic is voom. |
-| `reference` | string |  | `""` |  | reference level per factor, 'variable=level' separated by commas; a factor not named takes its alphabetically first level. Only applies when statistic is voom. |
-| `name` | string |  | `""` |  | the tested coefficient by name; empty is the design's last. Only applies when statistic is voom. |
-| `contrast` | string |  | `""` |  | 'factor, numerator, denominator', the denominator being the factor's reference level. Only applies when statistic is voom. |
-| `filterByExpr` | boolean |  | `true` |  | drop genes too lowly expressed to test (edgeR's filterByExpr) before voom. Only applies when statistic is voom. |
-| `minCount` | number |  | `10` | ≥ 0 | filterByExpr: minimum count in the smallest group's worth of samples. Only applies when statistic is voom. |
-| `minTotalCount` | number |  | `15` | ≥ 0 | filterByExpr: minimum total count. Only applies when statistic is voom. |
+| `ranked` | string |  | `""` |  | a gene-wise statistic, 'gene statistic' per line (e.g. a DE run's Wald or moderated t). Only when statistic is ranked. |
+| `counts` | string |  | `""` |  | a gene-by-sample table of raw read counts, gene IDs in the first column: camera then runs on its voom fit (filterByExpr, TMM, voom weights). Give this or `ranked`. Only when statistic is voom. |
+| `samples` | string |  | `""` |  | with `counts`: one row per sample, its name first, then the design's variables. Only when statistic is voom. |
+| `design` | string |  | `"~ condition"` |  | with `counts`: the design formula, the variable of interest last. Only when statistic is voom. |
+| `reference` | string |  | `""` |  | reference level per factor, 'variable=level' separated by commas; a factor not named takes its alphabetically first level. Only when statistic is voom. |
+| `name` | string |  | `""` |  | the tested coefficient by name; empty is the design's last. Only when statistic is voom. |
+| `contrast` | string |  | `""` |  | 'factor, numerator, denominator', the denominator being the factor's reference level. Only when statistic is voom. |
+| `filterByExpr` | boolean |  | `true` |  | drop genes too lowly expressed to test (edgeR's filterByExpr) before voom. Only when statistic is voom. |
+| `minCount` | number |  | `10` | ≥ 0 | filterByExpr: minimum count in the smallest group's worth of samples. Only when statistic is voom. |
+| `minTotalCount` | number |  | `15` | ≥ 0 | filterByExpr: minimum total count. Only when statistic is voom. |
 | `geneSets` | string | **yes** |  |  | the gene sets, as GMT text (MSigDB, GO or WikiPathways exports): one set per line, tab-separated ID, description, then member gene IDs. IDs must be the same kind as the genes'. |
 | `useRanks` | boolean |  | `false` |  | a correlation-adjusted Wilcoxon rank-sum test instead of the parametric t on z-scores; robust to a few extreme genes. |
 | `interGeneCor` | number |  | `0.01` | -0.99–0.99 | the fixed inter-gene correlation, limma's default 0.01 (a value most real sets exceed slightly). |
-| `estimateCorrelation` | boolean |  | `false` |  | with `counts`: estimate each set's correlation from the residuals instead of fixing it; the test then uses min(residual df, genes - 2) degrees of freedom. Only applies when statistic is voom. |
-| `allowNegCor` | boolean |  | `false` |  | with an estimated correlation: let a negative estimate deflate the variance (limma floors it at 0). Only applies when statistic is voom. |
+| `estimateCorrelation` | boolean |  | `false` |  | with `counts`: estimate each set's correlation from the residuals instead of fixing it; the test then uses min(residual df, genes - 2) degrees of freedom. Only when statistic is voom. |
+| `allowNegCor` | boolean |  | `false` |  | with an estimated correlation: let a negative estimate deflate the variance (limma floors it at 0). Only when statistic is voom. |
 | `directional` | boolean |  | `true` |  | test up or down against the rest (true), or only whether the set's genes change more in either direction (false, a rank test on \|statistic\|). |
 | `fdrCutoff` | number |  | `0.05` | 0–1 | a set is called when its BH FDR (its p-value when one set is tested) is at most this. |
 
@@ -784,19 +866,19 @@ Preranked gene set enrichment analysis (GSEA; Subramanian et al. 2005) with fgse
 | `minGSSize` | number |  | `10` | ≥ 1 | smallest set tested, counted among the ranked genes. |
 | `maxGSSize` | number |  | `500` | ≥ 1 | largest set tested, counted among the ranked genes. |
 | `exponent` | number |  | `1` | ≥ 0 | weight of each gene's statistic in the running sum: 0 is the unweighted Kolmogorov-Smirnov form, 1 classic GSEA. |
-| `scoreType` | `"std"` · `"pos"` · `"neg"` |  | `"std"` |  | std: both tails; pos or neg: one-tailed, for a statistic with one meaningful sign (the multilevel estimate only). Only applies when method is multilevel. |
-| `eps` | number |  | `1e-10` | ≥ 0 | floor for multilevel p-values; 0 estimates them however small. Only applies when method is multilevel. |
-| `sampleSize` | number |  | `101` | ≥ 3 | multilevel samples per level (made odd). Only applies when method is multilevel. |
-| `nPermSimple` | number |  | `1000` | ≥ 1 | multilevel: permutations for the first, simple p-value estimate and the NES. Only applies when method is multilevel. |
+| `scoreType` | `"std"` · `"pos"` · `"neg"` |  | `"std"` |  | std: both tails; pos or neg: one-tailed, for a statistic with one meaningful sign (the multilevel estimate only). Only when method is multilevel. |
+| `eps` | number |  | `1e-10` | ≥ 0 | floor for multilevel p-values; 0 estimates them however small. Only when method is multilevel. |
+| `sampleSize` | number |  | `101` | ≥ 3 | multilevel samples per level (made odd). Only when method is multilevel. |
+| `nPermSimple` | number |  | `1000` | ≥ 1 | multilevel: permutations for the first, simple p-value estimate and the NES. Only when method is multilevel. |
 | `seed` | number |  | `12345` |  | seeds the permutations; the same seed gives the same p-values as the chosen engine in R (fgsea: set.seed(seed) before the call). |
 | `engine` | `"clusterProfiler"` · `"fgsea"` |  | `"clusterProfiler"` |  | clusterProfiler: enrichit 0.2.6's GSEA, what clusterProfiler 4.20's GSEA() runs, with q-values. fgsea: fgsea 1.38's own, a different random stream and arithmetic, so the same seed gives fgsea's p-values; BH only, no q-value. |
-| `nperm` | number |  | `0` | ≥ 0 | fgsea: run fgseaSimple with this many permutations (p-values no smaller than 1/(nperm + 1)); 0 keeps the multilevel estimate. Only applies when engine is fgsea. |
-| `method` | `"multilevel"` · `"sample"` · `"permute"` |  | `"multilevel"` |  | clusterProfiler's p-value: multilevel Monte Carlo (fgsea-derived, down to eps); sample: a fixed count of random gene samples of each set's size; permute: that count of relabellings of the whole ranked list (slower: every set is re-scored along every permuted list). The permutation methods score both tails whatever the score type. Only applies when engine is clusterProfiler. |
-| `permutations` | number |  | `1000` | ≥ 1 | sample or permute: null draws per set (p-values no smaller than 1/(same-side draws + 1)). Only applies when method is sample or permute. |
-| `adaptive` | boolean |  | `false` |  | sample or permute: draw per set in batches from minPerm, doubling while its p-value is at most pvalThreshold, up to maxPerm, instead of a fixed count. Only applies when method is sample or permute. |
-| `minPerm` | number |  | `101` | ≥ 1 | adaptive: the first batch for every set. Only applies when adaptive is true. |
-| `maxPerm` | number |  | `100000` | ≥ 1 | adaptive: the most draws any set gets. Only applies when adaptive is true. |
-| `pvalThreshold` | number |  | `0.1` | 0–1 | adaptive: a set whose p-value rises above this stops drawing. Only applies when adaptive is true. |
+| `nperm` | number |  | `0` | ≥ 0 | fgsea: run fgseaSimple with this many permutations (p-values no smaller than 1/(nperm + 1)); 0 keeps the multilevel estimate. Only when engine is fgsea. |
+| `method` | `"multilevel"` · `"sample"` · `"permute"` |  | `"multilevel"` |  | clusterProfiler's p-value: multilevel Monte Carlo (fgsea-derived, down to eps); sample: a fixed count of random gene samples of each set's size; permute: that count of relabellings of the whole ranked list (slower: every set is re-scored along every permuted list). The permutation methods score both tails whatever the score type. Only when engine is clusterProfiler. |
+| `permutations` | number |  | `1000` | ≥ 1 | sample or permute: null draws per set (p-values no smaller than 1/(same-side draws + 1)). Only when method is not multilevel. |
+| `adaptive` | boolean |  | `false` |  | sample or permute: draw per set in batches from minPerm, doubling while its p-value is at most pvalThreshold, up to maxPerm, instead of a fixed count. Only when method is not multilevel. |
+| `minPerm` | number |  | `101` | ≥ 1 | adaptive: the first batch for every set. Only when adaptive is true. |
+| `maxPerm` | number |  | `100000` | ≥ 1 | adaptive: the most draws any set gets. Only when adaptive is true. |
+| `pvalThreshold` | number |  | `0.1` | 0–1 | adaptive: a set whose p-value rises above this stops drawing. Only when adaptive is true. |
 | `pAdjustMethod` | `"holm"` · `"hochberg"` · `"hommel"` · `"bonferroni"` · `"BH"` · `"BY"` · `"fdr"` · `"none"` |  | `"BH"` |  | multiple-testing adjustment across the tested sets (R `p.adjust`). |
 | `pvalueCutoff` | number |  | `0.05` | 0–1 | a set is significant when p and adjusted p are at most this. |
 
@@ -821,6 +903,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `runningScore.rules` | object[] |  |  |
 | `runningScore.rules[].y` | number |  |  |
 | `runningScore.rules[].label` | string |  |  |
+| `runningScore.xScale` | `"linear"` · `"log"` |  |  |
+| `runningScore.xRules` | object[] |  |  |
+| `runningScore.xRules[].x` | number |  |  |
+| `runningScore.xRules[].label` | string |  |  |
+| `runningScore.xRules[].name` | string |  |  |
+| `runningScore.points` | object[] |  |  |
+| `runningScore.points[].name` | string |  |  |
+| `runningScore.points[].x` | number[] |  |  |
+| `runningScore.points[].y` | number[] |  |  |
+| `runningScore.points[].excluded` | boolean[] |  |  |
+| `runningScore.points[].flagged` | boolean[] |  |  |
+| `runningScore.points[].low` | (number or null)[] |  |  |
+| `runningScore.points[].high` | (number or null)[] |  |  |
+| `runningScore.points[].places` | string[] |  |  |
+| `runningScore.bands` | object[] |  |  |
+| `runningScore.bands[].name` | string |  |  |
+| `runningScore.bands[].low` | (number or null)[] |  |  |
+| `runningScore.bands[].high` | (number or null)[] |  |  |
 
 </details>
 
@@ -926,7 +1026,7 @@ Gene sets for an organism, fetched from the authority at run time instead of a b
 |---|---|---|---|---|---|
 | `authority` | `"go"` · `"reactome"` |  | `"go"` |  | go: every GO term with a direct annotation in the organism. reactome: Reactome's pathways, restricted to the genes in `genes`. Values: go (GO · GO Consortium), reactome (Reactome · AnalysisService). |
 | `organism` | string | **yes** |  |  | the organism: an NCBI taxon ID (7227) or a name (Drosophila melanogaster, human); GO resolves it through NCBI Taxonomy, Reactome resolves it itself. |
-| `genes` | string |  | `""` |  | reactome: the genes to map, one per line (a 'gene value' line keeps its first field), e.g. a DE run's tested genes, in an ID system Reactome reads (Ensembl, UniProt, NCBI Gene, a model organism's own). Only applies when authority is reactome. |
+| `genes` | string |  | `""` |  | reactome: the genes to map, one per line (a 'gene value' line keeps its first field), e.g. a DE run's tested genes, in an ID system Reactome reads (Ensembl, UniProt, NCBI Gene, a model organism's own). Only when authority is reactome. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 

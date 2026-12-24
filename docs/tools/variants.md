@@ -2,7 +2,7 @@
 
 _Variant calls, copy-number segmentation, LOH and mosaicism, genome regions._
 
-25 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+28 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -23,13 +23,16 @@ _Variant calls, copy-number segmentation, LOH and mosaicism, genome regions._
 | [`copy_number_somatic`](#copy_number_somatic) | What somatic-mutation calls does this array result carry? |
 | [`design_expression_variants`](#design_expression_variants) | Which codon-optimised variants of this CDS does an expression trial need, and how do they differ? |
 | [`export_flow_cytometry_population`](#export_flow_cytometry_population) | Give me this population's events as a file another tool can open. |
+| [`extract_spectral_variants`](#extract_spectral_variants) | How much does each fluorophore’s spectrum vary from cell to cell, and which fluorophores need per-cell optimization? |
 | [`lookup_variant`](#lookup_variant) | What does the authority named return for this variant? |
+| [`map_variant_scores`](#map_variant_scores) | Which positions in this protein tolerate change, and which substitutions do not? |
 | [`population_ancestry`](#population_ancestry) | What mixture of K ancestral populations does each sample look like, and which K does cross-entropy prefer? |
 | [`population_diversity`](#population_diversity) | How diverse is each population along this region, does its site-frequency spectrum depart from neutral equilibrium (Tajima's D), and how divergent are the populations from each other? |
 | [`population_fst`](#population_fst) | How differentiated are these populations, per site and averaged, with a jackknife standard error? |
 | [`population_site_stats`](#population_site_stats) | What are this call set's per-site and per-sample genotype statistics, including heterozygosity, F and the exact Hardy-Weinberg test? |
 | [`read_variant_calls`](#read_variant_calls) | Which records of this VCF or BCF match this query? |
 | [`score_variant_effect`](#score_variant_effect) | How much less (or more) likely does ESM-2 find each substitution than the wild-type residue? |
+| [`score_variant_scan`](#score_variant_scan) | What does each variant in this library do, and how sure is that number? |
 | [`triage_variant_confirmation`](#triage_variant_confirmation) | Which of these calls does the published quality policy clear, which need Sanger, and which need a copy-number method instead? |
 | [`variant_call_summary`](#variant_call_summary) | What does bcftools stats say about this call set? |
 | [`variant_consequences`](#variant_consequences) | What does each call in this VCF do to the transcripts of its reference? |
@@ -182,8 +185,8 @@ Decide whether a sequence is scientifically admissible: protein unchanged, forbi
 | `preserve_protein_of` | string |  |  |  | the ORIGINAL coding sequence (or its protein): the result must still translate to it. |
 | `forbid_sites` | string[] |  |  |  | enzyme names that must not cut, e.g. BsaI, BsmBI. |
 | `require_frame` | boolean |  | `false` |  | length divisible by 3 and no premature stop. |
-| `require_start` | boolean |  | `false` |  | with require_frame: the first codon must be a start codon. Only applies when require_frame is true. Advanced. |
-| `require_stop` | boolean |  | `false` |  | with require_frame: the last codon must be a stop. Only applies when require_frame is true. Advanced. |
+| `require_start` | boolean |  | `false` |  | with require_frame: the first codon must be a start codon. Only when require_frame is true. Advanced. |
+| `require_stop` | boolean |  | `false` |  | with require_frame: the last codon must be a stop. Only when require_frame is true. Advanced. |
 | `min_length` | number |  |  | ≥ 0 | minimum length [bp]. In bp. Advanced. |
 | `max_length` | number |  |  | ≥ 0 | maximum length [bp]. In bp. Advanced. |
 | `min_gc` | number |  |  | 0–1 | minimum GC fraction (0-1). |
@@ -731,21 +734,21 @@ Segment one chromosome of an Affymetrix copy-number container by up to four inde
 | `hmm_model` | `"file"` · `"apt-cn-state"` · `"apt-cn-cyto2"` |  |  |  | which copy-number state model the HMM calls against. `file` is the model the container's own header states, and is used when unset if the file states one; otherwise the first preset. `apt-cn-state` is APT's generic method with its GC-corrected means, `apt-cn-cyto2` the six-state method written for CytoScan arrays. The panel lists the same models in the same order. Values: file (This file’s own parameters), apt-cn-state (APT cn-state (GC-corrected)), apt-cn-cyto2 (APT cn-cyto2 (CytoScan)). |
 | `cbs_seed` | number |  | `1` | ≥ 1 | CBS accepts a boundary by permutation test, so the run is seeded and about 1 borderline dataset in 40 segments differently under a different seed. Same default as the panel. |
 | `cbs_undo_splits` | `"none"` · `"sdundo"` · `"prune"` |  | `"none"` |  | DNAcopy's `undo.splits`, the post-hoc merge over what CBS found: `none` keeps every significant split, `sdundo` merges adjacent segments whose medians are within `cbs_undo_sd` trimmed SDs (is this boundary bigger than the noise?), `prune` keeps the fewest change points whose cost stays within `cbs_undo_prune` (how few boundaries explain this almost as well?). Same default as the panel. Values: none (Keep every split), sdundo (Merge within SDs), prune (Prune by cost). |
-| `cbs_undo_sd` | number |  | `3` | ≥ 0 | DNAcopy's `undo.SD`: the merge threshold in trimmed noise SDs. Read only when `cbs_undo_splits` is sdundo. Same default as the panel. Only applies when cbs_undo_splits is sdundo. |
-| `cbs_trim` | number |  | `0.025` | 0–0.5 | DNAcopy's `trim`: the fraction cut from each tail before sdundo measures the noise SD. Read only when `cbs_undo_splits` is sdundo. Same default as the panel. Only applies when cbs_undo_splits is sdundo. |
-| `cbs_undo_prune` | number |  | `0.05` | ≥ 0 | DNAcopy's `undo.prune`: the fractional increase in residual cost pruning may accept. Read only when `cbs_undo_splits` is prune. Same default as the panel. Only applies when cbs_undo_splits is prune. |
+| `cbs_undo_sd` | number |  | `3` | ≥ 0 | DNAcopy's `undo.SD`: the merge threshold in trimmed noise SDs. Read only when `cbs_undo_splits` is sdundo. Same default as the panel. Only when cbs_undo_splits is sdundo. |
+| `cbs_trim` | number |  | `0.025` | 0–0.5 | DNAcopy's `trim`: the fraction cut from each tail before sdundo measures the noise SD. Read only when `cbs_undo_splits` is sdundo. Same default as the panel. Only when cbs_undo_splits is sdundo. |
+| `cbs_undo_prune` | number |  | `0.05` | ≥ 0 | DNAcopy's `undo.prune`: the fractional increase in residual cost pruning may accept. Read only when `cbs_undo_splits` is prune. Same default as the panel. Only when cbs_undo_splits is prune. |
 | `cbs_eta` | number |  | `0.05` | 0.0001–0.5 | DNAcopy's `eta`: the error budget for stopping each permutation test early once its outcome is settled. Not the significance level; any value but 0.05 recomputes the stopping boundary. Same default as the panel. |
 | `pcf_gamma` | number |  | `40` | ≥ 0 | PCF's penalty per jump: how much evidence a level change must carry. Scaled by the squared MAD noise estimate unless `pcf_normalize` is off, which is what makes 40 mean the same thing on a quiet array and a noisy one. Same default as the panel. |
 | `pcf_kmin` | number |  | `5` | ≥ 1 | PCF's shortest allowed segment, in markers: the finest change the fit may claim. Same default as the panel. |
-| `pcf_method` | `"auto"` · `"exact"` · `"fast"` |  | `"auto"` |  | which piecewise-constant fit: `auto` (copynumber's own rule, the exact dynamic program under 400 markers, its selectFastPcf approximation above), `exact`, or `fast`. Both are graded against R, so this is a real choice. `exact` is refused above 25,000 markers rather than silently downgraded: it is quadratic there (21 s at 100,000), where the approximation fits a whole 142,000-marker chromosome in about 0.3 s. Same default as the panel. Values: auto (Automatic), exact (Exact), fast (Approximate). |
+| `pcf_method` | `"auto"` · `"exact"` · `"fast"` |  | `"auto"` |  | which piecewise-constant fit: `auto` (copynumber's own rule, the exact dynamic program under 400 markers, its selectFastPcf approximation above), `exact`, or `fast`. Both are graded against R, so this is a real choice. `exact` is refused above 25,000 markers rather than silently downgraded: it is quadratic there (21 s at 100,000), where the approximation fits a whole 142,000-marker chromosome in about 0.3 s. Same default as the panel. Values: auto (Automatic), fast (Approximate). |
 | `pcf_normalize` | boolean |  | `true` |  | scale the PCF penalty by the squared MAD noise estimate (the vendor’s `normalize`). Off makes gamma an absolute penalty in squared log2 units, which is a different parameter wearing the same name. Same default as the panel. |
 | `pelt_method` | `"PELT"` · `"BinSeg"` · `"SegNeigh"` · `"AMOC"` |  | `"PELT"` |  | which of changepoint's three multiple-change searches the `pelt` method runs over the same costs and penalties: `PELT` prunes to the exact optimum in linear time (changepoint's default); `BinSeg` splits greedily, at most `pelt_q` times, keeping each split while it pays for its penalty; `AMOC` scans for at most one change and keeps it only if it pays for the penalty, reporting Chen & Gupta's confidence; `SegNeigh` finds the exact optimum for every segment count up to `pelt_q` and lets the penalty pick one, at quadratic cost, so it declines past a Q·n² work budget (5,000 markers at Q = 5) and refuses MBIC and a shortest segment above 1, as changepoint does. Same default as the panel. Values: PELT (Pruned exact linear time), BinSeg (Binary segmentation), SegNeigh (Segment neighborhood), AMOC (At most one change). |
-| `pelt_q` | number |  | `5` | ≥ 1 | changepoint's `Q`: BinSeg's most change points, SegNeigh's most segments. Read only by those two. Same default as the panel. Only applies when pelt_method is BinSeg or SegNeigh. |
-| `pelt_penalty` | `"MBIC"` · `"BIC"` · `"SIC0"` · `"AIC"` · `"Hannan-Quinn"` · `"Manual"` · `"None"` · `"CROPS"` |  | `"MBIC"` |  | PELT's penalty, and the reason its knob is a different KIND of knob from PCF's gamma: it is an information criterion, so the number of segments follows from a model-selection rule rather than from a constant calibrated against this array's noise. MBIC is changepoint's own default and adds log(segment length) to each segment's cost as well as its (parameters + 2)·log(n) penalty. `Manual` is the only one that reads `pelt_penalty_value`; `CROPS` is a RANGE (Haynes, Eckley & Fearnhead 2017), read from `pelt_crops_*`, and needs `pelt_method` PELT. Same default as the panel. Values: MBIC (MBIC), BIC (BIC), SIC0 (BIC without the location term), AIC (AIC), Hannan-Quinn (Hannan-Quinn), Manual (Manual), None (None), CROPS (A range (CROPS)). |
-| `pelt_penalty_value` | number |  | `0` | ≥ 0 | the cost a boundary must save to be worth buying, in the cost function's own units. Read ONLY when `pelt_penalty` is Manual; the named criteria derive their own from the marker count. Same default as the panel. Only applies when pelt_penalty is Manual. |
-| `pelt_crops_from` | number |  | `1` | ≥ 0 | the smallest penalty of the CROPS range, in multiples of log(n). changepoint's own range is 1 to 10. Read only when `pelt_penalty` is CROPS. Same default as the panel. Only applies when pelt_penalty is CROPS. |
-| `pelt_crops_to` | number |  | `10` | ≥ 0 | the largest penalty of the CROPS range, in multiples of log(n). Read only when `pelt_penalty` is CROPS. Same default as the panel. Only applies when pelt_penalty is CROPS. |
-| `pelt_crops_draw_at` | number |  | `2` | ≥ 0 | which CROPS segmentation becomes `segments.pelt`: the one optimal at this penalty, in multiples of log(n) (2 is BIC for a change in mean). Every segmentation in the range is in the derivation either way. Same default as the panel. Only applies when pelt_penalty is CROPS. |
+| `pelt_q` | number |  | `5` | ≥ 1 | changepoint's `Q`: BinSeg's most change points, SegNeigh's most segments. Read only by those two. Same default as the panel. Only when pelt_method is BinSeg or SegNeigh. |
+| `pelt_penalty` | `"MBIC"` · `"BIC"` · `"SIC0"` · `"AIC"` · `"Hannan-Quinn"` · `"Manual"` · `"None"` · `"CROPS"` |  | `"MBIC"` |  | PELT's penalty, and the reason its knob is a different KIND of knob from PCF's gamma: it is an information criterion, so the number of segments follows from a model-selection rule rather than from a constant calibrated against this array's noise. MBIC is changepoint's own default and adds log(segment length) to each segment's cost as well as its (parameters + 2)·log(n) penalty. `Manual` is the only one that reads `pelt_penalty_value`; `CROPS` is a RANGE (Haynes, Eckley & Fearnhead 2017), read from `pelt_crops_*`, and needs `pelt_method` PELT. Same default as the panel. Values: SIC0 (BIC without the location term), CROPS (A range (CROPS)). |
+| `pelt_penalty_value` | number |  | `0` | ≥ 0 | the cost a boundary must save to be worth buying, in the cost function's own units. Read ONLY when `pelt_penalty` is Manual; the named criteria derive their own from the marker count. Same default as the panel. Only when pelt_penalty is Manual. |
+| `pelt_crops_from` | number |  | `1` | ≥ 0 | the smallest penalty of the CROPS range, in multiples of log(n). changepoint's own range is 1 to 10. Read only when `pelt_penalty` is CROPS. Same default as the panel. Only when pelt_penalty is CROPS. |
+| `pelt_crops_to` | number |  | `10` | ≥ 0 | the largest penalty of the CROPS range, in multiples of log(n). Read only when `pelt_penalty` is CROPS. Same default as the panel. Only when pelt_penalty is CROPS. |
+| `pelt_crops_draw_at` | number |  | `2` | ≥ 0 | which CROPS segmentation becomes `segments.pelt`: the one optimal at this penalty, in multiples of log(n) (2 is BIC for a change in mean). Every segmentation in the range is in the derivation either way. Same default as the panel. Only when pelt_penalty is CROPS. |
 | `pelt_minseglen` | number |  | `1` | ≥ 1 | PELT's shortest allowed segment, in markers (changepoint's `minseglen`): the finest change the fit may claim. Same default as the panel. |
 | `pelt_standardize` | boolean |  | `true` |  | divide by the robust MAD before fitting. ON by default, and this is the one PELT default that is ours rather than the vendor's, because the vendor documents the assumption and does not enforce it: a change-in-mean cost is a raw residual sum of squares while the penalty is on a log(n) scale, so the two are only commensurate at unit variance. Off, a noisy array buys boundaries it should not and a quiet one buys none, and both look like plausible answers. Same default as the panel. |
 
@@ -937,8 +940,8 @@ One population's events as a file: FCS 3.1 (FlowIO create_fcs, returned as base6
 | `compensation_method` | `"flowkit"` · `"flowcore"` |  | `"flowkit"` |  | as analyze_flow_cytometry. |
 | `derived` | string |  | `""` |  | as analyze_flow_cytometry. |
 | `population` | string |  |  |  | the population to write, by its gate id; empty for every event. |
-| `values` | `"raw"` · `"compensated"` |  | `"raw"` |  | acquired values with the spillover keyword, or the compensated values. Values: raw (as acquired), compensated (compensated). |
-| `format` | `"fcs"` · `"csv"` |  | `"fcs"` |  | the file format. Values: fcs (FCS 3.1), csv (CSV). |
+| `values` | `"raw"` · `"compensated"` |  | `"raw"` |  | acquired values with the spillover keyword, or the compensated values. Values: raw (as acquired). |
+| `format` | `"fcs"` · `"csv"` |  | `"fcs"` |  | the file format. Values: fcs (FCS 3.1). |
 | `computed` | boolean |  | `false` |  | also write the run's derived and unmixed channels. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -957,6 +960,124 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "export_flow_cytometry_population",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### extract_spectral_variants
+
+**Extract spectral variants**: _How much does each fluorophore’s spectrum vary from cell to cell, and which fluorophores need per-cell optimization?_
+
+AutoSpectral get.spectral.variants on single-stained spectral controls in the project: each control's positive events (above the unstained 99.5 % quantile in its peak detector, then above twice its unmixed threshold, cosine-checked against the reference) are clustered by a self-organizing map, AF projected out for cell controls, and every node becomes a variant of the fluorophore's spectrum; necessity scores say which fluorophores gain from per-cell optimization. Returns the variant library analyze_flow_cytometry's spectral_variants takes. var_mode = spread is get.spillover.spread alone; var_mode = noise is estimate.noise.model with that spread and the AF envelope of af_spectra, the noise_model analyze_flow_cytometry's unmixing_method = noise takes.
+
+<sub>read-only · runs locally on the engine · randomised, reproducible with its seed · long-running</sub>
+
+**Assumes:**
+- Each control is single-stained, acquired like the samples, with FSC-A and SSC-A (or the scatter channels named).
+- A control's peak detector is the brightest detector of its reference spectrum.
+- The unstained tube is the cells the samples are made of.
+
+**Does not:**
+- The variant terms take no AF basis (learn.variant.terms' af.basis): AF that grows with a cell control's dye is learnt as the dye's variation.
+- The settled spread refits a control only with 1,000 events and as many bright events by default (noise_settle_min_events); with fewer, the first-pass spread is kept and the reason given.
+
+**Validated:** against the reference implementation by 7 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `unstained` | string | **yes** |  |  | the unstained cells in the project (FCS), by name or id. |
+| `spectral_matrix` | string | **yes** |  |  | the spectral matrix in the project (CSV: a detector header, one row per fluorochrome), by file name or id. |
+| `controls` | string | **yes** |  |  | JSON array of the single-stained controls: `[{"file": "Beads_FITC.fcs", "fluorophore": "FITC", "control_type": "beads", "negative": "Beads_unstained.fcs"}]`. file and negative are project FCS files by name or id; fluorophore defaults to the longest matrix row the file name contains; control_type is beads or cells (default: beads when the name says so); negative is the unstained tube of the same kind, empty for the control’s own negatives. |
+| `stained` | string |  |  |  | a fully stained sample in the project, by name or id, whose median positive MFI weights the necessity scores; empty for none. |
+| `var_drop_row` | string |  |  |  | a row of the matrix to leave out of the fluorophores, such as its own autofluorescence signature. |
+| `var_fsc` | string |  | `"FSC-A"` |  | the forward scatter channel. |
+| `var_ssc` | string |  | `"SSC-A"` |  | the side scatter channel. |
+| `var_n_cells` | number |  | `10000` | ≥ 20 | positive events kept per control (n.cells; the brightest 2 · n.cells are screened). |
+| `var_som_dim` | number |  | `5` | ≥ 2 | map nodes per side for each control’s positives. |
+| `var_k_neighbors` | number |  | `3` | ≥ 1 | nearest unstained neighbors whose AF is subtracted from each positive cell (cell controls). |
+| `var_sim_threshold` | number |  | `0.985` | 0–1 | cosine to the reference a positive event must reach. |
+| `var_sim_threshold_floor` | number |  | `0.9` | 0–1 | the lowest the cosine threshold relaxes to (by 0.01) when fewer than 20 events pass. |
+| `var_af_collinear_threshold` | number |  | `0.95` | 0–1 | cosine between the reference and an AF principal component above which AF is not projected out. |
+| `var_use_unmixed` | boolean |  | `true` |  | screen positives by the unstained sample’s unmixed thresholds too (needed by spectral_variants unmixing). |
+| `var_necessity_threshold` | number |  | `0.01` | 0–1 | normalized necessity score at which a fluorophore is recommended for optimization. |
+| `var_expr_data_max` | number |  | `4194304` | ≥ 1 | the instrument’s top of scale: an event at or above it in any detector is saturated and left out. |
+| `var_seed` | number |  | `277385472` |  | set.seed before each map's starting nodes (AutoSpectral's bird.seed). |
+| `var_spread_estimator` | `"binned.mad"` · `"huber.squared"` |  | `"binned.mad"` |  | the spillover spread line: a Huber line through each abundance bin’s squared MAD of the residual projection, or through every event’s squared projection. Values: huber.squared (Huber on squares). |
+| `var_huber_k` | number |  | `1.345` | ≥ 0.01 | the Huber tuning constant, in robust scales of the residual. |
+| `var_huber_max_iter` | number |  | `100` | ≥ 1 | iterations before an unconverged spread line is reported as 0. |
+| `var_spread_min_events` | number |  | `50` | ≥ 1 | fewest events behind a control’s spread line for its row to be trusted. |
+| `var_spread_hotspot_fallback` | boolean |  | `true` |  | fill untrusted spread rows from the inverse-similarity hotspot matrix, scaled by the median ratio over trusted pairs. |
+| `var_spread_hotspot_min_pairs` | number |  | `20` | ≥ 1 | fewest trusted pairs to calibrate the hotspot fill. |
+| `var_mode` | `"variants"` · `"spread"` · `"noise"` |  | `"variants"` |  | variants: get.spectral.variants (variants, scores and their spread); spread: get.spillover.spread alone, every tube through the event gating below and no variant maps (library is then null); noise: estimate.noise.model, that spread and the AF envelope (noise_model). Values: variants (variants and spread), spread (spread only), noise (noise model). |
+| `var_gating` | `"automated"` · `"none"` |  | `"automated"` |  | for var_mode = spread: automated (read.fcs.clean: FSC-A and SSC-A below the scatter ceiling, then singlets by area over height) or none (every event). Only when var_mode is not variants. |
+| `var_scatter_max` | number |  | `4194304` | ≥ 1 | for automated gating: the FSC-A and SSC-A ceiling an event must stay below. Only when var_mode is not variants. |
+| `var_remove_doublets` | boolean |  | `true` |  | for automated gating: keep only events whose FSC and SSC area over height fall below the singlet quantiles. Only when var_mode is not variants. |
+| `var_singlet_fsc` | number |  | `0.85` | 0–1 | the FSC-A/FSC-H quantile a singlet falls below. Only when var_mode is not variants. |
+| `var_singlet_ssc` | number |  | `0.975` | 0–1 | the SSC-A/SSC-H quantile a singlet falls below. Only when var_mode is not variants. |
+| `var_spread_n_bins` | number |  | `20` | ≥ 1 | for var_mode = spread: the binned MAD line’s abundance bins, at most. Only when var_mode is not variants. |
+| `af_spectra` | string |  |  |  | for var_mode = noise: the AF library in this project (CSV, the spectral matrix's detectors), whose negative envelope on the unstained cells the model carries; empty for none (cells then unmix without per-cell AF). Only when var_mode is noise. |
+| `noise_selection` | `"auto"` · `"none"` |  | `"auto"` |  | for var_mode = noise: auto keeps each tube's dominant scatter population before fitting. Values: auto (automatic), none (every event). Only when var_mode is noise. |
+| `noise_n_bins` | number |  | `20` | ≥ 2 | for var_mode = noise: the intensity bins each detector's variance is fitted over, at most. Only when var_mode is noise. |
+| `noise_min_bin_events` | number |  | `50` | ≥ 1 | for var_mode = noise: events per intensity bin. Only when var_mode is noise. |
+| `noise_fit_quadratic` | boolean |  | `false` |  | for var_mode = noise: fit the quadratic term c · I² (else c is 0). Only when var_mode is noise. |
+| `noise_sigma0_by_class` | boolean |  | `true` |  | for var_mode = noise: fit the read variance per particle class (cells, beads). Only when var_mode is noise. |
+| `noise_bead_factor` | number |  | `10` | ≥ 0 | for var_mode = noise: how much more read variance a bead event carries than a cell (bead.factor). Only when var_mode is noise. |
+| `noise_clamp_mode` | `"auto"` · `"off"` |  | `"auto"` |  | for var_mode = noise: detect detectors whose negatives pile up at zero, or never. Values: auto (detect), off (never). Only when var_mode is noise. |
+| `noise_clamp_weights` | `"poisson"` · `"flat"` |  | `"poisson"` |  | for var_mode = noise: the weights for data clamped at zero. Only when var_mode is noise. |
+| `noise_clamp_floor_pe` | number |  | `10` | ≥ 0 | for var_mode = noise: the clamped weights’ floor, in photoelectrons. Only when var_mode is noise. |
+| `noise_settle` | boolean |  | `true` |  | for var_mode = noise: settle the spillover spread on the controls as the noise-model unmixing unmixes them (false keeps the first-pass spread). Only when var_mode is noise. |
+| `noise_settle_min_events` | number |  | `1000` | ≥ 1 | for var_mode = noise: events, and bright events, a control needs for its spread row to be refitted. Only when var_mode is noise. |
+| `noise_settle_max_rounds` | number |  | `8` | ≥ 1 | for var_mode = noise: most settling rounds. Only when var_mode is noise. |
+| `noise_settle_change` | number |  | `0.01` | ≥ 0 | for var_mode = noise: the median relative change of the refitted rows below which the spread counts as settled. Only when var_mode is noise. |
+| `noise_settle_half_step` | `"reversing"` · `"never"` · `"always"` |  | `"reversing"` |  | for var_mode = noise: which rows go half of the way each round (rows that turn back, none, or all). Only when var_mode is noise. |
+| `noise_settle_max_events` | number |  | `20000` | ≥ 1 | for var_mode = noise: bright events per control the settling reads. Only when var_mode is noise. |
+| `noise_settle_seed` | number |  | `0` |  | for var_mode = noise: seed of the events the settling reads. Only when var_mode is noise. |
+| `noise_settle_prior_lambda` | number |  | `1` | ≥ 0 | for var_mode = noise: positivity prior of the settling’s unmixing. Only when var_mode is noise. |
+| `noise_terms` | boolean |  | `true` |  | for var_mode = noise: learn each dye's spectral variant terms (learn.variant.terms), which a run uses with noise_use_variants. Only when var_mode is noise. |
+| `noise_terms_max_events` | number |  | `40000` | ≥ 1 | for var_mode = noise: most events the variant terms read per control, negative and unstained sample. Only when var_mode is noise. |
+| `noise_terms_seed` | number |  | `0` |  | for var_mode = noise: seed of the event order the variant terms read. Only when var_mode is noise. |
+| `noise_terms_extract_af` | boolean |  | `true` |  | for var_mode = noise: extract the noise model's unstained sample's AF for the cell controls' AF row. Only when var_mode is noise. |
+| `noise_terms_min_positives` | number |  | `400` | ≥ 1 | for var_mode = noise: positives per brightness bin each half of a cell control needs (6 bins). Only when var_mode is noise. |
+| `noise_terms_min_half_beads` | number |  | `200` | ≥ 1 | for var_mode = noise: positives each half of a bead control needs. Only when var_mode is noise. |
+| `noise_terms_min_own_negatives` | number |  | `2000` | ≥ 1 | for var_mode = noise: a control's own events below its threshold that replace its negative tube. Only when var_mode is noise. |
+| `noise_settle_extract_af` | boolean |  | `true` |  | for var_mode = noise: extract the AF of a cell control’s universal negative to unmix it with. Only when var_mode is noise. |
+| `var_spread_min_bin_events` | number |  | `20` | ≥ 1 | for var_mode = spread: events per spread bin. Only when var_mode is not variants. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `library` | any |  | the variant library: fluorophores, unmixed thresholds and each fluorophore’s variant spectra (spectral_variants of analyze_flow_cytometry) |
+| `necessity` | any |  | per fluorophore the necessity score, whether it is recommended, its variants and how many positives built them |
+| `thresholds` | any |  | the unstained 99.5 % quantile of every detector and of every fluorophore’s unmixing |
+| `spread` | any |  | the spillover spread: per control (row) and fluorophore (column) the slope and intercept of its variance line, the events behind it and whether the row is its own residual or the hotspot fill; null with var_use_unmixed off |
+| `gated` | any |  | for var_mode = spread: per tube the events read and the events its gating kept; null for var_mode = variants |
+| `noise_model` | any |  | for var_mode = noise: the noise model (each detector's sigma0², 1 / kappa and c, flags, held-out calibration, the spillover spread, the AF envelope), analyze_flow_cytometry's noise_model; null otherwise |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "extract_spectral_variants",
+  "arguments": {
+    "unstained": "<string>",
+    "spectral_matrix": "<string>",
+    "controls": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1025,6 +1146,71 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### map_variant_scores
+
+**Map variant scores**: _Which positions in this protein tolerate change, and which substitutions do not?_
+
+Draws a published or finished score set as a sequence-function map: substitutions down, positions across, one cell per single substitution, with short gaps between measured positions filled and longer ones left absent. Reports a summary per position (how many substitutions were measured there, their mean and median, and the least and most tolerated) and checks every label against the MAVE-HGVS profile, which is the notation MaveDB requires. Takes Enrich2's own labels or MAVE-HGVS. Validated against Enrich2 2.0.2's own map frame and against mavehgvs 0.8.1.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Each row is one variant with one number; what that number means (enrichment, fitness, abundance) is the score set's own business.
+
+**Does not:**
+- Only single substitutions have a cell: the map cannot show what two changes do together.
+- A position nothing was measured at is absent unless it falls in a short gap, because an empty column reads as intolerance rather than as absence.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `scores` | string | **yes** |  |  | a header row, then one row per variant: the variant, its score, and optionally its standard error. |
+| `map_level` | `"auto"` · `"protein"` · `"nucleotide"` |  | `"auto"` |  | which axis the map is drawn over. A protein map needs labels that name a protein change; a scan counted at the codon level carries several of them per residue, and merging their scores into one cell would be an average nobody asked for, so this says what to do instead of guessing. Values: auto (Whichever the labels carry), protein (Amino acids), nucleotide (Bases). |
+| `gap_size` | number |  | `5` | ≥ 0 | an unmeasured position with measured neighbours this close still gets a column on the map, so a short gap reads as a gap rather than as absence. Advanced. |
+| `wild_type_value` | number |  |  |  | a score to draw in the wild-type residue's own cell at every position, where the set carries one. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `map` | object or null |  | the sequence-function map |
+| `map.rows` | string[] |  |  |
+| `map.cols` | string[] |  |  |
+| `map.values` | ((number or null)[])[] |  |  |
+| `map.label` | string |  |  |
+| `map.title` | string |  |  |
+| `level` | string or null |  | whether the map numbers AMINO ACIDS or BASES, after `auto` was resolved against the labels themselves; what a canvas drawing these positions must map through |
+| `positions` | any |  | one row per position: substitutions measured, mean, median, and the least and most tolerated |
+| `unplaced` | any |  | rows with no cell, each with the reason |
+| `notation` | any |  | how many labels are in the MAVE-HGVS profile and which are not |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "map_variant_scores",
+  "arguments": {
+    "scores": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### population_ancestry
 
 **Population ancestry**: _What mixture of K ancestral populations does each sample look like, and which K does cross-entropy prefer?_
@@ -1052,7 +1238,7 @@ Individual ancestry coefficients, the ADMIXTURE-style picture: each sample as a 
 | `kFrom` | number |  | `1` | 1–20 | smallest number of ancestral populations to fit. |
 | `kTo` | number |  | `5` | 1–20 | largest number of ancestral populations to fit; every K from kFrom up is fitted, on one random stream. |
 | `holdOut` | boolean |  | `true` |  | hold out a share of genotypes and score each K by the cross-entropy of predicting them; the K with the lowest is the one the data support best. |
-| `holdOutShare` | number |  | `0.05` | 0.01–0.5 | share of genotypes held out for the cross-entropy. Only applies when holdOut is true. |
+| `holdOutShare` | number |  | `0.05` | 0.01–0.5 | share of genotypes held out for the cross-entropy. Only when holdOut is true. |
 | `alpha` | number |  | `10` | ≥ 0 | regularisation added to every cell of FᵀF in the Q step: larger values push each sample toward fewer ancestries. Advanced. |
 | `tolerance` | number |  | `1e-05` | ≥ 0 | stop when the relative change in the least-squares criterion falls below this (after 16 passes). Advanced. |
 | `iterations` | number |  | `200` | ≥ 1 | most alternating passes per K. Advanced. |
@@ -1365,8 +1551,6 @@ Score protein substitutions with ESM-2, the zero-shot way `facebookresearch/esm`
 **Does not:**
 - A zero-shot likelihood, not a measured effect.
 
-**Not read from this result:** The answer is the model's per-variant score, which the outputs carry; no panel shows this tool, so there is no panel reading to carry.
-
 **Validated:** against the reference implementation by 1 golden suite.
 
 **Arguments**
@@ -1376,7 +1560,7 @@ Score protein substitutions with ESM-2, the zero-shot way `facebookresearch/esm`
 | `protein` | string | **yes** |  |  | the protein the positions are numbered against, one letter per residue. Wire a translation, or the CDS protein the library was designed on: the positions mean nothing without it. |
 | `variants` | string[] | **yes** |  |  | the substitutions, in `A24D` form: wild-type residue, position, mutant residue. Every one is checked against `protein` first, because a scored substitution whose wild type does not match is a confident number about a protein nobody has. |
 | `model` | `"esm2_t6_8M"` · `"esm2_t12_35M"` · `"esm2_t33_650M"` |  | `"esm2_t6_8M"` |  | which published ESM-2 ONNX export to score under. The three sizes are a download decision as much as an accuracy one, and the label says which. Values: esm2_t6_8M (ESM-2 8M · 30.3 MB), esm2_t12_35M (ESM-2 35M · 134.5 MB), esm2_t33_650M (ESM-2 650M · 2.61 GB). |
-| `strategy` | `"wt-marginals"` · `"masked-marginals"` · `"pseudo-ppl"` |  | `"masked-marginals"` |  | how the score is computed. `masked-marginals` is ESM-1v's recommendation: one forward pass per residue, each with that site masked. `wt-marginals` is one pass over the wild type and the paper reports it as weaker. `pseudo-ppl` scores the whole mutant sequence and costs one pass per residue PER VARIANT, which is two orders of magnitude more; its number is a log-likelihood, not a ratio, and is comparable only against other variants of the same protein. Values: wt-marginals (Wild-type marginals), masked-marginals (Masked marginals), pseudo-ppl (Pseudo-perplexity). |
+| `strategy` | `"wt-marginals"` · `"masked-marginals"` · `"pseudo-ppl"` |  | `"masked-marginals"` |  | how the score is computed. `masked-marginals` is ESM-1v's recommendation: one forward pass per residue, each with that site masked. `wt-marginals` is one pass over the wild type and the paper reports it as weaker. `pseudo-ppl` scores the whole mutant sequence and costs one pass per residue PER VARIANT, which is two orders of magnitude more; its number is a log-likelihood, not a ratio, and is comparable only against other variants of the same protein. Values: wt-marginals (Wild-type marginals), pseudo-ppl (Pseudo-perplexity). |
 | `offset_idx` | number |  | `1` | 0–100000 | the number `position` counts from. 1 is ordinary protein numbering; set it when your variants are numbered against a mature chain or a construct that starts partway in. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1405,6 +1589,82 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "protein": "<string>",
     "variants": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### score_variant_scan
+
+**Score variant scan**: _What does each variant in this library do, and how sure is that number?_
+
+Scores a deep mutational scan from its counts: one score and standard error per variant, by weighted or ordinary least squares over the timepoints, the two-timepoint log ratio, or the original frequency ratio, each normalized against the wild type's own counts, the filtered library's total or the unfiltered total. Reports the fitted log ratios and weights, the t statistic and raw p-value of each slope, where each standard error falls among the rest, the sequence-function map over positions and substitutions, a summary per position, and the MAVE-HGVS form of every label. Validated against Enrich2 2.0.2 on the published BRCA1 RING-domain scan: every variant, synonymous codon and barcode of the published run, and every one of the ten method and normalization combinations.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Counts are of the same library at several timepoints of one selection, with timepoint 0 the input.
+- The counting error is Poisson, which is what sets the weights: a variant counted ten times carries less weight than one counted ten thousand.
+- The wild type, where it is the reference, behaved as the untreated population did.
+
+**Does not:**
+- A score is a slope within one selection; comparing two selections means combining their replicates first, which `combine_scan_replicates` does.
+- A variant missing from any timepoint cannot be scored and is reported as dropped, not imputed.
+- The map holds single substitutions only: a variant with two changes has no cell and is listed as unplaced.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `counts` | string | **yes** |  |  | the counts as a table with a header row: the variant in the first column and one column per timepoint, whose header names the timepoint (`c_0`, `t2`, `round 5`). An empty cell is a timepoint that never counted that variant, which is not a count of zero. |
+| `method` | `"wls"` · `"ols"` · `"ratios"` · `"simple"` |  | `"wls"` |  | how a score is computed from the counts. Values: wls (Weighted least squares over the timepoints), ols (Ordinary least squares over the timepoints), ratios (Log ratio, first and last timepoint), simple (Frequency ratio, no standard error). |
+| `normalization` | `"wt"` · `"complete"` · `"full"` |  | `"wt"` |  | what each timepoint's counts are divided by before the log, which is what removes the selection's own growth. Values: wt (Against the wild type's own counts), complete (Against the filtered library's total), full (Against the unfiltered total). |
+| `min_count` | number |  | `0` | ≥ 0 | drop a variant from a timepoint that counted it fewer times than this, before the timepoints are merged; the 2017 paper argues against a count cutoff and for filtering on the standard error instead. |
+| `wild_type_label` | string |  | `"_wt"` |  | the row that is the wild type, when it is not Enrich2's own `_wt`. Advanced. |
+| `map_level` | `"auto"` · `"protein"` · `"nucleotide"` |  | `"auto"` |  | which axis the map is drawn over. A protein map needs labels that name a protein change; a scan counted at the codon level carries several of them per residue, and merging their scores into one cell would be an average nobody asked for, so this says what to do instead of guessing. Values: auto (Whichever the labels carry), protein (Amino acids), nucleotide (Bases). |
+| `gap_size` | number |  | `5` | ≥ 0 | an unmeasured position with measured neighbours this close still gets a column on the map, so a short gap reads as a gap rather than as absence. Advanced. |
+| `mark_wild_type` | boolean |  | `false` |  | put the wild type's own score in its residue's cell at every position, so the map's diagonal reads as the baseline rather than as missing data. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `scores` | any |  | every variant: score, standard error, where that error falls among the rest, and for a regression the slope, intercept, t, raw p-value and residual at each timepoint |
+| `wildType` | any |  | the wild type's own row, which is the baseline every other score is read against; null when the counts carry none |
+| `positions` | any |  | one row per position: how many substitutions were measured there, their mean and median, and the least and most tolerated substitution |
+| `map` | object or null |  | the sequence-function map: substitutions down, positions across, each column headed by the wild-type residue there |
+| `map.rows` | string[] |  |  |
+| `map.cols` | string[] |  |  |
+| `map.values` | ((number or null)[])[] |  |  |
+| `map.label` | string |  |  |
+| `map.title` | string |  |  |
+| `level` | string or null |  | whether the map numbers AMINO ACIDS or BASES, after `auto` was resolved against the labels themselves; what a canvas drawing these positions must map through |
+| `unplaced` | any |  | variants with no cell on the map, each with the reason: several changes, an unresolvable codon, or not a substitution |
+| `accounting` | any |  | how many variants were read and scored, what the minimum count dropped at each timepoint, and how many were incomplete across timepoints |
+| `notation` | any |  | how many labels have a MAVE-HGVS form and which have none, which is what an export to MaveDB would carry |
+| `scoreTable` | string |  | the scores as a MaveDB-shaped table: MAVE-HGVS, score, standard error, one row per variant |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "score_variant_scan",
+  "arguments": {
+    "counts": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1540,6 +1800,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `indelPlot.rules` | object[] |  |  |
 | `indelPlot.rules[].y` | number |  |  |
 | `indelPlot.rules[].label` | string |  |  |
+| `indelPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `indelPlot.xRules` | object[] |  |  |
+| `indelPlot.xRules[].x` | number |  |  |
+| `indelPlot.xRules[].label` | string |  |  |
+| `indelPlot.xRules[].name` | string |  |  |
+| `indelPlot.points` | object[] |  |  |
+| `indelPlot.points[].name` | string |  |  |
+| `indelPlot.points[].x` | number[] |  |  |
+| `indelPlot.points[].y` | number[] |  |  |
+| `indelPlot.points[].excluded` | boolean[] |  |  |
+| `indelPlot.points[].flagged` | boolean[] |  |  |
+| `indelPlot.points[].low` | (number or null)[] |  |  |
+| `indelPlot.points[].high` | (number or null)[] |  |  |
+| `indelPlot.points[].places` | string[] |  |  |
+| `indelPlot.bands` | object[] |  |  |
+| `indelPlot.bands[].name` | string |  |  |
+| `indelPlot.bands[].low` | (number or null)[] |  |  |
+| `indelPlot.bands[].high` | (number or null)[] |  |  |
 | `per_contig` | any |  | records, snps and indels per contig, over everything read |
 | `filters` | any |  | every FILTER value seen with its count, including PASS and the unfiltered (`.`) tally: the two are different states and are counted apart |
 | `qual` | any |  | min, max, median and the number of records stating no QUAL. Null when nothing stated one, which is not the same as a range of zero |

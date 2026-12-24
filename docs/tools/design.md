@@ -2,12 +2,13 @@
 
 _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and annotation._
 
-53 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+54 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
 | Tool | What it answers |
 |---|---|
+| [`annotate_metabolite_masses`](#annotate_metabolite_masses) | Which known compounds have the mass of this ion, and as which adduct? |
 | [`annotate_region`](#annotate_region) | What genes, transcripts and dosage-sensitive regions does this genomic region overlap or contain? |
 | [`audit_barcodes`](#audit_barcodes) | What minimum distance does this index set have, how many errors does that correct, and which subset survives a stricter budget? |
 | [`audit_cds_annotations`](#audit_cds_annotations) | Does every annotated CDS of a map translate cleanly from its own bases and genetic code? |
@@ -64,6 +65,69 @@ _Codon optimisation, RBS and operons, probes, barcodes, genetic circuits and ann
 
 ---
 
+### annotate_metabolite_masses
+
+**Annotate metabolite masses**: _Which known compounds have the mass of this ion, and as which adduct?_
+
+Look up observed m/z values in a compound table by accurate mass: every formula that, carrying a listed adduct, falls within the tolerance, with its ppm error, isotope-pattern similarity when isotopes were measured, and the ChEBI compounds of that formula. Narrows an ion to formulas; it does not identify a molecule.
+
+<sub>read-only · runs locally on the engine · long-running</sub>
+
+**Assumes:**
+- The m/z is monoisotopic and the instrument's mass error is within the tolerance.
+
+**Does not:**
+- Isomers share a mass and are all returned; nothing here compares a fragment spectrum or a retention time.
+- The bundled table is ChEBI's manually curated neutral compounds from 50 to 1500 Da, not every known molecule.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Reads bundled data:** chebi-formulas.json
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `mz` | number[] |  |  |  | observed m/z values to look up; leave empty to use `table`. |
+| `table` | string |  |  |  | a feature table from find_metabolite_features; every ion in it is looked up, with its charge and isotopes. |
+| `polarity` | `"positive"` · `"negative"` |  | `"positive"` |  | ionization mode the runs were recorded in; it decides which adducts are looked for. |
+| `ppm` | number |  | `5` | 0.1–100 | largest difference between the observed and theoretical m/z. In ppm. |
+| `adduct_set` | `"common"` · `"all"` |  | `"common"` |  | which ion forms to try; an ion the table already grouped with its partners is searched as the adduct they show. Values: common (Common ones), all (Every listed one, more chance matches). |
+| `adducts` | string[] |  |  |  | adducts to try instead, for every ion, written M+H;1+ or 2M+Na;1+. |
+| `max_candidates` | number |  | `10` | ≥ 1 | keep this many formulas per ion: the bare protonated or deprotonated ion first, then closest mass. |
+| `compounds` | string |  |  |  | a compound table to search instead of ChEBI: formula, a tab, then `id name` entries separated by \|. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `annotations` | any |  | per ion: every matching formula with adduct, ppm error, isotope similarity and compounds |
+| `best` | any |  | one row per matched ion: the first-ranked formula and how many compounds share the matches |
+| `matched` | number |  | ions with at least one match |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "annotate_metabolite_masses",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### annotate_region
 
 **Annotate region**: _What genes, transcripts and dosage-sensitive regions does this genomic region overlap or contain?_
@@ -88,7 +152,7 @@ Say what a genomic region holds in the reference tracks: the genes and RefSeq tr
 | `chromosome` | string | **yes** |  |  | UCSC-style sequence name; a bare `17` or `X` is read as `chr17`/`chrX`. |
 | `start` | number | **yes** |  | ≥ 1 | first base of the region, 1-based. |
 | `end` | number | **yes** |  | ≥ 1 | last base of the region, 1-based and inclusive. |
-| `dosage` | `"any"` · `"loss"` · `"gain"` |  | `"any"` |  | which DGV evidence is comparable: `loss` for a deletion call, `gain` for a duplication, `any` for either. Balanced and unclassified variant types (insertions, inversions) are never counted as dosage evidence, and the count of them is reported instead. Values: any (Either direction), loss (Loss), gain (Gain). |
+| `dosage` | `"any"` · `"loss"` · `"gain"` |  | `"any"` |  | which DGV evidence is comparable: `loss` for a deletion call, `gain` for a duplication, `any` for either. Balanced and unclassified variant types (insertions, inversions) are never counted as dosage evidence, and the count of them is reported instead. Values: any (Either direction). |
 | `tracks` | string |  |  |  | which tracks to read, comma-separated: `genes`, `dgv`, `segdups`. Unset reads all three. The coding verdict comes with `genes`. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -150,7 +214,7 @@ Check an index set you ALREADY have, rather than designing a new one: the minimu
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `barcodes` | string[] | **yes** |  |  | the index sequences to audit. |
-| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` · `"phaseshift"` |  | `"seqlev"` |  | error model to audit against: a set safe under substitutions may be unsafe under indels. Phaseshift is the metric the panel's Phaseshift toggle measures the set under: it is excluded from the eager pass only because it is expensive, not because it is a different kind of answer. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein), phaseshift (Phaseshift). |
+| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` · `"phaseshift"` |  | `"seqlev"` |  | error model to audit against: a set safe under substitutions may be unsafe under indels. Phaseshift is the metric the panel's Phaseshift toggle measures the set under: it is excluded from the eager pass only because it is expensive, not because it is a different kind of answer. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)). |
 | `required_distance` | number |  | `3` | 2–10 | the minimum distance the set is supposed to have: the audit says whether it does. |
 | `prune_to_errors` | number |  | `0` | 0–4 | also report the subset that would survive pruning to a free code correcting this many errors. 0 = do not prune. Advanced. |
 | `prefix_length` | number |  | `2` | 1–24 | group indexes sharing their first N bases: collisions in the first cycles the instrument reads. The prefix-group census in `statistics` is computed over this. Advanced. |
@@ -182,6 +246,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `distanceHistogram.rules` | object[] |  |  |
 | `distanceHistogram.rules[].y` | number |  |  |
 | `distanceHistogram.rules[].label` | string |  |  |
+| `distanceHistogram.xScale` | `"linear"` · `"log"` |  |  |
+| `distanceHistogram.xRules` | object[] |  |  |
+| `distanceHistogram.xRules[].x` | number |  |  |
+| `distanceHistogram.xRules[].label` | string |  |  |
+| `distanceHistogram.xRules[].name` | string |  |  |
+| `distanceHistogram.points` | object[] |  |  |
+| `distanceHistogram.points[].name` | string |  |  |
+| `distanceHistogram.points[].x` | number[] |  |  |
+| `distanceHistogram.points[].y` | number[] |  |  |
+| `distanceHistogram.points[].excluded` | boolean[] |  |  |
+| `distanceHistogram.points[].flagged` | boolean[] |  |  |
+| `distanceHistogram.points[].low` | (number or null)[] |  |  |
+| `distanceHistogram.points[].high` | (number or null)[] |  |  |
+| `distanceHistogram.points[].places` | string[] |  |  |
+| `distanceHistogram.bands` | object[] |  |  |
+| `distanceHistogram.bands[].name` | string |  |  |
+| `distanceHistogram.bands[].low` | (number or null)[] |  |  |
+| `distanceHistogram.bands[].high` | (number or null)[] |  |  |
 | `neighbourHistogram` | object or null |  | how many BARCODES have each nearest-neighbour distance: where the weak links are |
 | `neighbourHistogram.x` | number[] |  |  |
 | `neighbourHistogram.series` | object[] |  |  |
@@ -194,6 +276,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `neighbourHistogram.rules` | object[] |  |  |
 | `neighbourHistogram.rules[].y` | number |  |  |
 | `neighbourHistogram.rules[].label` | string |  |  |
+| `neighbourHistogram.xScale` | `"linear"` · `"log"` |  |  |
+| `neighbourHistogram.xRules` | object[] |  |  |
+| `neighbourHistogram.xRules[].x` | number |  |  |
+| `neighbourHistogram.xRules[].label` | string |  |  |
+| `neighbourHistogram.xRules[].name` | string |  |  |
+| `neighbourHistogram.points` | object[] |  |  |
+| `neighbourHistogram.points[].name` | string |  |  |
+| `neighbourHistogram.points[].x` | number[] |  |  |
+| `neighbourHistogram.points[].y` | number[] |  |  |
+| `neighbourHistogram.points[].excluded` | boolean[] |  |  |
+| `neighbourHistogram.points[].flagged` | boolean[] |  |  |
+| `neighbourHistogram.points[].low` | (number or null)[] |  |  |
+| `neighbourHistogram.points[].high` | (number or null)[] |  |  |
+| `neighbourHistogram.points[].places` | string[] |  |  |
+| `neighbourHistogram.bands` | object[] |  |  |
+| `neighbourHistogram.bands[].name` | string |  |  |
+| `neighbourHistogram.bands[].low` | (number or null)[] |  |  |
+| `neighbourHistogram.bands[].high` | (number or null)[] |  |  |
 | `gcHistogram` | object or null |  | how many barcodes sit at each GC percentage |
 | `gcHistogram.x` | number[] |  |  |
 | `gcHistogram.series` | object[] |  |  |
@@ -206,6 +306,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `gcHistogram.rules` | object[] |  |  |
 | `gcHistogram.rules[].y` | number |  |  |
 | `gcHistogram.rules[].label` | string |  |  |
+| `gcHistogram.xScale` | `"linear"` · `"log"` |  |  |
+| `gcHistogram.xRules` | object[] |  |  |
+| `gcHistogram.xRules[].x` | number |  |  |
+| `gcHistogram.xRules[].label` | string |  |  |
+| `gcHistogram.xRules[].name` | string |  |  |
+| `gcHistogram.points` | object[] |  |  |
+| `gcHistogram.points[].name` | string |  |  |
+| `gcHistogram.points[].x` | number[] |  |  |
+| `gcHistogram.points[].y` | number[] |  |  |
+| `gcHistogram.points[].excluded` | boolean[] |  |  |
+| `gcHistogram.points[].flagged` | boolean[] |  |  |
+| `gcHistogram.points[].low` | (number or null)[] |  |  |
+| `gcHistogram.points[].high` | (number or null)[] |  |  |
+| `gcHistogram.points[].places` | string[] |  |  |
+| `gcHistogram.bands` | object[] |  |  |
+| `gcHistogram.bands[].name` | string |  |  |
+| `gcHistogram.bands[].low` | (number or null)[] |  |  |
+| `gcHistogram.bands[].high` | (number or null)[] |  |  |
 | `baseComposition` | object or null |  | the fraction of the set reading each base at each cycle |
 | `baseComposition.x` | number[] |  |  |
 | `baseComposition.series` | object[] |  |  |
@@ -218,6 +336,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `baseComposition.rules` | object[] |  |  |
 | `baseComposition.rules[].y` | number |  |  |
 | `baseComposition.rules[].label` | string |  |  |
+| `baseComposition.xScale` | `"linear"` · `"log"` |  |  |
+| `baseComposition.xRules` | object[] |  |  |
+| `baseComposition.xRules[].x` | number |  |  |
+| `baseComposition.xRules[].label` | string |  |  |
+| `baseComposition.xRules[].name` | string |  |  |
+| `baseComposition.points` | object[] |  |  |
+| `baseComposition.points[].name` | string |  |  |
+| `baseComposition.points[].x` | number[] |  |  |
+| `baseComposition.points[].y` | number[] |  |  |
+| `baseComposition.points[].excluded` | boolean[] |  |  |
+| `baseComposition.points[].flagged` | boolean[] |  |  |
+| `baseComposition.points[].low` | (number or null)[] |  |  |
+| `baseComposition.points[].high` | (number or null)[] |  |  |
+| `baseComposition.points[].places` | string[] |  |  |
+| `baseComposition.bands` | object[] |  |  |
+| `baseComposition.bands[].name` | string |  |  |
+| `baseComposition.bands[].low` | (number or null)[] |  |  |
+| `baseComposition.bands[].high` | (number or null)[] |  |  |
 | `statistics` | any |  | the whole-set statistics the four charts above are drawn from, which a min-distance figure hides: GC mean, spread and range, Shannon entropy per cycle, the fraction reading each base at each cycle, groups sharing a prefix in the first cycles read, duplicates, and the per-metric distance distributions |
 | `kept` | any |  | the barcodes surviving `prune_to_errors` (the whole set when pruning is off) |
 | `dropped` | number |  | how many the prune removed |
@@ -325,14 +461,14 @@ Find and name known features on the subject (vector parts, origins, resistance m
 | `policy` | `"merge"` · `"overwrite"` · `"clear"` |  | `"merge"` |  | what the emitted record does with the features it already had: `merge` keeps them all and skips a hit already there to the base, `overwrite` replaces a same-strand feature a hit overlaps, `clear` drops every existing feature first. |
 | `lox_p` | boolean |  | `true` |  | detect Cre/loxP-family recognition sites. |
 | `gateway` | boolean |  | `false` |  | detect Gateway att recombination sites. |
-| `greedy_gateway` | boolean |  | `false` |  | permissive att core matching · finds more sites, including partial ones. Only applies when gateway is true. Advanced. |
+| `greedy_gateway` | boolean |  | `false` |  | permissive att core matching · finds more sites, including partial ones. Only when gateway is true. Advanced. |
 | `kozak` | boolean |  | `false` |  | read the start-codon context of every ORF (ATG, the editor's default minimum length) against a surveyed initiation consensus; a reading for eukaryotic hosts, not a verdict. |
-| `kozak_context` | `"vertebrate"` · `"plant"` · `"dicot"` · `"monocot"` · `"drosophila"` · `"invertebrate"` · `"yeast"` |  | `"vertebrate"` |  | which surveyed initiation context the ORF starts are read against. Only applies when kozak is true. |
+| `kozak_context` | `"vertebrate"` · `"plant"` · `"dicot"` · `"monocot"` · `"drosophila"` · `"invertebrate"` · `"yeast"` |  | `"vertebrate"` |  | which surveyed initiation context the ORF starts are read against. Only when kozak is true. |
 | `crispr` | boolean |  | `true` |  | detect CRISPR arrays (direct repeats between unique spacers) by MinCED at its own defaults; linear scan, so an array across the origin is not reported. |
 | `mode` | `"exact"` · `"alignment"` · `"both"` |  | `"both"` |  | how to match a library entry: "exact" finds only a sequence spelled byte for byte, "alignment" finds a diverged copy and reports its identity and coverage, "both" runs each and keeps what only the other found. |
-| `min_pi_per_match` | number |  | `3` |  | lowest identity-weighted coverage worth reporting; upstream's own floor is 3, below which a hit is a fragment of a composite feature rather than the feature. Only applies when mode is alignment or both. Advanced. |
-| `accepted_only` | boolean |  | `false` |  | keep only hits clearing the corpus authority's own acceptance policy (>=95% identity, with a coverage bar that depends on the feature's length). Also decides overlaps: a hit the authority would reject cannot displace one it would accept. Only applies when mode is alignment or both. Advanced. |
-| `hide_fragments` | boolean |  | `false` |  | hide hits covering under 95% of their database entry, which upstream calls fragments. Only applies when mode is alignment or both. Advanced. |
+| `min_pi_per_match` | number |  | `3` |  | lowest identity-weighted coverage worth reporting; upstream's own floor is 3, below which a hit is a fragment of a composite feature rather than the feature. Only when mode is not exact. Advanced. |
+| `accepted_only` | boolean |  | `false` |  | keep only hits clearing the corpus authority's own acceptance policy (>=95% identity, with a coverage bar that depends on the feature's length). Also decides overlaps: a hit the authority would reject cannot displace one it would accept. Only when mode is not exact. Advanced. |
+| `hide_fragments` | boolean |  | `false` |  | hide hits covering under 95% of their database entry, which upstream calls fragments. Only when mode is not exact. Advanced. |
 | `max_expect` | number |  | `1e-05` |  | protein corpora only: the E-value a translated (six-frame) match must beat to be reported. It also sets the score the search runs at, so a stricter cutoff is a faster scan. Advanced. |
 | `min_identity` | number |  | `0` |  | protein corpora only: drop a translated call under this percent identity over the residues aligned. Advanced. |
 | `min_coverage` | number |  | `50` |  | protein corpora only: drop a translated call covering less than this much of the database protein's own length. Advanced. |
@@ -394,10 +530,10 @@ Protein → DNA: the coding sequence that would encode a protein, weighted by a 
 |---|---|---|---|---|---|
 | `protein` | string | **yes** |  |  | the protein sequence, one-letter codes (B/Z/J/U/O/X and gaps are handled and reported); wire it from translate_sequence. |
 | `strategy` | `"mostFrequent"` · `"weightedRandom"` · `"ambiguous"` · `"firstCodon"` |  | `"mostFrequent"` |  | mostFrequent — EMBOSS backtranseq, and SnapGene's “Preferred Codons”: every residue takes its host's single most-used codon. \| weightedRandom — Each residue is drawn from its family's real frequency distribution: a natural-looking gene rather than a run of one codon. \| ambiguous — EMBOSS backtranambig: one ambiguity-coded codon covering EVERY codon for the residue. The degenerate-primer answer; needs no usage table. \| firstCodon — DnaChisel's reverse_translate. Deterministic and table-free, but it is not a biological preference: use it only to reproduce a DnaChisel result. |
-| `host` | `"E. coli K-12"` · `"H. sapiens"` · `"S. cerevisiae"` |  | `"E. coli K-12"` |  | codon-usage table to weight by, named as the workbench knows it. Required for the two table-driven strategies and ignored by the other two. Tables loaded in the Back-translate or Optimizer panel this session are valid names as well as the bundled ones. Only applies when strategy is mostFrequent or weightedRandom. |
+| `host` | `"E. coli K-12"` · `"H. sapiens"` · `"S. cerevisiae"` |  | `"E. coli K-12"` |  | codon-usage table to weight by, named as the workbench knows it. Required for the two table-driven strategies and ignored by the other two. Tables loaded in the Back-translate or Optimizer panel this session are valid names as well as the bundled ones. Only when strategy is mostFrequent or weightedRandom. |
 | `table` | `"Standard"` · `"Bacterial"` · `"Vertebrate Mitochondrial"` |  | `"Standard"` |  | genetic code the codons are chosen under. |
 | `append_stop` | boolean |  | `false` |  | append a stop codon, chosen by the same strategy and table as every other codon. Skipped when the residues already end in *. |
-| `seed` | number |  |  |  | seed for the usage-weighted draw, which makes a sampled design reproducible. Omit for an unseeded draw; ignored by the three deterministic rules. Only applies when strategy is weightedRandom. |
+| `seed` | number |  |  |  | seed for the usage-weighted draw, which makes a sampled design reproducible. Omit for an unseeded draw; ignored by the three deterministic rules. Only when strategy is weightedRandom. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -524,7 +660,7 @@ Turn a record into what ENA's Webin-CLI takes for an annotated sequence (`-conte
 | `geo_loc_name` | string |  | `"missing: lab stock"` |  | where the sample came from, from the INSDC vocabulary, or a missing-value term. |
 | `organism` | string |  | `"synthetic construct"` |  | the scientific name of the source organism; ENA checks it against its taxonomy. `synthetic construct` is a real answer for a built vector. |
 | `mol_type` | `"genomic DNA"` · `"genomic RNA"` · `"mRNA"` · `"rRNA"` · `"tRNA"` · `"other RNA"` · `"other DNA"` · `"transcribed RNA"` · `"viral cRNA"` · `"unassigned DNA"` · `"unassigned RNA"` |  | `"other DNA"` |  | the source feature's mandatory /mol_type. `other DNA` is the INSDC value for a synthetic construct. |
-| `topology` | `""` · `"circular"` · `"linear"` |  | `""` |  | circular for a plasmid (the ID line; only then may a feature cross the origin). Left empty, the record's own topology is used. Values:  (From the record), circular (Circular), linear (Linear). Advanced. |
+| `topology` | `""` · `"circular"` · `"linear"` |  | `""` |  | circular for a plasmid (the ID line; only then may a feature cross the origin). Left empty, the record's own topology is used. Values:  (From the record). Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -587,7 +723,7 @@ Turn a record into the SUBMISSION SET NCBI's `table2asn` consumes: a `.fsa` whos
 | `geo_loc_name` | string |  | `"missing: lab stock"` |  | where the sample came from: a country, ocean or sea from the INSDC vocabulary, optionally `:region` and `, locality`. MANDATORY since December 2024, and it takes the same missing-value terms. |
 | `organism` | string |  | `"synthetic construct"` |  | the scientific name of the source organism. `synthetic construct` is a real answer for a built vector, not an absence. |
 | `mol_type` | `"genomic DNA"` · `"genomic RNA"` · `"mRNA"` · `"rRNA"` · `"tRNA"` · `"other RNA"` · `"other DNA"` · `"transcribed RNA"` · `"viral cRNA"` · `"unassigned DNA"` · `"unassigned RNA"` |  | `"genomic DNA"` |  | one of INSDC's two MANDATORY qualifiers on the source key. Omitting it lets table2asn choose, which is a scientific fact picked by a tool. |
-| `topology` | `""` · `"circular"` · `"linear"` |  | `""` |  | circular for a plasmid. With this omitted table2asn writes `linear` into the LOCUS line, so a plasmid is deposited as a linear molecule with no error anywhere. Left empty, the record's own topology is used. Values:  (From the record), circular (Circular), linear (Linear). Advanced. |
+| `topology` | `""` · `"circular"` · `"linear"` |  | `""` |  | circular for a plasmid. With this omitted table2asn writes `linear` into the LOCUS line, so a plasmid is deposited as a linear molecule with no error anywhere. Left empty, the record's own topology is used. Values:  (From the record). Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -651,28 +787,28 @@ Power and sample size for a planned experiment: how many replicates a test needs
 |---|---|---|---|---|---|
 | `test` | `"t"` · `"t_unequal"` · `"two_proportions"` · `"two_proportions_unequal"` · `"one_proportion"` · `"normal_mean"` · `"correlation"` · `"chisq"` · `"anova"` · `"linear_model"` · `"t_raw"` · `"proportions_raw"` · `"anova_raw"` | **yes** |  |  | which test the experiment will be analyzed with; the power answer belongs to that test and no other. Values: t (t test: one-sample, two-sample or paired, Cohen's d), t_unequal (two-sample t test, unequal group sizes, Cohen's d), two_proportions (two proportions, equal n, Cohen's h), two_proportions_unequal (two proportions, unequal n, Cohen's h), one_proportion (one proportion against a null value, Cohen's h), normal_mean (normal mean, known variance, effect d), correlation (Pearson correlation, r), chisq (chi-square goodness of fit or independence, Cohen's w), anova (balanced one-way ANOVA, Cohen's f), linear_model (linear model F test (multiple regression), Cohen's f²), t_raw (t test in raw units: difference and standard deviation), proportions_raw (two proportions in raw units: p1 and p2), anova_raw (balanced one-way ANOVA in raw units: between- and within-group variance). |
 | `solve_for` | `"n"` · `"n1"` · `"n2"` · `"N"` · `"k"` · `"groups"` · `"u"` · `"v"` · `"effect"` · `"difference"` · `"sd"` · `"p1"` · `"p2"` · `"between_var"` · `"within_var"` · `"sig_level"` · `"power"` |  |  |  | the one quantity to solve. Left unset it is the test's sample size (n; n2 for unequal groups, N for chi-square, v for the linear model). `effect` solves the smallest detectable effect. |
-| `effect` | number |  |  |  | the standardized effect: Cohen's d for t and normal-mean tests, h for proportions, r for correlation, w for chi-square, f for ANOVA, f² for the linear model. Give a value or `effect_size` instead. Only applies when test is t or t_unequal or two_proportions or two_proportions_unequal or one_proportion or normal_mean or correlation or chisq or anova or linear_model. |
-| `effect_size` | `"small"` · `"medium"` · `"large"` |  |  |  | Cohen's conventional small, medium or large effect for this test (pwr's cohen.ES), when there is no estimate from data. A convention, not a measurement, and every answer built on it says so. Only applies when test is t or t_unequal or two_proportions or two_proportions_unequal or one_proportion or normal_mean or correlation or chisq or anova or linear_model. |
-| `n` | number |  |  | ≥ 1 | observations per group (pairs, for paired; the sample, for one-sample and correlation). Only applies when test is t or two_proportions or one_proportion or normal_mean or correlation or anova or t_raw or proportions_raw or anova_raw. |
-| `n1` | number |  |  | ≥ 2 | observations in the first group. Only applies when test is t_unequal or two_proportions_unequal. |
-| `n2` | number |  |  | ≥ 2 | observations in the second group. Only applies when test is t_unequal or two_proportions_unequal. |
-| `N` | number |  |  | ≥ 1 | total observations across every cell. Only applies when test is chisq. |
-| `df` | number |  |  | ≥ 1 | degrees of freedom of the chi-square test: (cells − 1) for goodness of fit, (rows − 1)(columns − 1) for independence. Only applies when test is chisq. |
-| `k` | number |  |  | ≥ 2 | number of groups. Only applies when test is anova. |
-| `groups` | number |  |  | ≥ 2 | number of groups. Only applies when test is anova_raw. |
-| `u` | number |  |  | ≥ 1 | numerator degrees of freedom: the number of predictors tested. Only applies when test is linear_model. |
-| `v` | number |  |  | ≥ 1 | denominator degrees of freedom: n − u − 1 for n observations. Only applies when test is linear_model. |
-| `difference` | number |  |  |  | δ, the true difference in means, in the measurement's units. Only applies when test is t_raw. |
-| `sd` | number |  |  | ≥ 0 | the standard deviation, in the same units (of the differences, for paired); R's default is 1. Only applies when test is t_raw. |
-| `p1` | number |  |  | 0–1 | the proportion in group 1. Only applies when test is proportions_raw. |
-| `p2` | number |  |  | 0–1 | the proportion in group 2. Only applies when test is proportions_raw. |
-| `between_var` | number |  |  | ≥ 0 | variance of the group means. Only applies when test is anova_raw. |
-| `within_var` | number |  |  | ≥ 0 | variance within groups. Only applies when test is anova_raw. |
+| `effect` | number |  |  |  | the standardized effect: Cohen's d for t and normal-mean tests, h for proportions, r for correlation, w for chi-square, f for ANOVA, f² for the linear model. Give a value or `effect_size` instead. Only when test is not t_raw or proportions_raw or anova_raw. |
+| `effect_size` | `"small"` · `"medium"` · `"large"` |  |  |  | Cohen's conventional small, medium or large effect for this test (pwr's cohen.ES), when there is no estimate from data. A convention, not a measurement, and every answer built on it says so. Only when test is not t_raw or proportions_raw or anova_raw. |
+| `n` | number |  |  | ≥ 1 | observations per group (pairs, for paired; the sample, for one-sample and correlation). Only when test is not t_unequal or two_proportions_unequal or chisq or linear_model. |
+| `n1` | number |  |  | ≥ 2 | observations in the first group. Only when test is t_unequal or two_proportions_unequal. |
+| `n2` | number |  |  | ≥ 2 | observations in the second group. Only when test is t_unequal or two_proportions_unequal. |
+| `N` | number |  |  | ≥ 1 | total observations across every cell. Only when test is chisq. |
+| `df` | number |  |  | ≥ 1 | degrees of freedom of the chi-square test: (cells − 1) for goodness of fit, (rows − 1)(columns − 1) for independence. Only when test is chisq. |
+| `k` | number |  |  | ≥ 2 | number of groups. Only when test is anova. |
+| `groups` | number |  |  | ≥ 2 | number of groups. Only when test is anova_raw. |
+| `u` | number |  |  | ≥ 1 | numerator degrees of freedom: the number of predictors tested. Only when test is linear_model. |
+| `v` | number |  |  | ≥ 1 | denominator degrees of freedom: n − u − 1 for n observations. Only when test is linear_model. |
+| `difference` | number |  |  |  | δ, the true difference in means, in the measurement's units. Only when test is t_raw. |
+| `sd` | number |  |  | ≥ 0 | the standard deviation, in the same units (of the differences, for paired); R's default is 1. Only when test is t_raw. |
+| `p1` | number |  |  | 0–1 | the proportion in group 1. Only when test is proportions_raw. |
+| `p2` | number |  |  | 0–1 | the proportion in group 2. Only when test is proportions_raw. |
+| `between_var` | number |  |  | ≥ 0 | variance of the group means. Only when test is anova_raw. |
+| `within_var` | number |  |  | ≥ 0 | variance within groups. Only when test is anova_raw. |
 | `sig_level` | number |  | `0.05` | 0–1 | α, the type I error rate; R's default. |
 | `power` | number |  |  | 0–1 | 1 − β, the chance of detecting the effect if it is real. No default: the target is yours to choose. |
-| `alternative` | `"two.sided"` · `"less"` · `"greater"` · `"one.sided"` |  | `"two.sided"` |  | two-sided, or the direction a one-sided test looks in (the raw-unit t and proportion tests take only two.sided or one.sided). Only applies when test is t or t_unequal or two_proportions or two_proportions_unequal or one_proportion or normal_mean or correlation or t_raw or proportions_raw. |
-| `type` | `"two.sample"` · `"one.sample"` · `"paired"` |  | `"two.sample"` |  | the t test's design. Only applies when test is t or t_raw. |
-| `strict` | boolean |  | `false` |  | two-sided raw-unit tests: also count rejections in the wrong tail, as R's strict = TRUE. Only applies when test is t_raw or proportions_raw. Advanced. |
+| `alternative` | `"two.sided"` · `"less"` · `"greater"` · `"one.sided"` |  | `"two.sided"` |  | two-sided, or the direction a one-sided test looks in (the raw-unit t and proportion tests take only two.sided or one.sided). Only when test is not chisq or anova or linear_model or anova_raw. |
+| `type` | `"two.sample"` · `"one.sample"` · `"paired"` |  | `"two.sample"` |  | the t test's design. Only when test is t or t_raw. |
+| `strict` | boolean |  | `false` |  | two-sided raw-unit tests: also count rejections in the wrong tail, as R's strict = TRUE. Only when test is t_raw or proportions_raw. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -697,6 +833,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `powerCurve.rules` | object[] |  |  |
 | `powerCurve.rules[].y` | number |  |  |
 | `powerCurve.rules[].label` | string |  |  |
+| `powerCurve.xScale` | `"linear"` · `"log"` |  |  |
+| `powerCurve.xRules` | object[] |  |  |
+| `powerCurve.xRules[].x` | number |  |  |
+| `powerCurve.xRules[].label` | string |  |  |
+| `powerCurve.xRules[].name` | string |  |  |
+| `powerCurve.points` | object[] |  |  |
+| `powerCurve.points[].name` | string |  |  |
+| `powerCurve.points[].x` | number[] |  |  |
+| `powerCurve.points[].y` | number[] |  |  |
+| `powerCurve.points[].excluded` | boolean[] |  |  |
+| `powerCurve.points[].flagged` | boolean[] |  |  |
+| `powerCurve.points[].low` | (number or null)[] |  |  |
+| `powerCurve.points[].high` | (number or null)[] |  |  |
+| `powerCurve.points[].places` | string[] |  |  |
+| `powerCurve.bands` | object[] |  |  |
+| `powerCurve.bands[].name` | string |  |  |
+| `powerCurve.bands[].low` | (number or null)[] |  |  |
+| `powerCurve.bands[].high` | (number or null)[] |  |  |
 | `rCall` | string |  | the R call that reproduces the answer |
 | `warnings` | any |  | R's own warnings for this solve, verbatim |
 
@@ -744,7 +898,7 @@ Sample size and power for an RNA-seq comparison of two groups, one gene at a tim
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `solve_for` | `"n"` · `"cv"` · `"effect"` · `"alpha"` · `"power"` |  |  |  | the quantity to solve. Left unset, it is the one of n, cv, effect, alpha and power that was not given. Values: n (n per group), cv (CV), effect (fold change), alpha (α), power (power). |
+| `solve_for` | `"n"` · `"cv"` · `"effect"` · `"alpha"` · `"power"` |  |  |  | the quantity to solve. Left unset, it is the one of n, cv, effect, alpha and power that was not given. Values: n (n per group), effect (fold change), alpha (α). |
 | `depth` | number[] | **yes** |  | ≥ 0 | average depth of coverage of the gene: its expected read count per sample. Hart et al. found most genes at 0.1 per million mapped reads, so 4 at 40 million. |
 | `n` | number[] |  |  | ≥ 1 | biological replicates in group 1 (and in group 2, unless `n2` is given). |
 | `n2` | number[] |  |  | ≥ 1 | replicates in group 2, one per `n`. Advanced. |
@@ -775,6 +929,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `curve.rules` | object[] |  |  |
 | `curve.rules[].y` | number |  |  |
 | `curve.rules[].label` | string |  |  |
+| `curve.xScale` | `"linear"` · `"log"` |  |  |
+| `curve.xRules` | object[] |  |  |
+| `curve.xRules[].x` | number |  |  |
+| `curve.xRules[].label` | string |  |  |
+| `curve.xRules[].name` | string |  |  |
+| `curve.points` | object[] |  |  |
+| `curve.points[].name` | string |  |  |
+| `curve.points[].x` | number[] |  |  |
+| `curve.points[].y` | number[] |  |  |
+| `curve.points[].excluded` | boolean[] |  |  |
+| `curve.points[].flagged` | boolean[] |  |  |
+| `curve.points[].low` | (number or null)[] |  |  |
+| `curve.points[].high` | (number or null)[] |  |  |
+| `curve.points[].places` | string[] |  |  |
+| `curve.bands` | object[] |  |  |
+| `curve.bands[].name` | string |  |  |
+| `curve.bands[].low` | (number or null)[] |  |  |
+| `curve.bands[].high` | (number or null)[] |  |  |
 | `rCall` | string |  | the R call that reproduces the grid |
 
 </details>
@@ -846,6 +1018,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `channelPlot.rules` | object[] |  |  |
 | `channelPlot.rules[].y` | number |  |  |
 | `channelPlot.rules[].label` | string |  |  |
+| `channelPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `channelPlot.xRules` | object[] |  |  |
+| `channelPlot.xRules[].x` | number |  |  |
+| `channelPlot.xRules[].label` | string |  |  |
+| `channelPlot.xRules[].name` | string |  |  |
+| `channelPlot.points` | object[] |  |  |
+| `channelPlot.points[].name` | string |  |  |
+| `channelPlot.points[].x` | number[] |  |  |
+| `channelPlot.points[].y` | number[] |  |  |
+| `channelPlot.points[].excluded` | boolean[] |  |  |
+| `channelPlot.points[].flagged` | boolean[] |  |  |
+| `channelPlot.points[].low` | (number or null)[] |  |  |
+| `channelPlot.points[].high` | (number or null)[] |  |  |
+| `channelPlot.points[].places` | string[] |  |  |
+| `channelPlot.bands` | object[] |  |  |
+| `channelPlot.bands[].name` | string |  |  |
+| `channelPlot.bands[].low` | (number or null)[] |  |  |
+| `channelPlot.bands[].high` | (number or null)[] |  |  |
 | `acrossChemistries` | any |  | the SAME set scored under every chemistry generation, so a set that passes here and fails on another instrument says so before the run |
 
 </details>
@@ -954,9 +1144,9 @@ Will this pool of sample indexes actually sequence? One verdict over the indexes
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `pool` | string |  |  |  | the pool as text · one row per sample: `name<TAB>i7[<TAB>i5]`, or bare index sequences one per line, with or without a header. Rows that cannot be read are REPORTED with their line number, never dropped. |
-| `kit` | `""` · `"truseq-single-indexes"` · `"truseq-cd-indexes"` · `"idt-truseq-ud-indexes"` · `"idt-illumina-ud-plate-a"` · `"idt-illumina-ud-plate-b"` · `"idt-illumina-ud-plate-c"` · `"idt-illumina-ud-plate-d"` |  | `""` |  | a vendor kit id instead of a pasted list: the kit's own indexes are resolved and checked. Ignored when `pool` is given. Values:  (No kit · paste a list instead), truseq-single-indexes (TruSeq Single Indexes — Illumina, 24 indexes), truseq-cd-indexes (TruSeq DNA and RNA CD Indexes — Illumina, 96 indexes), idt-truseq-ud-indexes (IDT for Illumina–TruSeq DNA and RNA UD Indexes — Illumina / IDT, 100 indexes), idt-illumina-ud-plate-a (IDT for Illumina UD Indexes, Plate A/Set 1 — Illumina / IDT, 96 indexes), idt-illumina-ud-plate-b (IDT for Illumina UD Indexes, Plate B/Set 2 — Illumina / IDT, 96 indexes), idt-illumina-ud-plate-c (IDT for Illumina UD Indexes, Plate C/Set 3 — Illumina / IDT, 98 indexes), idt-illumina-ud-plate-d (IDT for Illumina UD Indexes, Plate D/Set 4 — Illumina / IDT, 100 indexes). Only applies when pool is not given. |
+| `kit` | `""` · `"truseq-single-indexes"` · `"truseq-cd-indexes"` · `"idt-truseq-ud-indexes"` · `"idt-illumina-ud-plate-a"` · `"idt-illumina-ud-plate-b"` · `"idt-illumina-ud-plate-c"` · `"idt-illumina-ud-plate-d"` |  | `""` |  | a vendor kit id instead of a pasted list: the kit's own indexes are resolved and checked. Ignored when `pool` is given. Values:  (No kit · paste a list instead), truseq-single-indexes (TruSeq Single Indexes — Illumina, 24 indexes), truseq-cd-indexes (TruSeq DNA and RNA CD Indexes — Illumina, 96 indexes), idt-truseq-ud-indexes (IDT for Illumina–TruSeq DNA and RNA UD Indexes — Illumina / IDT, 100 indexes), idt-illumina-ud-plate-a (IDT for Illumina UD Indexes, Plate A/Set 1 — Illumina / IDT, 96 indexes), idt-illumina-ud-plate-b (IDT for Illumina UD Indexes, Plate B/Set 2 — Illumina / IDT, 96 indexes), idt-illumina-ud-plate-c (IDT for Illumina UD Indexes, Plate C/Set 3 — Illumina / IDT, 98 indexes), idt-illumina-ud-plate-d (IDT for Illumina UD Indexes, Plate D/Set 4 — Illumina / IDT, 100 indexes). Only when pool is not given. |
 | `instrument` | `"iSeq 100"` · `"MiniSeq"` · `"MiniSeq Rapid kits"` · `"NextSeq 500/550"` · `"NextSeq 1000/2000"` · `"NovaSeq 6000"` · `"NovaSeq X / X Plus"` · `"MiSeq"` · `"HiSeq 2000"` · `"HiSeq 2500"` · `"HiSeq 3000/4000/X"` |  | `"NovaSeq X / X Plus"` |  | which instrument the run is on. It decides the chemistry the color balance is judged under AND the orientation index 2 is read in: a pool balanced on a NovaSeq 6000 is not balanced on a NovaSeq X. |
-| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` |  | `"seqlev"` |  | error model the distance guarantee is measured under: a pool safe under substitutions may be unsafe under indels. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein). |
+| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` |  | `"seqlev"` |  | error model the distance guarantee is measured under: a pool safe under substitutions may be unsafe under indels. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)). |
 | `i7_cycles` | number |  | `0` | 0–24 | index-1 read length from the RUN RECIPE, when it differs from the index length: a 10 nt index read at 8 cycles is an 8 nt index for every purpose here. 0 = use the indexes' own length. |
 | `i5_cycles` | number |  | `0` | 0–24 | index-2 read length from the run recipe. 0 = use the indexes' own length. |
 | `required_distance` | number |  | `0` | 0–10 | the minimum distance the pool is SUPPOSED to guarantee, if it was designed to one: the check says whether it does. 0 = report the distance without judging it. Advanced. |
@@ -1077,8 +1267,6 @@ A Scorpion probe's two melting temperatures, side by side: the stem-loop's own h
 - The default margin is a design tool's rule of thumb with no primary citation; the verdict is only as good as the margin passed.
 - Says nothing about the blocker or the primer's own priming.
 
-**Not read from this result:** The Design tab's Scorpion section shows the two temperatures, the difference and the margin flag with whose rule it is; it writes no sentence over them, and the door returns the same fields.
-
 **Validated:** against the reference implementation by 1 golden suite.
 
 **Arguments**
@@ -1170,7 +1358,7 @@ Frequency of optimal codons (Fop, Ikemura 1981) for an in-frame CDS against a re
 |---|---|---|---|---|---|
 | `sequence` | string |  |  |  | the coding sequence, in frame (a length that is not a multiple of 3 is refused with the reason). Leave it empty to score the open record. |
 | `table` | string |  |  |  | a codon-usage table this project holds, BY NAME, as the Codon Usage panel lists it: any organism. Takes precedence over `host`. This is the way to pass a table you fetched or built; `host` is only the three tables bundled with the app. |
-| `host` | `"E. coli K-12"` · `"H. sapiens"` · `"S. cerevisiae"` |  | `"E. coli K-12"` |  | one of the three codon-usage tables bundled with the app. Only applies when table is not given. |
+| `host` | `"E. coli K-12"` · `"H. sapiens"` · `"S. cerevisiae"` |  | `"E. coli K-12"` |  | one of the three codon-usage tables bundled with the app. Only when table is not given. |
 | `threshold` | number |  | `0.8` |  | Ikemura's optimality cutoff: a codon counts as optimal at this share of its family's most-used codon. 0.8 is the convention, not a measurement, and the right value is host-dependent. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1235,9 +1423,9 @@ Test whether a POSITIONAL pattern in a coding sequence -- CpG dinucleotides, a m
 | `sequence` | string |  |  |  | one in-frame coding sequence; left empty, the open record is used. |
 | `statistic` | `"cpg"` · `"motif"` · `"rare_runs"` · `"rare_window"` |  | `"cpg"` |  | which positional statistic to read against the null: cpg (A codon's neighbour changes, so the dinucleotides spanning each junction change with it. Within-codon CpGs are fixed by the codon counts; the junctions are what this measures.); motif (A motif that spans a codon junction, or sits at a particular place, is made and unmade by moving codons around it.); rare_runs (How many rare codons there are is fixed; whether they sit together, which is what slows a ribosome, is not. It needs a sequence dense enough for runs to form: with ten rare codons in 257 the longest run is 1 in the real gene and in every shuffle of it, and the result says so through `informative` rather than returning p = 1 as if it were a finding.); rare_window (The tightest cluster rather than the longest unbroken run, which is the shape a translational pause usually has.). Values: cpg (CpG dinucleotides), motif (Occurrences of a motif), rare_runs (Longest run of rare codons), rare_window (Most rare codons in any window). |
 | `null_model` | `"protein_codons"` · `"protein_codons_dinucleotides"` · `"codons_dinucleotides"` |  | `"protein_codons"` |  | what every shuffle keeps: protein_codons (the protein and every codon count. Dinucleotides that span two codons change, so a CpG count can be tested here and nowhere else.); protein_codons_dinucleotides (the protein, every codon count and every dinucleotide count. Only longer patterns are left to test: a motif, or where the rare codons sit.); codons_dinucleotides (every codon count and every dinucleotide count, but not the protein. Codons move anywhere, so this asks about the sequence as nucleotides, not as this protein's gene. A final stop codon stays last.). Values: protein_codons (Protein and codons), protein_codons_dinucleotides (Protein, codons and dinucleotides), codons_dinucleotides (Codons and dinucleotides). |
-| `motif` | string |  | `""` |  | the motif to count, for the motif statistic: plain A, C, G and T, counted literally and overlapping. Only applies when statistic is motif. |
-| `organism` | `"sce"` · `"eco"` |  | `"sce"` |  | whose rare-codon set defines a rare codon, for the two rare-codon statistics (Zhang, Zubay and Goldman 1991). Only applies when statistic is rare_runs or rare_window. |
-| `window` | number |  | `10` | 2–200 | how many consecutive codons the window spans, for the rare-codon window statistic. In codons. Only applies when statistic is rare_window. |
+| `motif` | string |  | `""` |  | the motif to count, for the motif statistic: plain A, C, G and T, counted literally and overlapping. Only when statistic is motif. |
+| `organism` | `"sce"` · `"eco"` |  | `"sce"` |  | whose rare-codon set defines a rare codon, for the two rare-codon statistics (Zhang, Zubay and Goldman 1991). Only when statistic is rare_runs or rare_window. |
+| `window` | number |  | `10` | 2–200 | how many consecutive codons the window spans, for the rare-codon window statistic. In codons. Only when statistic is rare_window. |
 | `genetic_code_id` | number |  | `1` | 1–33 | NCBI genetic code table, which decides which codons are synonymous and which are stops. |
 | `shuffles` | number |  | `999` | 19–9999 | how many shuffles the null is built from; the smallest reachable p-value is 1/(shuffles + 1). |
 | `seed` | number |  | `1` | ≥ 1 | the random seed, so a run reproduces exactly. |
@@ -1311,7 +1499,7 @@ Fit PAML codeml's codon models on a phylogeny and test for positive selection: t
 | `branch_models` | (`"two_ratio"` · `"free_ratio"`)[] |  | `[]` |  | which models give omega per branch (Yang 1998): two_ratio needs a foreground clade and asks whether its branch differs from the rest and from 1; free_ratio fits one omega for every branch. |
 | `foreground` | string[] |  | `[]` |  | record names whose most recent common ancestor's branch is the foreground of branch-site model A and of the two-ratio branch model; one name marks that terminal branch. Left empty, neither is run. |
 | `genetic_code_id` | number |  | `1` | 1–33 | NCBI `transl_table` id the codons are read with. |
-| `codon_frequencies` | `"F3x4"` · `"F1x4"` · `"F61"` · `"equal"` |  | `"F3x4"` |  | the codon equilibrium frequencies the model assumes, as codeml's CodonFreq. Values: F3x4 (F3x4 (per codon position)), F1x4 (F1x4 (pooled bases)), F61 (F61 (per codon)), equal (Equal). |
+| `codon_frequencies` | `"F3x4"` · `"F1x4"` · `"F61"` · `"equal"` |  | `"F3x4"` |  | the codon equilibrium frequencies the model assumes, as codeml's CodonFreq. Values: F3x4 (F3x4 (per codon position)), F1x4 (F1x4 (pooled bases)), F61 (F61 (per codon)). |
 | `ncatG` | number |  | `10` | 3–20 | how many equal-probability classes the beta distribution of omega is cut into for M7 and M8; M8 carries this many plus its one class above 1, and each class costs an eigendecomposition. |
 | `posterior_threshold` | number |  | `0.95` | 0.5–0.999 | the posterior probability above which a codon is reported as positively selected. |
 
@@ -1324,6 +1512,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `models` | any |  | every fitted site model: log-likelihood, kappa, each class's proportion and omega, the mean omega, tree length and the parameter count |
 | `tests` | any |  | each likelihood-ratio test: the models paired, 2 delta-lnL, its degrees of freedom, the p-value and why it is conservative |
 | `sites` | any |  | the codon columns the winning model puts above the posterior threshold, 1-based, with their posterior, which calculation produced it (BEB or NEB) and, under BEB, the posterior mean omega and its standard error |
+| `selected_residues` | any[] |  | the same selected codons as RESIDUES of the first record's protein, 1-based in its own numbering with the gaps of the alignment removed, each labelled with the residue it encodes there and carrying its posterior: the hand-off a structural question is asked in (place_sites_on_structure). A column the first record is gapped at has no residue in that protein and is left out, named in `selected_residues_gapped` |
+| `selected_residues_gapped` | any |  | selected codons the first record has a GAP at, by codon column: they are real sites of the alignment with no residue in the reference protein, so they reach no structure and are named rather than dropped |
+| `reference` | any |  | the record the residue numbering belongs to, and per codon column its residue number in that protein (null where it is gapped) and the residue it encodes |
 | `columns` | any |  | every codon column with its posterior on each class of the winning model, for a canvas track: Bayes empirical Bayes where the model has it, naive otherwise |
 | `tree` | string |  | the Newick tree the models were fitted on, with the branch lengths of the richest site model fitted |
 | `omega` | number or null |  | the mean omega of the richest fitted model: what a one-ratio model would report |
@@ -1375,8 +1566,8 @@ Fetch a real codon-usage table for an organism and save it into this project, so
 |---|---|---|---|---|---|
 | `source` | `"ncbi"` · `"kazusa"` |  | `"ncbi"` |  | which register to build the table from. `ncbi` counts the CDS of a RefSeq assembly and covers any organism with one; `kazusa` serves a published table and covers only the organisms its mirror bundles. Values: ncbi (NCBI RefSeq · counted from annotated CDS, any organism), kazusa (Kazusa/CUTG mirror · published table, bundled organisms only). |
 | `organism` | string | **yes** |  |  | the organism: a scientific name ("Saccharomyces cerevisiae") or an NCBI taxonomy id ("4932"). Resolved live against NCBI (no allow-list (§1 r4)) and the assembly it picks comes back in `report.builtFrom`. |
-| `mode` | `"heg"` · `"genome"` |  | `"heg"` |  | which CDS set to count. `heg` uses the highly-expressed-gene set, which is what CAI and Fop reference tables are conventionally built from; `genome` counts every annotated CDS, which describes the organism's average gene rather than its best-expressed one. Values: heg (Highly-expressed genes · the CAI/Fop convention), genome (Whole genome · every annotated CDS). Only applies when source is ncbi. |
-| `coverage` | `"complete"` · `"budgeted"` |  | `"complete"` |  | how much of a multi-replicon assembly to download. `complete` takes every replicon; `budgeted` takes the largest ones that fit a memory budget and SAYS which it used. The panel defaults to complete and falls back when the browser cannot hold the whole thing. Values: complete (Complete assembly), budgeted (Budgeted · largest replicons that fit). Only applies when source is ncbi. |
+| `mode` | `"heg"` · `"genome"` |  | `"heg"` |  | which CDS set to count. `heg` uses the highly-expressed-gene set, which is what CAI and Fop reference tables are conventionally built from; `genome` counts every annotated CDS, which describes the organism's average gene rather than its best-expressed one. Values: heg (Highly-expressed genes · the CAI/Fop convention), genome (Whole genome · every annotated CDS). Only when source is ncbi. |
+| `coverage` | `"complete"` · `"budgeted"` |  | `"complete"` |  | how much of a multi-replicon assembly to download. `complete` takes every replicon; `budgeted` takes the largest ones that fit a memory budget and SAYS which it used. The panel defaults to complete and falls back when the browser cannot hold the whole thing. Values: complete (Complete assembly), budgeted (Budgeted · largest replicons that fit). Only when source is ncbi. |
 | `save_as` | string |  |  |  | the name to save the table under, as `table` on the other codon tools will spell it. Defaults to the resolved organism plus the basis, which is what the panel names it. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1467,6 +1658,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `profile.rules` | object[] |  |  |
 | `profile.rules[].y` | number |  |  |
 | `profile.rules[].label` | string |  |  |
+| `profile.xScale` | `"linear"` · `"log"` |  |  |
+| `profile.xRules` | object[] |  |  |
+| `profile.xRules[].x` | number |  |  |
+| `profile.xRules[].label` | string |  |  |
+| `profile.xRules[].name` | string |  |  |
+| `profile.points` | object[] |  |  |
+| `profile.points[].name` | string |  |  |
+| `profile.points[].x` | number[] |  |  |
+| `profile.points[].y` | number[] |  |  |
+| `profile.points[].excluded` | boolean[] |  |  |
+| `profile.points[].flagged` | boolean[] |  |  |
+| `profile.points[].low` | (number or null)[] |  |  |
+| `profile.points[].high` | (number or null)[] |  |  |
+| `profile.points[].places` | string[] |  |  |
+| `profile.bands` | object[] |  |  |
+| `profile.bands[].name` | string |  |  |
+| `profile.bands[].low` | (number or null)[] |  |  |
+| `profile.bands[].high` | (number or null)[] |  |  |
 | `report` | any |  | the full readout, including the s-value set and wobble rule that produced it |
 
 </details>
@@ -1516,13 +1725,13 @@ Codon-usage analysis of an in-frame CDS: CAI / expression stats, GC, and every r
 | `reverse` | boolean |  |  |  | read the region as the reverse complement. Leave unset to take the strand from the annotation when the selection is exactly an annotated CDS or gene, which is what the panel does. |
 | `feature` | string |  |  |  | score this annotated CDS or gene by NAME instead of the selection (the panel's "A CDS / feature…" mode). Its own strand is used unless `reverse` says otherwise. |
 | `table` | string |  |  |  | score CAI and rare codons against a codon-usage table this project holds, BY NAME, as the Codon Usage panel lists it: any organism, not just the two pydna curates. Takes precedence over `organism`, and switches the rare-codon call from pydna's curated list to `rare_threshold`. Leave unset for the curated pydna report, which is the only arm carrying start/stop weights and the N-end half-life. |
-| `rare_threshold` | number |  | `0.3` | 0.05–0.5 | a codon is rare when its relative adaptiveness w = f/f_max falls below this. 0.30 is GenScript GenRCA's CFD cutoff, a convention rather than a measurement, so retune it per host. Only applies when table is set. |
-| `profile_window` | number |  | `18` | 4–60 | sliding window of the %MinMax profile, in codons. 18 is Clarke & Clark 2008's width. Only applies when table is set. |
-| `cluster_cutoff` | number |  | `-10` | -60–0 | consecutive windows at or below this %MinMax are a rare-codon cluster. −10 is where cluster enrichment becomes significant in E. coli (Chartier, Clarke & Clark 2010). Only applies when table is set. |
+| `rare_threshold` | number |  | `0.3` | 0.05–0.5 | a codon is rare when its relative adaptiveness w = f/f_max falls below this. 0.30 is GenScript GenRCA's CFD cutoff, a convention rather than a measurement, so retune it per host. Only when table is set. |
+| `profile_window` | number |  | `18` | 4–60 | sliding window of the %MinMax profile, in codons. 18 is Clarke & Clark 2008's width. Only when table is set. |
+| `cluster_cutoff` | number |  | `-10` | -60–0 | consecutive windows at or below this %MinMax are a rare-codon cluster. −10 is where cluster enrichment becomes significant in E. coli (Chartier, Clarke & Clark 2010). Only when table is set. |
 | `enc_bg_correction` | boolean |  | `false` |  | correct ENC for the sequence's own base composition (Novembre 2002). Off is Wright's 1990 ENC, which reads GC-rich genes as more biased than they are. |
 | `enc_pairs` | boolean |  | `false` |  | count codon PAIRS rather than single codons for ENC (k-mer 2): bias in the junctions rather than in the codons. |
 | `rcbs_directional` | boolean |  | `false` |  | RCBS weights taken as max(observed/expected, expected/observed), so under-use counts as bias too rather than only over-use. |
-| `rcbs_mean` | `"geometric"` · `"arithmetic"` |  | `"geometric"` |  | how the per-codon RCBS weights are averaged. Roymondal 2009 uses the geometric mean. Values: geometric (Geometric (Roymondal 2009)), arithmetic (Arithmetic). |
+| `rcbs_mean` | `"geometric"` · `"arithmetic"` |  | `"geometric"` |  | how the per-codon RCBS weights are averaged. Roymondal 2009 uses the geometric mean. Values: geometric (Geometric (Roymondal 2009)). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1556,6 +1765,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `minMaxProfile.rules` | object[] |  |  |
 | `minMaxProfile.rules[].y` | number |  |  |
 | `minMaxProfile.rules[].label` | string |  |  |
+| `minMaxProfile.xScale` | `"linear"` · `"log"` |  |  |
+| `minMaxProfile.xRules` | object[] |  |  |
+| `minMaxProfile.xRules[].x` | number |  |  |
+| `minMaxProfile.xRules[].label` | string |  |  |
+| `minMaxProfile.xRules[].name` | string |  |  |
+| `minMaxProfile.points` | object[] |  |  |
+| `minMaxProfile.points[].name` | string |  |  |
+| `minMaxProfile.points[].x` | number[] |  |  |
+| `minMaxProfile.points[].y` | number[] |  |  |
+| `minMaxProfile.points[].excluded` | boolean[] |  |  |
+| `minMaxProfile.points[].flagged` | boolean[] |  |  |
+| `minMaxProfile.points[].low` | (number or null)[] |  |  |
+| `minMaxProfile.points[].high` | (number or null)[] |  |  |
+| `minMaxProfile.points[].places` | string[] |  |  |
+| `minMaxProfile.bands` | object[] |  |  |
+| `minMaxProfile.bands[].name` | string |  |  |
+| `minMaxProfile.bands[].low` | (number or null)[] |  |  |
+| `minMaxProfile.bands[].high` | (number or null)[] |  |  |
 | `rareCodonClusters` | any |  | runs of windows at or below `cluster_cutoff`, as 1-based codon indices with the run's lowest %MinMax. Empty means none at this cutoff; absent means no `table`, so no profile |
 | `region` | string |  | what was actually measured: the selection when there is one, otherwise the whole record, naming the STRAND and where it came from |
 | `strandSource` | string |  | `explicit` (you passed `reverse`), `feature` (taken from the annotation the selection matches) or `default` (forwards, nothing said otherwise) |
@@ -1798,14 +2025,14 @@ Design a set of NGS sample-index barcodes with a guaranteed minimum Hamming or L
 |---|---|---|---|---|---|
 | `length` | number |  | `8` | 3–20 | barcode length in bases. In bp. |
 | `min_distance` | number |  | `3` | 2–10 | required minimum distance between any two barcodes: this is what buys the error correction. |
-| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` · `"phaseshift"` |  | `"seqlev"` |  | error model. A set correcting one substitution may correct zero indels, so this choice is the design, not a display option. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein), phaseshift (Phaseshift). |
-| `heuristic` | `"conway"` · `"clique"` · `"sampling"` · `"ashlock"` |  | `"conway"` |  | set-construction strategy. Values: conway (Conway (greedy)), clique (Clique), sampling (Sampling), ashlock (Ashlock). |
+| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` · `"phaseshift"` |  | `"seqlev"` |  | error model. A set correcting one substitution may correct zero indels, so this choice is the design, not a display option. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)). |
+| `heuristic` | `"conway"` · `"clique"` · `"sampling"` · `"ashlock"` |  | `"conway"` |  | set-construction strategy. Values: conway (Conway (greedy)). |
 | `filter_triplets` | boolean |  | `true` |  | reject barcodes containing a homotriplet (AAA…). Advanced. |
 | `filter_gc` | boolean |  | `true` |  | keep only balanced-GC barcodes (suppressed for length ≤ 3). Advanced. |
 | `filter_self_complementary` | boolean |  | `true` |  | reject barcodes that are their own reverse complement. Advanced. |
-| `seed` | number |  | `1` |  | PRNG seed for a stochastic search: the same seed always gives the same set. Only applies when heuristic is sampling or ashlock. |
-| `iterations` | number |  | `100` | ≥ 1 | random restarts of the Conway closure (sampling) or generations of the evolutionary search (ashlock); DNABarcodes' default. Only applies when heuristic is sampling or ashlock. |
-| `population` | number |  | `200` | ≥ 2 | chromosomes carried per Ashlock generation; DNABarcodes' default. Only applies when heuristic is ashlock. |
+| `seed` | number |  | `1` |  | PRNG seed for a stochastic search: the same seed always gives the same set. Only when heuristic is sampling or ashlock. |
+| `iterations` | number |  | `100` | ≥ 1 | random restarts of the Conway closure (sampling) or generations of the evolutionary search (ashlock); DNABarcodes' default. Only when heuristic is sampling or ashlock. |
+| `population` | number |  | `200` | ≥ 2 | chromosomes carried per Ashlock generation; DNABarcodes' default. Only when heuristic is ashlock. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1934,7 +2161,7 @@ Generate INDEL-correcting barcodes (FREE divergence codes (Hawkins et al., PNAS 
 | `mode` | `"generate"` · `"prune"` |  | `"generate"` |  | generate a new code, or prune an existing set down to a valid one. Values: generate (Generate a code), prune (Prune a set to a valid code). |
 | `length` | number |  | `8` | 4–12 | barcode length k. The search is over the whole 4^k space, so cost rises steeply with it. |
 | `max_errors` | number |  | `1` | 1–3 | how many insertions/deletions/substitutions each codeword must tolerate. Each extra error costs most of the code. |
-| `barcodes` | string[] |  | `[]` |  | the set to prune: required when `mode` is `prune`, ignored when generating. Only applies when mode is prune. |
+| `barcodes` | string[] |  | `[]` |  | the set to prune: required when `mode` is `prune`, ignored when generating. Only when mode is prune. |
 | `reserved` | string[] |  | `[]` |  | codewords already in use, whose decode spheres are claimed BEFORE generation: this is how a code is EXTENDED rather than regenerated, so what comes back is compatible with the indexes a lab already owns. |
 | `max_homopolymer` | number |  | `0` | 0–6 | reject a candidate with a run of this many identical bases. 0 = no limit. Advanced. |
 | `max_gc` | number |  | `0` | 0–1 | reject a candidate above this GC fraction. 0 = no limit. Advanced. |
@@ -2141,9 +2368,9 @@ Design HCR v3.0 split-initiator probe pairs against the subject: tile its revers
 | `max_run_mismatches` | number |  | `2` | 0–29 | bases in that window allowed to differ from the run base. In nt. Advanced. |
 | `max_hairpin_tm` | number |  | `45` | 0–100 | drop a tile whose primer3 hairpin melts at or above this. In °C. Advanced. |
 | `dtm_filter` | boolean |  | `false` |  | also require the two halves' melting temperatures to agree. Advanced. |
-| `dtm_max` | number |  | `5` | 0–50 | largest allowed difference between the halves' melting temperatures. In °C. Only applies when dtm_filter is true. Advanced. |
+| `dtm_max` | number |  | `5` | 0–50 | largest allowed difference between the halves' melting temperatures. In °C. Only when dtm_filter is true. Advanced. |
 | `alignment_sam` | string |  |  |  | SAM from bowtie2 -k 3 -f of the tiles FASTA this tool returns, against your genome or transcriptome. Without it no tile is checked for uniqueness and the result says so. |
-| `num_hits_allowed` | number |  | `1` | 0–3 | most alignments a tile may have and still be kept (its own locus counts as one). Only applies when alignment_sam is set. |
+| `num_hits_allowed` | number |  | `1` | 0–3 | most alignments a tile may have and still be kept (its own locus counts as one). Only when alignment_sam is set. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -2217,19 +2444,19 @@ Design an in-situ hybridization probe against the subject: an antisense oligonuc
 | `overlap` | boolean |  | `false` |  | report every window that qualifies, including overlapping ones. Off by default because overlapping oligos cannot be used together in one probe. Advanced. |
 | `origin` | number |  |  | ≥ 1 | coordinate of the subject's first base, when it is a window cut from a larger sequence. Read from a UCSC-style `range=` header when the subject carries one. Advanced. |
 | `alignment_sam` | string |  |  |  | SAM the candidates were aligned with, for off-target screening. Without it the oligos are returned UNSCREENED and the result says so. |
-| `screen_mode` | `"lda"` · `"unique"` · `"zero"` |  | `"lda"` |  | trained model (recovers usable probes near repeats) · unique alignment only (strict) · no alignment at all (for a sequence that should be absent). Values: lda (Trained model), unique (Unique alignment only), zero (No alignment at all). Only applies when alignment_sam is set. |
-| `hybridization_temperature` | `32` · `37` · `42` · `47` · `52` · `57` |  | `42` |  | temperature the specificity model was trained at. Only these six exist; the coefficients change sign across the range, so an intermediate value is a different model rather than a blend. In °C. Only applies when alignment_sam is set. |
-| `max_off_target_probability` | number |  | `0.5` | 0–1 | keep an oligo whose modelled chance of a real off-target site is below this. Only applies when alignment_sam is set. Advanced. |
+| `screen_mode` | `"lda"` · `"unique"` · `"zero"` |  | `"lda"` |  | trained model (recovers usable probes near repeats) · unique alignment only (strict) · no alignment at all (for a sequence that should be absent). Values: lda (Trained model), unique (Unique alignment only), zero (No alignment at all). Only when alignment_sam is set. |
+| `hybridization_temperature` | `32` · `37` · `42` · `47` · `52` · `57` |  | `42` |  | temperature the specificity model was trained at. Only these six exist; the coefficients change sign across the range, so an intermediate value is a different model rather than a blend. In °C. Only when alignment_sam is set. |
+| `max_off_target_probability` | number |  | `0.5` | 0–1 | keep an oligo whose modelled chance of a real off-target site is below this. Only when alignment_sam is set. Advanced. |
 | `kmer_reference` | string |  |  |  | FASTA of the reference to count k-mers in, for OligoMiner's k-mer screen. Counted here, so a whole genome belongs in kmer_dump instead. Without either the oligos are returned with k-mer abundance UNCHECKED and the result says so. |
 | `kmer_dump` | string |  |  |  | `jellyfish dump` of a genome's k-mer dictionary, for a reference too large to count here: `jellyfish count -m 18 -L 5` then `jellyfish dump -c -L 5` keeps only the k-mers a screen at 5 acts on. Advanced. |
-| `kmer_length` | number |  | `18` | 8–31 | k, the k-mer length counted in kmer_reference (OligoMiner's README builds 18); a dump carries its own. In nt. Only applies when kmer_reference is set. |
+| `kmer_length` | number |  | `18` | 8–31 | k, the k-mer length counted in kmer_reference (OligoMiner's README builds 18); a dump carries its own. In nt. Only when kmer_reference is set. |
 | `kmer_threshold` | number |  | `5` | 1–100000 | drop an oligo holding any k-mer that occurs this many times or more in the reference. |
 | `kmer_canonical` | boolean |  | `false` |  | count a k-mer and its reverse complement as one (jellyfish -C). Off as OligoMiner's dictionary is; for a dump it must match how the dictionary was counted. Advanced. |
 | `oligos_per_probe` | number |  |  | 2–500 | oligos to gather into one probe. Leave unset to return every surviving oligo instead of a set. |
-| `filter_by` | `"centrality"` · `"size"` · `"homogeneity"` |  | `"centrality"` |  | feature that defines the band of acceptable sets. Values: centrality (Centrality on the region), size (Compactness), homogeneity (Even spacing). Only applies when oligos_per_probe is set. Advanced. |
-| `rank_by` | `"centrality"` · `"size"` · `"homogeneity"` |  | `"size"` |  | feature that ranks the sets inside that band. Values: centrality (Centrality on the region), size (Compactness), homogeneity (Even spacing). Only applies when oligos_per_probe is set. Advanced. |
-| `filter_threshold` | number |  | `0.1` | 0–1 | width of the band around the best set, as a fraction of its own value. Only applies when oligos_per_probe is set. Advanced. |
-| `probes` | number |  | `1` | 1–50 | how many probe sets to return. Only applies when oligos_per_probe is set. |
+| `filter_by` | `"centrality"` · `"size"` · `"homogeneity"` |  | `"centrality"` |  | feature that defines the band of acceptable sets. Values: centrality (Centrality on the region), size (Compactness), homogeneity (Even spacing). Only when oligos_per_probe is set. Advanced. |
+| `rank_by` | `"centrality"` · `"size"` · `"homogeneity"` |  | `"size"` |  | feature that ranks the sets inside that band. Values as in filter_by. Only when oligos_per_probe is set. Advanced. |
+| `filter_threshold` | number |  | `0.1` | 0–1 | width of the band around the best set, as a fraction of its own value. Only when oligos_per_probe is set. Advanced. |
+| `probes` | number |  | `1` | 1–50 | how many probe sets to return. Only when oligos_per_probe is set. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -2397,8 +2624,8 @@ Design MERFISH encoding probes for the subject transcript: tile it into target r
 | `spacer` | string |  | `"A"` |  | bases between each readout and the target. Advanced. |
 | `max_readout_ot_increase` | number |  |  | 0–1000 | drop a probe whose readouts add this many expression-weighted off-target k-mers or more (the single-molecule pipeline's check). Empty: not checked. Advanced. |
 | `reverse_primer` | string |  |  |  | reverse primer, T7 promoter at its 5' end. Empty: no primers are added. Advanced. |
-| `forward_primer` | string |  |  |  | forward primer; its reverse complement ends the oligo. Only applies when reverse_primer is set. Advanced. |
-| `t7_length` | number |  | `17` | 0–40 | bases of the reverse primer lost in in vitro transcription. In nt. Only applies when reverse_primer is set. Advanced. |
+| `forward_primer` | string |  |  |  | forward primer; its reverse complement ends the oligo. Only when reverse_primer is set. Advanced. |
+| `t7_length` | number |  | `17` | 0–40 | bases of the reverse primer lost in in vitro transcription. In nt. Only when reverse_primer is set. Advanced. |
 | `probes_per_transcript` | number |  | `72` | 1–500 | probes to select. |
 | `trials` | number |  | `5` | 1–50 | selection runs; the one with the most even on-bit coverage is kept. Advanced. |
 | `seed` | number |  | `0` | 0–4294967295 | seed for the random draws in readout assignment and selection. Advanced. |
@@ -2544,6 +2771,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `staples` | number |  | how many staples the routing has |
 | `scaffoldLength` | number |  | bases the scaffold is routed through, after deletions; more than the scaffold you fold it on leaves staple bases unspecified |
 | `summary` | string |  | the routing in one sentence, from this run's counts |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation, cautions and machinery, generated from this run |
 
 </details>
 
@@ -2595,11 +2823,11 @@ Derive every staple of a scaffolded DNA origami design from its scaffold. Reads 
 | `scaffold_strand` | number |  | `1` | ≥ 1 | which scaffold strand gets the sequence when the design has more than one, counted from 1 in file order. Advanced. |
 | `circular_start` | string |  |  |  | only for a circular scaffold path: the domain 5′ end the sequence starts at, written helix[offset] as cadnano names it. Empty starts where the file's walk closed the loop. Advanced. |
 | `staples` | `"drawn"` · `"auto"` · `"auto_break"` |  | `"drawn"` |  | which staples: the ones the design file draws, or new ones routed over the scaffold by cadnano's Auto-staple, optionally cut to length by cadnano's AutoBreak. Routing needs a cadnano design (v2, or cadnano 2.5's v3 read as its own v2 export), whose lattice it uses. Values: drawn (As drawn in the file), auto (Auto-staple), auto_break (Auto-staple, then AutoBreak). |
-| `lattice` | `"honeycomb"` · `"square"` |  | `"honeycomb"` |  | the lattice Auto-staple crosses over on. A cadnano v2 file does not record it: a base count that is a multiple of 32 only is square and of 21 only is honeycomb, and this is used only where the count decides neither. Values: honeycomb (Honeycomb (21 bases per period)), square (Square (32 bases per period)). Only applies when staples is auto or auto_break. Advanced. |
-| `min_length` | number |  | `15` | ≥ 1 | AutoBreak: the shortest staple a cut may leave. In nt. Only applies when staples is auto_break. |
-| `max_length` | number |  | `60` | ≥ 1 | AutoBreak: the longest staple a cut may leave. In nt. Only applies when staples is auto_break. |
-| `target_length` | number |  | `35` | ≥ 1 | AutoBreak: the staple length the cuts aim for; the cuts chosen deviate least from it in total. cadnano's dialog shows 49 but always applies 35. In nt. Only applies when staples is auto_break. |
-| `min_leg` | number |  | `3` | ≥ 2 | AutoBreak: the fewest bases a cut leaves between itself and a crossover. In nt. Only applies when staples is auto_break. Advanced. |
+| `lattice` | `"honeycomb"` · `"square"` |  | `"honeycomb"` |  | the lattice Auto-staple crosses over on. A cadnano v2 file does not record it: a base count that is a multiple of 32 only is square and of 21 only is honeycomb, and this is used only where the count decides neither. Values: honeycomb (Honeycomb (21 bases per period)), square (Square (32 bases per period)). Only when staples is not drawn. Advanced. |
+| `min_length` | number |  | `15` | ≥ 1 | AutoBreak: the shortest staple a cut may leave. In nt. Only when staples is auto_break. |
+| `max_length` | number |  | `60` | ≥ 1 | AutoBreak: the longest staple a cut may leave. In nt. Only when staples is auto_break. |
+| `target_length` | number |  | `35` | ≥ 1 | AutoBreak: the staple length the cuts aim for; the cuts chosen deviate least from it in total. cadnano's dialog shows 49 but always applies 35. In nt. Only when staples is auto_break. |
+| `min_leg` | number |  | `3` | ≥ 2 | AutoBreak: the fewest bases a cut leaves between itself and a crossover. In nt. Only when staples is auto_break. Advanced. |
 | `mg_mm` | number |  | `16` | ≥ 0 | Mg²⁺ in the folding buffer. Default: Douglas et al., Nature 2009 (16 mM MgCl₂; its 1 mM EDTA is not modeled). In mM. |
 | `na_mm` | number |  | `0` | ≥ 0 | Na⁺ in the folding buffer. In mM. |
 | `tris_mm` | number |  | `5` | ≥ 0 | Tris in the folding buffer (half counts as monovalent cation). In mM. |
@@ -2732,7 +2960,7 @@ Design padlock probes for in-situ sequencing against the subject: find the two-a
 | `min_tm` | number |  | `65` | 0–100 | lowest target melting temperature to accept (exclusive), at 0.1 µM probe, 75 mM monovalent, 10 mM divalent salt and 20% formamide. In °C. |
 | `max_tm` | number |  | `75` | 0–100 | highest target melting temperature to accept (exclusive). In °C. |
 | `blast_csv` | string |  |  |  | blastn -outfmt 10 output for the targets FASTA this tool returns (run with -word_size 7 -strand plus against your transcriptome). Without it no target is checked for junction specificity. |
-| `variants` | string |  |  |  | comma-separated accessions (no version) that count as the target itself, such as its isoforms. Empty: a hit counts as the target only when its accession is in the subject's name. Only applies when blast_csv is set. Advanced. |
+| `variants` | string |  |  |  | comma-separated accessions (no version) that count as the target itself, such as its isoforms. Empty: a hit counts as the target only when its accession is in the subject's name. Only when blast_csv is set. Advanced. |
 | `linker_upstream` | string |  | `"LINKERFIRST"` |  | backbone sequence between the 3' arm and the barcode. Advanced. |
 | `barcode` | string |  | `"XXXX"` |  | the barcode read out by sequencing. Advanced. |
 | `linker_downstream` | string |  | `"LINKERSECOND"` |  | backbone sequence between the barcode and the 5' arm. Advanced. |
@@ -2868,8 +3096,8 @@ Design Xenium custom-panel padlock targets on the subject transcript to 10x Geno
 | `junctions` | `"preferred"` · `"preferred and neutral"` · `"any"` |  | `"preferred and neutral"` |  | ligation-junction dinucleotides to accept, from 10x's empirical ligase preferences; 10x strongly recommends avoiding the nonpreferred four. |
 | `max_g_run` | number |  | `4` | 1–40 | longest run of G the probe may carry; 10x: avoid five or more. Advanced. |
 | `blast_csv` | string |  |  |  | blastn -outfmt 10 output for the targets FASTA this tool returns, searched against the transcriptome (not the genome) with -word_size 7 -strand plus. Without it no target is checked for off-target homology. |
-| `gene_accessions` | string |  |  |  | comma-separated accessions (no version) that are this gene, its isoforms included: hits to them are not off-targets. Empty: the subject's name. Only applies when blast_csv is set. |
-| `min_mismatches` | number |  | `4` | 1–40 | fewest mismatches across both arms an off-target hit must carry for the target to be kept; gaps and unaligned ends count. Only applies when blast_csv is set. |
+| `gene_accessions` | string |  |  |  | comma-separated accessions (no version) that are this gene, its isoforms included: hits to them are not off-targets. Empty: the subject's name. Only when blast_csv is set. |
+| `min_mismatches` | number |  | `4` | 1–40 | fewest mismatches across both arms an off-target hit must carry for the target to be kept; gaps and unaligned ends count. Only when blast_csv is set. |
 | `spacing` | number |  | `10` | 0–1000 | fewest bases between two kept targets. In bp. |
 | `probes_per_gene` | number |  | `8` | 1–100 | targets to keep; 10x's predesigned panels use eight per gene. |
 | `prefer_cds` | boolean |  | `true` |  | rank targets inside the subject's CDS feature before the untranslated regions, as 10x advises where possible. |
@@ -2932,10 +3160,10 @@ Find the signal peptides or transmembrane segments in reviewed human UniProt tha
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `feature` | `"signal"` · `"transmembrane"` |  | `"signal"` |  | which annotation to test: signal peptides or transmembrane segments. Values: signal (Signal peptides), transmembrane (Transmembrane segments). |
-| `predictor` | `"von-heijne"` · `"deepsig"` |  | `"von-heijne"` |  | signal only: von Heijne's matrix asks whether signal peptidase would cut where UniProt says; DeepSig asks whether the protein has a signal peptide at all (it loads 9.8 MB of network weights and runs twenty networks per protein, so it is far slower than the matrix). Values: von-heijne (von Heijne matrix), deepsig (DeepSig). Only applies when feature is signal. |
+| `predictor` | `"von-heijne"` · `"deepsig"` |  | `"von-heijne"` |  | signal only: von Heijne's matrix asks whether signal peptidase would cut where UniProt says; DeepSig asks whether the protein has a signal peptide at all (it loads 9.8 MB of network weights and runs twenty networks per protein, so it is far slower than the matrix). Values: von-heijne (von Heijne matrix). Only when feature is signal. |
 | `alpha` | number |  | `0.05` | 0.0001–0.5 | false discovery rate at which an annotation is called contradicted. |
 | `correction` | `"BH"` · `"BY"` |  | `"BH"` |  | Benjamini–Hochberg (independent or positively dependent tests; conformal p-values against one calibration set are positively dependent) or Benjamini–Yekutieli (any dependence; less power). Values: BH (Benjamini–Hochberg), BY (Benjamini–Yekutieli). |
-| `decoding` | `"viterbi"` · `"posterior-viterbi"` · `"optimal-accuracy"` |  | `"viterbi"` |  | transmembrane only: which HMM-TM decoder labels the residues. N-best is left out: it takes minutes per long protein, and the corpus has 5,231. Values: viterbi (Viterbi), posterior-viterbi (Posterior-Viterbi), optimal-accuracy (Optimal accuracy). Only applies when feature is transmembrane. Advanced. |
+| `decoding` | `"viterbi"` · `"posterior-viterbi"` · `"optimal-accuracy"` |  | `"viterbi"` |  | transmembrane only: which HMM-TM decoder labels the residues. N-best is left out: it takes minutes per long protein, and the corpus has 5,231. Only when feature is transmembrane. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -3141,11 +3369,11 @@ The effect a power calculation needs, measured from a pilot instead of guessed: 
 | `groups` | string |  |  |  | one group label per data row, in row order, separated by commas, spaces or new lines, when the table has no group column. |
 | `group` | string |  |  |  | the group compared. Left unset, the second group to appear. |
 | `reference` | string |  |  |  | the group it is compared against (the control). Left unset, the first group to appear. |
-| `estimator` | `"hedges_g"` · `"cohens_d"` · `"glass_delta"` |  | `"hedges_g"` |  | Hedges' g corrects Cohen's d's small-sample bias by the exact J(df); Cohen's d is the uncorrected standardized difference; Glass's Δ standardizes by the reference group's SD alone, for when the treatment changes the spread. Values: hedges_g (Hedges' g), cohens_d (Cohen's d), glass_delta (Glass's Δ). |
-| `pooled_sd` | boolean |  | `true` |  | standardize by the pooled SD (Student). Off averages the two variances, with Welch's df. Only applies when estimator is hedges_g or cohens_d. |
-| `paired` | boolean |  | `false` |  | the two groups are the same subjects measured twice, paired by row order within each group. Only applies when estimator is hedges_g or cohens_d. |
+| `estimator` | `"hedges_g"` · `"cohens_d"` · `"glass_delta"` |  | `"hedges_g"` |  | Hedges' g corrects Cohen's d's small-sample bias by the exact J(df); Cohen's d is the uncorrected standardized difference; Glass's Δ standardizes by the reference group's SD alone, for when the treatment changes the spread. Values: glass_delta (Glass's Δ). |
+| `pooled_sd` | boolean |  | `true` |  | standardize by the pooled SD (Student). Off averages the two variances, with Welch's df. Only when estimator is not glass_delta. |
+| `paired` | boolean |  | `false` |  | the two groups are the same subjects measured twice, paired by row order within each group. Only when estimator is not glass_delta. |
 | `ci` | number |  | `0.95` | 0.5–0.999 | the confidence level of the interval. |
-| `alternative` | `"two.sided"` · `"less"` · `"greater"` |  | `"two.sided"` |  | a two-sided interval, or one bounded on one side. Values: two.sided (Two-sided), less (Less (upper bound only)), greater (Greater (lower bound only)). Advanced. |
+| `alternative` | `"two.sided"` · `"less"` · `"greater"` |  | `"two.sided"` |  | a two-sided interval, or one bounded on one side. Values: less (Less (upper bound only)), greater (Greater (lower bound only)). Advanced. |
 | `power` | number |  |  | 0–1 | size the design for this power; leave empty to estimate the effect only. |
 | `sig_level` | number |  | `0.05` | 0–1 | α for the sizing. Advanced. |
 
@@ -3202,13 +3430,13 @@ Write an index set out in the form the next step needs: a CSV or TSV order sheet
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `barcodes` | string[] | **yes** |  |  | the index sequences to write out. |
-| `format` | `"csv"` · `"tsv"` · `"fasta"` · `"idt"` · `"samplesheet"` · `"adapters"` · `"primers"` |  | `"csv"` |  | what to write. Values: csv (CSV order sheet), tsv (TSV), fasta (FASTA), idt (IDT bulk input), samplesheet (Illumina SampleSheet), adapters (Adapter oligos), primers (Tagged primers). |
+| `format` | `"csv"` · `"tsv"` · `"fasta"` · `"idt"` · `"samplesheet"` · `"adapters"` · `"primers"` |  | `"csv"` |  | what to write. Values: csv (CSV order sheet), idt (IDT bulk input), samplesheet (Illumina SampleSheet), adapters (Adapter oligos), primers (Tagged primers). |
 | `prefix` | string |  | `"BC"` |  | name prefix for the rows (BC001, BC002 …). |
-| `idt_scale` | string |  |  |  | IDT synthesis scale, exactly as IDT writes it (e.g. 25nm, 100nm, 250nm). Asked for rather than defaulted: which options exist depends on oligo length. Only applies when format is idt. |
-| `idt_purification` | string |  |  |  | IDT purification (e.g. STD, PAGE, HPLC). Check what your scale allows before ordering. Only applies when format is idt. |
-| `primer` | string |  |  |  | the primer the tag is added to. Only applies when format is primers. |
-| `adapter_5` | string |  | `"AATGATACGGCGACCACCGAGATCTACAC"` |  | sequence 5' of the tag in the adapter: the Illumina P5, as the panel offers. Only applies when format is adapters. |
-| `adapter_3` | string |  | `"ACACTCTTTCCCTACACGACGCTCTTCCGATCT"` |  | sequence 3' of the tag in the adapter: the TruSeq read-1 primer, as the panel offers. Only applies when format is adapters. |
+| `idt_scale` | string |  |  |  | IDT synthesis scale, exactly as IDT writes it (e.g. 25nm, 100nm, 250nm). Asked for rather than defaulted: which options exist depends on oligo length. Only when format is idt. |
+| `idt_purification` | string |  |  |  | IDT purification (e.g. STD, PAGE, HPLC). Check what your scale allows before ordering. Only when format is idt. |
+| `primer` | string |  |  |  | the primer the tag is added to. Only when format is primers. |
+| `adapter_5` | string |  | `"AATGATACGGCGACCACCGAGATCTACAC"` |  | sequence 5' of the tag in the adapter: the Illumina P5, as the panel offers. Only when format is adapters. |
+| `adapter_3` | string |  | `"ACACTCTTTCCCTACACGACGCTCTTCCGATCT"` |  | sequence 3' of the tag in the adapter: the TruSeq read-1 primer, as the panel offers. Only when format is adapters. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -3258,7 +3486,7 @@ Run the DnaChisel optimizer over the subject with real constraints/objectives (G
 - A constraint the solver cannot satisfy is reported as unresolved, not silently dropped.
 - The search is heuristic: a better sequence may exist.
 
-**Validated:** against the reference implementation by 3 golden suites.
+**Validated:** against the reference implementation by 2 golden suites.
 
 **Arguments**
 
@@ -3266,8 +3494,13 @@ Run the DnaChisel optimizer over the subject with real constraints/objectives (G
 |---|---|---|---|---|---|
 | `constraints` | object[] |  |  |  | DnaChisel constraint specs, e.g. [{"kind":"EnforceGCContent","mini":0.4,"maxi":0.6,"window":50}]; hard requirements the solution must satisfy. Valid `kind` values: EnforceTranslation, AvoidPattern, EnforceGCContent, AvoidHairpins, AvoidRareCodons, UniquifyAllKmers, CodonOptimize, EnforceSequence, AvoidChanges, EnforceChoice, EnforcePatternOccurence, AvoidStopCodons, EnforceMeltingTemperature, EnforceChanges, EnforceTerminalGCContent, SequenceLengthBounds, EnforceRbsStrength, AvoidHeterodimerization, AllowPrimer, EnforceRegionsCompatibility, AvoidMatches, AvoidBlastMatches. |
 | `objectives` | object[] |  |  |  | DnaChisel objective specs · soft goals the solver maximises. Same `kind` values as constraints: EnforceTranslation, AvoidPattern, EnforceGCContent, AvoidHairpins, AvoidRareCodons, UniquifyAllKmers, CodonOptimize, EnforceSequence, AvoidChanges, EnforceChoice, EnforcePatternOccurence, AvoidStopCodons, EnforceMeltingTemperature, EnforceChanges, EnforceTerminalGCContent, SequenceLengthBounds, EnforceRbsStrength, AvoidHeterodimerization, AllowPrimer, EnforceRegionsCompatibility, AvoidMatches, AvoidBlastMatches. |
+| `codon_table` | string |  |  |  | the TARGET host's codon-usage table, by the name it has in this project: required by any `CodonOptimize`, `AvoidRareCodons` or `MaximizeCAI` spec, and ignored by the rest. The synonymous choice IS the host decision, so this is never picked for you. |
+| `codon_table_tsv` | string |  |  |  | ONLY for a table you are pasting yourself - prefer `codon_table`. Never write one out from memory: a table that did not come from an authority is a fabricated measurement. TSV: codon<TAB>count. Advanced. |
+| `native_table` | string |  |  |  | the gene's NATIVE host table, by project name. Read by `CodonOptimize` with method `harmonize_rca` alone, which rewrites each codon to the rank it held in its own host - so it needs both tables or it is not harmonisation. Advanced. |
+| `native_table_tsv` | string |  |  |  | ONLY for a native table you are pasting yourself - prefer `native_table`. TSV: codon<TAB>count. Advanced. |
+| `genetic_table` | string |  | `"Standard"` |  | the genetic code the table is nested under, which decides which codons share a family (default Standard). A mitochondrial or ciliate gene read under the Standard code puts its reassigned codons in the wrong family. Advanced. |
 | `candidates` | number |  | `1` | 1–12 | how many alternative solutions to produce (1 = a single solve). Candidate 1 is the plain unseeded answer; the rest run at seed+1, seed+2, …, so a listed alternative can be asked for again. Max 12. |
-| `seed` | number |  | `1` | ≥ 0 | base seed for the alternatives: the same seed returns the same set. Advanced. |
+| `seed` | number |  | `1` | ≥ 0 | seed for the search: the same seed returns the same answer, whether you ask for one solution or a set. Unset, the solver runs unseeded and a stochastic problem answers differently each time. Advanced. |
 | `randomization_threshold` | number |  |  | ≥ 1 | DnaChisel `randomization_threshold` (default 10000). LOWER it to force the stochastic search: an objective-driven problem is deterministic, so without this every candidate comes back identical. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -3296,6 +3529,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `gcProfile.rules` | object[] |  |  |
 | `gcProfile.rules[].y` | number |  |  |
 | `gcProfile.rules[].label` | string |  |  |
+| `gcProfile.xScale` | `"linear"` · `"log"` |  |  |
+| `gcProfile.xRules` | object[] |  |  |
+| `gcProfile.xRules[].x` | number |  |  |
+| `gcProfile.xRules[].label` | string |  |  |
+| `gcProfile.xRules[].name` | string |  |  |
+| `gcProfile.points` | object[] |  |  |
+| `gcProfile.points[].name` | string |  |  |
+| `gcProfile.points[].x` | number[] |  |  |
+| `gcProfile.points[].y` | number[] |  |  |
+| `gcProfile.points[].excluded` | boolean[] |  |  |
+| `gcProfile.points[].flagged` | boolean[] |  |  |
+| `gcProfile.points[].low` | (number or null)[] |  |  |
+| `gcProfile.points[].high` | (number or null)[] |  |  |
+| `gcProfile.points[].places` | string[] |  |  |
+| `gcProfile.bands` | object[] |  |  |
+| `gcProfile.bands[].name` | string |  |  |
+| `gcProfile.bands[].low` | (number or null)[] |  |  |
+| `gcProfile.bands[].high` | (number or null)[] |  |  |
 
 </details>
 
@@ -3343,16 +3594,16 @@ Rank candidate experiments by what running them would TEACH: Lindley's expected 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `mode` | `"tests"` · `"measurements"` · `"trials"` |  | `"tests"` |  | which grain of the question: rank candidate tests, size a run of measurements, or size a run of trials. Values: tests (Candidate tests), measurements (Measurements of a mean), trials (Trials of a rate). |
-| `tests` | object[] |  |  |  | the candidates, each `{id, hypothesis, power, alpha}` and optionally `cost`, `reads` (what it would read) and `label`. Only applies when mode is tests. |
-| `ledger` | object |  |  |  | a jane.discovery-ledger file, as `run_discovery_programme` returns: its elicited beliefs and the sources its evidence already read. Only applies when mode is tests. |
-| `beliefs` | object |  |  |  | belief that each hypothesis is true, as `{hypothesisId: probability}` (given directly, or to override the ledger's). Only applies when mode is tests. |
-| `prior_sd` | number |  |  | ≥ 0 | how uncertain the mean is now, as a standard deviation. Only applies when mode is measurements. |
-| `noise_sd` | number |  |  | ≥ 0 | the measurement noise, in the same units. Only applies when mode is measurements. |
-| `n` | number |  | `1` | ≥ 1 | how many measurements the run would take. Only applies when mode is measurements. |
-| `target_bits` | number |  |  | ≥ 0 | a gain to reach: the answer says how many measurements it would take. Only applies when mode is measurements. |
-| `alpha` | number |  | `1` | ≥ 0 | the Beta prior's α · successes already believed in. Only applies when mode is trials. |
-| `beta` | number |  | `1` | ≥ 0 | the Beta prior's β · failures already believed in. Only applies when mode is trials. |
-| `trials` | number |  | `10` | ≥ 1 | how many trials the run would take. Only applies when mode is trials. |
+| `tests` | object[] |  |  |  | the candidates, each `{id, hypothesis, power, alpha}` and optionally `cost`, `reads` (what it would read) and `label`. Only when mode is tests. |
+| `ledger` | object |  |  |  | a jane.discovery-ledger file, as `run_discovery_programme` returns: its elicited beliefs and the sources its evidence already read. Only when mode is tests. |
+| `beliefs` | object |  |  |  | belief that each hypothesis is true, as `{hypothesisId: probability}` (given directly, or to override the ledger's). Only when mode is tests. |
+| `prior_sd` | number |  |  | ≥ 0 | how uncertain the mean is now, as a standard deviation. Only when mode is measurements. |
+| `noise_sd` | number |  |  | ≥ 0 | the measurement noise, in the same units. Only when mode is measurements. |
+| `n` | number |  | `1` | ≥ 1 | how many measurements the run would take. Only when mode is measurements. |
+| `target_bits` | number |  |  | ≥ 0 | a gain to reach: the answer says how many measurements it would take. Only when mode is measurements. |
+| `alpha` | number |  | `1` | ≥ 0 | the Beta prior's α · successes already believed in. Only when mode is trials. |
+| `beta` | number |  | `1` | ≥ 0 | the Beta prior's β · failures already believed in. Only when mode is trials. |
+| `trials` | number |  | `10` | ≥ 1 | how many trials the run would take. Only when mode is trials. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -3422,7 +3673,7 @@ Which candidates in a table are not beaten on every objective at once: Pareto (n
 | `crowding` | `"normalised"` · `"raw"` |  | `"normalised"` |  | how isolation along a front is measured: NSGA-II's normalized distance (each gap over the objective's range, averaged), or the raw sum of gaps in each objective's own units. Values: normalised (NSGA-II (normalized)), raw (raw gaps). Advanced. |
 | `keep_duplicates` | boolean |  | `true` |  | keep every copy of candidates with identical values on the first front; off keeps the first copy and names it as what the others duplicate. Advanced. |
 | `order` | `"crowding"` · `"hypervolume"` |  | `"crowding"` |  | what orders candidates within a front: crowding distance (how isolated each is), or exclusive hypervolume contribution (how much of the objective space the front loses without it). Values: crowding (crowding distance), hypervolume (hypervolume contribution). |
-| `reference` | string |  |  |  | the hypervolume's reference point, one `column=value` per objective (`brightness=0, maturation=500`), each worse than every candidate. Left unset, each objective's worst value pushed out by 10% of its range. Only applies when order is hypervolume. Advanced. |
+| `reference` | string |  |  |  | the hypervolume's reference point, one `column=value` per objective (`brightness=0, maturation=500`), each worse than every candidate. Left unset, each objective's worst value pushed out by 10% of its range. Only when order is hypervolume. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -3550,16 +3801,16 @@ Relax or simulate a structure in oxDNA's coarse-grained DNA model (oxDNA1 or oxD
 | `dat` | string | **yes** |  |  | the oxDNA configuration (.dat); wire it from export_origami_oxdna's dat. |
 | `model` | `"DNA2"` · `"DNA"` |  | `"DNA2"` |  | oxDNA's interaction: DNA2 (oxDNA2, grooves and salt) or DNA (oxDNA1). Values: DNA2 (oxDNA2), DNA (oxDNA1). |
 | `temperature_c` | number |  | `25` | 0.01–100 | the temperature; oxDNA's model is parametrised between 0 and 100 °C. In °C. |
-| `salt` | number |  | `0.5` | ≥ 0.01 | monovalent salt for oxDNA2's Debye–Hückel screening. In M. Only applies when model is DNA2. |
+| `salt` | number |  | `0.5` | ≥ 0.01 | monovalent salt for oxDNA2's Debye–Hückel screening. In M. Only when model is DNA2. |
 | `steps` | number |  | `1000` | ≥ 0 | molecular dynamics steps to run; 0 reports the starting energy only. |
 | `dt` | number |  | `0.003` | ≥ 0.0001 | the integration step in oxDNA's time units. |
 | `seed` | number |  | `1` | ≥ 0 | the random seed: the same seed gives the same run. |
-| `thermostat` | `"brownian"` · `"none"` |  | `"brownian"` |  | Brownian: velocities redrawn every few steps at the temperature; none: constant energy. Values: brownian (Brownian), none (None). |
-| `newtonian_steps` | number |  | `103` | ≥ 1 | steps between the thermostat's redraws. In steps. Only applies when thermostat is brownian. |
-| `diff_coeff` | number |  | `2.5` | ≥ 0.01 | the translational diffusion coefficient the thermostat aims for; it sets how often a velocity is redrawn. Only applies when thermostat is brownian. |
+| `thermostat` | `"brownian"` · `"none"` |  | `"brownian"` |  | Brownian: velocities redrawn every few steps at the temperature; none: constant energy. |
+| `newtonian_steps` | number |  | `103` | ≥ 1 | steps between the thermostat's redraws. In steps. Only when thermostat is brownian. |
+| `diff_coeff` | number |  | `2.5` | ≥ 0.01 | the translational diffusion coefficient the thermostat aims for; it sets how often a velocity is redrawn. Only when thermostat is brownian. |
 | `relax` | boolean |  | `true` |  | oxDNA's relaxation setting: a stretched backbone bond pulls back with a bounded force instead of stopping the run. |
-| `max_backbone_force` | number |  | `5` | ≥ 0.1 | the largest force a stretched backbone bond pulls with. Only applies when relax is true. |
-| `max_backbone_force_far` | number |  | `10` | ≥ 0 | the pull of a bond stretched far past its range. Only applies when relax is true. |
+| `max_backbone_force` | number |  | `5` | ≥ 0.1 | the largest force a stretched backbone bond pulls with. Only when relax is true. |
+| `max_backbone_force_far` | number |  | `10` | ≥ 0 | the pull of a bond stretched far past its range. Only when relax is true. |
 | `list` | `"cells"` · `"no"` |  | `"cells"` |  | how non-bonded pairs are found: oxDNA's cell list (fast) or every pair (small systems). Values: cells (Cell list), no (Every pair). |
 | `samples` | number |  | `41` | ≥ 2 | points at which the energy course is sampled, start and end included. |
 
@@ -3625,8 +3876,8 @@ Power and FDR for a two-group RNA-seq experiment by SIMULATION (PROPER 1.44.0): 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `pilot` | `"cheung"` · `"gilad"` · `"bottomly"` · `"maqc"` · `"depth"` · `"constant"` |  | `"cheung"` |  | where each gene's baseline expression comes from: one of PROPER's pilots, a sequencing depth applied to aggregated human expression, or one constant. Values: cheung (Cheung (unrelated people, large dispersion)), gilad (Gilad (human liver, moderate)), bottomly (Bottomly (inbred mice, small)), maqc (MAQC (technical replicates)), depth (Sequencing depth), constant (One constant). |
-| `reads_per_sample` | number |  |  | ≥ 1 | total reads per sample. Only applies when pilot is depth. |
-| `log_mean` | number |  |  |  | the natural-log mean count every gene shares. Only applies when pilot is constant. |
+| `reads_per_sample` | number |  |  | ≥ 1 | total reads per sample. Only when pilot is depth. |
+| `log_mean` | number |  |  |  | the natural-log mean count every gene shares. Only when pilot is constant. |
 | `dispersion` | number |  |  | ≥ 0 | one dispersion (BCV²) for every gene, instead of the pilot's; left unset, the pilot's own. Advanced. |
 | `dispersion_pilot` | `"cheung"` · `"gilad"` · `"bottomly"` · `"maqc"` |  |  |  | take dispersions from this pilot instead (with a depth or a constant baseline, Cheung's unless set). Advanced. |
 | `genes` | number |  | `20000` | ≥ 100 | genes in the simulated experiment. |
@@ -3636,14 +3887,14 @@ Power and FDR for a two-group RNA-seq experiment by SIMULATION (PROPER 1.44.0): 
 | `second_group` | number[] |  |  |  | replicates in the second group at each size, when the groups differ. Advanced. |
 | `rounds` | number |  | `20` | 1–1000 | simulated experiments. PROPER's own default is 100; each is a full edgeR run at every sample size, so time grows with it. |
 | `seed` | number |  | `11111` |  | the seed; round i uses seed + i, as PROPER does. Advanced. |
-| `call_by` | `"fdr"` · `"pval"` |  | `"fdr"` |  | call a gene by its FDR or its raw p-value. Values: fdr (FDR), pval (raw p-value). |
+| `call_by` | `"fdr"` · `"pval"` |  | `"fdr"` |  | call a gene by its FDR or its raw p-value. Values: pval (raw p-value). |
 | `cutoff` | number |  | `0.1` | 0–1 | the cut-off a gene is called at. |
-| `target` | `"lfc"` · `"effectsize"` |  | `"lfc"` |  | which DE genes count as worth finding: by \|log fold change\|, or by \|log fold change\| / √dispersion. Values: lfc (Log fold change), effectsize (Effect size). |
+| `target` | `"lfc"` · `"effectsize"` |  | `"lfc"` |  | which DE genes count as worth finding: by \|log fold change\|, or by \|log fold change\| / √dispersion. Values: lfc (Log fold change). |
 | `threshold` | number |  | `0.5` | ≥ 0 | the threshold a DE gene's size must exceed to count. |
-| `stratify_by` | `"expr"` · `"dispersion"` |  | `"expr"` |  | stratify the power by expression (mean normalized count) or by dispersion. Values: expr (Expression), dispersion (Dispersion). Advanced. |
+| `stratify_by` | `"expr"` · `"dispersion"` |  | `"expr"` |  | stratify the power by expression (mean normalized count) or by dispersion. Values: expr (Expression). Advanced. |
 | `strata` | number[] |  |  |  | stratum break points; unset, PROPER's: 0, 10, 20, 40 … 1280, ∞ for expression. Advanced. |
 | `filter_by` | `"none"` · `"expr"` |  | `"none"` |  | drop the lowest expression strata before counting, and recompute BH over what is left. Values: none (Keep every gene), expr (Drop low expression). Advanced. |
-| `dropped_strata` | number[] |  |  |  | which strata (1-based) to drop. Only applies when filter_by is expr. Advanced. |
+| `dropped_strata` | number[] |  |  |  | which strata (1-based) to drop. Only when filter_by is expr. Advanced. |
 | `depth_factors` | number[] |  | `[0.2, 0.5, 1, 2, 5, 10]` |  | sequencing depth multipliers to re-weight power to. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -3667,6 +3918,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `stratifiedPower.rules` | object[] |  |  |
 | `stratifiedPower.rules[].y` | number |  |  |
 | `stratifiedPower.rules[].label` | string |  |  |
+| `stratifiedPower.xScale` | `"linear"` · `"log"` |  |  |
+| `stratifiedPower.xRules` | object[] |  |  |
+| `stratifiedPower.xRules[].x` | number |  |  |
+| `stratifiedPower.xRules[].label` | string |  |  |
+| `stratifiedPower.xRules[].name` | string |  |  |
+| `stratifiedPower.points` | object[] |  |  |
+| `stratifiedPower.points[].name` | string |  |  |
+| `stratifiedPower.points[].x` | number[] |  |  |
+| `stratifiedPower.points[].y` | number[] |  |  |
+| `stratifiedPower.points[].excluded` | boolean[] |  |  |
+| `stratifiedPower.points[].flagged` | boolean[] |  |  |
+| `stratifiedPower.points[].low` | (number or null)[] |  |  |
+| `stratifiedPower.points[].high` | (number or null)[] |  |  |
+| `stratifiedPower.points[].places` | string[] |  |  |
+| `stratifiedPower.bands` | object[] |  |  |
+| `stratifiedPower.bands[].name` | string |  |  |
+| `stratifiedPower.bands[].low` | (number or null)[] |  |  |
+| `stratifiedPower.bands[].high` | (number or null)[] |  |  |
 | `strata` | any |  | the stratum intervals the stratified readouts are over |
 | `stratifiedFDR` | any |  | achieved FDR by stratum and sample size |
 | `seqDepth` | any |  | marginal power re-weighted to each sequencing depth factor, per sample size |

@@ -11,7 +11,7 @@ _Digests, ligations, Gibson, Golden Gate, Gateway-style recombination, part gram
 | [`assemble_index_oligos`](#assemble_index_oligos) | What oligos does a synthesizer make for these indexes on these adapter arms or primer? |
 | [`assemble_multiple_inserts`](#assemble_multiple_inserts) | Which construct does this backbone, opened at several sites, make with these inserts placed at once? |
 | [`assemble_operon`](#assemble_operon) | What does an operon of these CDSs look like with a fresh RBS in front of each, designed against its real upstream context? |
-| [`assemble_reads`](#assemble_reads) | What contigs do these reads assemble into, on their own or guided by a reference? |
+| [`assemble_reads`](#assemble_reads) | What sequence do these reads come from, with no reference to map them to? |
 | [`assemble_sanger_contig`](#assemble_sanger_contig) | What contig do these forward and reverse Sanger reads of one amplicon make, and where does each read disagree with it? |
 | [`assembly_plan_simulate`](#assembly_plan_simulate) | What final construct does a multi-level assembly plan give, each level's products becoming the next level's parts? |
 | [`build_assembly_report`](#build_assembly_report) | What does DnaCauldron's assembly report say about this assembly result? |
@@ -240,62 +240,68 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ### assemble_reads
 
-**Assemble reads**: _What contigs do these reads assemble into, on their own or guided by a reference?_
+**Assemble reads**: _What sequence do these reads come from, with no reference to map them to?_
 
-Assemble short or long reads into contigs, de novo or guided by a reference, the way Velvet 1.2.10 does: velveth hashes the reads into k-mers and velvetg builds the de Bruijn graph, threads the reads through it, merges bubbles with Tour Bus (sequencing errors and small variants that split a path), removes nodes below the coverage cutoff and above the maximum coverage, clips the tips that leaves and writes each remaining node of the length asked for as a contig. With an expected coverage (-exp_cov, a value or auto for the median) it also resolves repeats: long reads join the single-copy nodes they connect (Rock Band), and read pairs, at the insert length given or estimated from the pairs, join single-copy nodes through the repeat between them or, with scaffolding, across a gap of Ns (Pebble). Reads come as FASTQ or FASTA; paired reads come interleaved in `reads`, or as two files with the mates in `mates`. A second library (for example long reads alongside short, or a second paired library) goes in `reads2`/`mates2` with its own `library2`, each library keeping its own insert length. A paired short library can be marked a mate-pair library with `short_mate_paired`. Returns velvetg's contigs.fa, stats.txt, Graph and LastGraph, its final-graph summary and the insert lengths Pebble estimated. With `reference`, known sequence from the same or a close genome guides the assembly (velveth -reference): reads are placed on it by the k-mers that occur once in it, or by their alignment when `reads` is a SAM, which settles repeats; differences from the reference are kept, and contigs only the reference supports are counted.
+Assemble reads into contigs and scaffolds with no reference. Short reads are cut into words (k-mers), contigs are grown where the next base stands out from sequencing errors, and the work is repeated with longer words that cross longer repeats, using read pairs filled in to single sequences for words longer than a read. Contigs are then joined by long reads, read pairs and mate pairs where both ends choose each other, and gaps are closed with a path the reads support, an overlap, or long-read bases corrected by the short reads; what cannot be read is written as N. Takes up to three libraries of short, paired, mate-pair or long reads as FASTQ, FASTA, SAM or plain lines, and optionally a related reference, or a finished mapping of the reads to one, that orders contigs without lending any bases. Reports each contig's depth, GC, circularity and variant sites, measures insert sizes, keeps strands apart for stranded RNA, and with read tracking says where every read lies. Returns the contigs as FASTA and as annotated GenBank, a table, a GFA graph, and with tracking an AMOS file and the unused reads.
 
 <sub>read-only · runs locally on the engine</sub>
 
 **Assumes:**
-- The reads are from one sample, at a depth where most k-mers of the genome are seen more than once.
-- Paired reads are in mate order: interleaved, or `reads` and `mates` read for read.
+- The reads are from one sample, deep enough that most of the genome is read about ten times or more.
+- Paired reads are in mate order: interleaved, `reads` and `mates` read for read, or matched by name in SAM.
+- Paired reads face each other and mate pairs face apart, as Illumina kits give them.
 
 **Does not:**
-- Without an expected coverage, repeats longer than k are not resolved, so a repeat breaks the assembly into several contigs; with one, a repeat is resolved only where long reads or read pairs span it.
-- With a reference and no coverage cutoff, reference sequence that no read covers is written as contigs too; the result counts them.
-- A scaffold gap's length is the read pairs' estimate, and its bases are written as N.
-- Contig ends are where the graph branches or coverage ran out, not where the molecule ends.
-- Velvet's own lengths in stats.txt and the final-graph line count k-mers, not bases.
+- A repeat longer than any read or pair that crosses it ends a contig.
+- Long reads join and fill; the bases come from short reads wherever those exist. Long reads alone are assembled only when they are nearly free of errors.
+- A join by a reference or a mapping to it alone assumes the sample has the same order.
+- Two very similar copies of a repeat can be told apart only where reads tie the difference to its surroundings.
 
-**Validated:** against the reference implementation by 4 golden suites.
+**Validated:** against the reference implementation by 3 golden suites.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `reads` | string | **yes** |  |  | the reads, as FASTQ, FASTA or SAM. For a paired library without `mates`, each read is followed by its mate; a SAM aligned to `reference` also says where each read lies on it. |
+| `reads` | string | **yes** |  |  | the reads: FASTQ, FASTA, SAM or one read per line. For a paired library without `mates`, each read is followed by its mate. |
 | `mates` | string |  | `""` |  | for a paired library given as two files: the second read of each pair, in the same order as `reads`. |
-| `reference` | string |  | `""` |  | known sequence to guide the assembly, as FASTA (velveth -reference): the same genome or a close one. A header `name:start-finish` is that stretch of `name`, for reads aligned to the whole of it. Empty assembles de novo. |
-| `library` | `"short"` · `"shortPaired"` · `"short2"` · `"shortPaired2"` · `"long"` · `"longPaired"` |  | `"short"` |  | velveth's read type: short or long reads, single or paired, and a second short library (short2, shortPaired2) whose coverage Velvet counts apart. |
-| `library2` | `"none"` · `"short"` · `"shortPaired"` · `"short2"` · `"shortPaired2"` · `"long"` · `"longPaired"` |  | `"none"` |  | a second library assembled in the same run (for example long reads with short, or a second paired library); none for a single library. Advanced. |
-| `reads2` | string |  | `""` |  | the second library's reads, as FASTQ, FASTA or SAM; for a paired library2 without `mates2`, each read is followed by its mate. Only applies when library2 is short or shortPaired or short2 or shortPaired2 or long or longPaired. Advanced. |
-| `mates2` | string |  | `""` |  | for a paired library2 given as two files: the second read of each pair, in the same order as `reads2`. Only applies when library2 is shortPaired or shortPaired2 or longPaired. Advanced. |
-| `hash_length` | number | **yes** |  | 1–31 | the k-mer length k, odd and at most 31; a larger k spans more repeats and needs deeper coverage. |
-| `strand_specific` | boolean |  | `false` |  | the reads are from a strand-specific library, so a k-mer and its reverse complement are counted apart (velveth -strand_specific). |
-| `read_tracking` | boolean |  | `false` |  | keep which reads lie on each node (velvetg -read_trkg), which gives LastGraph its read positions and lets the coverage mask act. |
-| `coverage_cutoff_mode` | `"off"` · `"auto"` · `"value"` |  | `"off"` |  | off keeps every node; auto drops nodes below half the length-weighted median coverage; value drops nodes below coverage_cutoff. |
-| `coverage_cutoff` | number |  | `0` | ≥ 0 | the k-mer coverage a node must reach to stay (velvetg -cov_cutoff). Only applies when coverage_cutoff_mode is value. |
-| `max_coverage_on` | boolean |  | `false` |  | drop nodes above a k-mer coverage, the copies of a high-copy repeat (velvetg -max_coverage). |
-| `max_coverage` | number |  | `0` | ≥ 0 | the k-mer coverage above which a node is dropped. Only applies when max_coverage_on is true. |
-| `long_coverage_cutoff_on` | boolean |  | `false` |  | drop nodes whose long-read coverage is below a cutoff (velvetg -long_cov_cutoff). Advanced. |
-| `long_coverage_cutoff` | number |  | `0` | ≥ 0 | the long-read coverage a node must reach to stay. Only applies when long_coverage_cutoff_on is true. Advanced. |
-| `min_contig_length` | number |  | `0` | ≥ 0 | the shortest contig written, in bases; 0 is Velvet's default of 2k. In bp. |
-| `coverage_mask` | number |  | `1` | ≥ 0 | with read tracking, bases covered by fewer reads than this are written in lower case (velvetg -coverage_mask). Only applies when read_tracking is true. |
-| `max_branch_length` | number |  | `100` | ≥ 0 | Tour Bus: the longest branch, in bases, it will merge as a bubble (velvetg -max_branch_length). In bp. Advanced. |
-| `max_divergence` | number |  | `0.2` | 0–1 | Tour Bus: the largest share of a bubble's length its two branches may differ by and still be merged (velvetg -max_divergence). Advanced. |
-| `max_gap_count` | number |  | `3` | ≥ 0 | Tour Bus: the most gaps the alignment of a bubble's two branches may hold (velvetg -max_gap_count). Advanced. |
-| `conserve_long` | boolean |  | `false` |  | never remove a node that a long read passes through (velvetg -conserveLong). Advanced. |
-| `exp_cov_mode` | `"off"` · `"auto"` · `"value"` |  | `"off"` |  | repeat resolution (velvetg -exp_cov): off resolves none; auto takes the expected coverage of single-copy sequence from the length-weighted median node coverage (and, with no cutoff set, half of it as the cutoff); value takes exp_cov. |
-| `exp_cov` | number |  | `0` | ≥ 0 | the k-mer coverage of single-copy sequence; 0 resolves nothing. Only applies when exp_cov_mode is value. |
-| `long_mult_cutoff` | number |  | `2` | ≥ 0 | Rock Band: how many long reads must connect two single-copy nodes to join them (velvetg -long_mult_cutoff). Only applies when exp_cov_mode is auto or value. Advanced. |
-| `ins_length` | number |  | `0` | ≥ 0 | Pebble: the insert length of the paired library, the distance from the start of one read to the end of its mate (velvetg -ins_length, -ins_length2 or -ins_length_long, by library); 0 estimates it from the pairs whose reads lie on one node. In bp. Only applies when exp_cov_mode is auto or value. |
-| `ins_length_sd` | number |  | `0` | ≥ 0 | Pebble: the insert length's standard deviation (velvetg -ins_length_sd); 0 takes a tenth of the insert length. In bp. Only applies when exp_cov_mode is auto or value. Advanced. |
-| `ins_length2` | number |  | `0` | ≥ 0 | Pebble: the insert length of the second library (velvetg -ins_length2 or -ins_length_long, by library2); 0 estimates it from the pairs. In bp. Only applies when exp_cov_mode is auto or value. Advanced. |
-| `ins_length2_sd` | number |  | `0` | ≥ 0 | Pebble: the second library's insert-length standard deviation; 0 takes a tenth of the insert length. In bp. Only applies when exp_cov_mode is auto or value. Advanced. |
-| `min_pair_count` | number |  | `5` | ≥ 0 | Pebble: how many reads (pairs or split reads) must connect two single-copy nodes for the connection to be used (velvetg -min_pair_count). Only applies when exp_cov_mode is auto or value. Advanced. |
-| `paired_exp_fraction` | number |  | `0.1` | 0–1 | Pebble: drop a connection whose pair count is below this fraction of the count the insert length predicts (velvetg -paired_exp_fraction). Only applies when exp_cov_mode is auto or value. Advanced. |
-| `short_mate_paired` | boolean |  | `false` |  | treat the paired short libraries in this call as mate-pair libraries, possibly contaminated with paired-end reads, resolving their pairs in a pass of their own (velvetg -shortMatePaired, -shortMatePaired2). Only applies when exp_cov_mode is auto or value. Advanced. |
-| `scaffolding` | boolean |  | `true` |  | Pebble: join single-copy nodes the read pairs place but no path connects, across a gap of Ns of the estimated length (velvetg -scaffolding). Only applies when exp_cov_mode is auto or value. |
+| `library` | `"short"` · `"paired"` · `"mate_pairs"` · `"long"` |  | `"short"` |  | what the reads are: short single reads, pairs that face each other, mate pairs that face apart, or long reads. Values: short (Short reads), paired (Read pairs), long (Long reads). |
+| `ins_length` | number |  | `0` | ≥ 0 | the insert size: from the outer end of one read to the outer end of its mate; 0 measures it on pairs that lie on one contig. In bp. Only when library is paired or mate_pairs. |
+| `ins_length_sd` | number |  | `0` | ≥ 0 | the insert size's standard deviation, used with a given insert size; 0 takes a tenth of it. In bp. Only when library is paired or mate_pairs. Advanced. |
+| `library2` | `"none"` · `"short"` · `"paired"` · `"mate_pairs"` · `"long"` |  | `"none"` |  | a second library assembled in the same run, such as mate pairs or long reads beside short ones. Values: short (Short reads), paired (Read pairs), long (Long reads). Advanced. |
+| `reads2` | string |  | `""` |  | the second library's reads: FASTQ, FASTA, SAM or one read per line. Paired without `mates2`: each read is followed by its mate. Only when library2 is not none. Advanced. |
+| `mates2` | string |  | `""` |  | for a paired second library given as two files: the second read of each pair, in the same order. Only when library2 is paired or mate_pairs. Advanced. |
+| `ins_length2` | number |  | `0` | ≥ 0 | the insert size: from the outer end of one read to the outer end of its mate; 0 measures it on pairs that lie on one contig. In bp. Only when library2 is paired or mate_pairs. Advanced. |
+| `ins_length2_sd` | number |  | `0` | ≥ 0 | the insert size's standard deviation, used with a given insert size; 0 takes a tenth of it. In bp. Only when library2 is paired or mate_pairs. Advanced. |
+| `library3` | `"none"` · `"short"` · `"paired"` · `"mate_pairs"` · `"long"` |  | `"none"` |  | a third library assembled in the same run, such as mate pairs or long reads beside short ones. Values as in library2. Advanced. |
+| `reads3` | string |  | `""` |  | the third library's reads: FASTQ, FASTA, SAM or one read per line. Paired without `mates3`: each read is followed by its mate. Only when library3 is not none. Advanced. |
+| `mates3` | string |  | `""` |  | for a paired third library given as two files: the second read of each pair, in the same order. Only when library3 is paired or mate_pairs. Advanced. |
+| `ins_length3` | number |  | `0` | ≥ 0 | the insert size: from the outer end of one read to the outer end of its mate; 0 measures it on pairs that lie on one contig. In bp. Only when library3 is paired or mate_pairs. Advanced. |
+| `ins_length3_sd` | number |  | `0` | ≥ 0 | the insert size's standard deviation, used with a given insert size; 0 takes a tenth of it. In bp. Only when library3 is paired or mate_pairs. Advanced. |
+| `reference` | string |  | `""` |  | a related sequence as FASTA that orders contigs the reads alone cannot; none of its bases are copied. Advanced. |
+| `mapping` | string |  | `""` |  | a finished mapping of these reads as SAM: contigs are ordered by where their reads lie on its reference, which also works where the reference differs too much to be matched directly. No reference bases are copied, and reads that map equally well elsewhere (mapping quality 0) are left out. Advanced. |
+| `min_contig_length` | number |  | `200` | ≥ 0 | the shortest contig reported. In bp. |
+| `scaffolding` | boolean |  | `true` |  | join contigs with read pairs, long reads, and a reference or a mapping to it. |
+| `find_variants` | boolean |  | `false` |  | keep looking for sites where the sample holds two versions, down to the shortest words, for mixed or diploid samples; slower. |
+| `read_tracking` | boolean |  | `false` |  | report where every read lies, and which reads are in no contig. |
+| `strand_specific` | boolean |  | `false` |  | the reads come from a stranded RNA library: contigs are written on the strand the reads run on and parted where it changes. |
+| `coverage_cutoff_mode` | `"off"` · `"auto"` · `"value"` |  | `"off"` |  | off keeps contigs of any depth; auto drops those under half the single-copy depth; value drops those under coverage_cutoff. Values: auto (Under half the usual depth), value (Under a set depth). |
+| `coverage_cutoff` | number |  | `0` | ≥ 0 | the depth a contig must reach to be reported. Only when coverage_cutoff_mode is value. |
+| `max_coverage_on` | boolean |  | `false` |  | drop contigs above a depth, such as high-copy repeats or a plasmid. |
+| `max_coverage` | number |  | `0` | ≥ 0 | the depth above which a contig is dropped. Only when max_coverage_on is true. |
+| `coverage_mask` | number |  | `0` | ≥ 0 | with read tracking, bases under fewer placed reads than this are written in lower case; 0 marks none. Only when read_tracking is true. |
+| `min_kmer` | number |  | `21` | 21–511 | the first word length, odd; shorter words tolerate thinner coverage. Advanced. |
+| `max_kmer` | number |  | `0` | 0–511 | the longest word length, odd; 0 takes the longest the read length and depth allow. Advanced. |
+| `kmer_steps` | number |  | `11` | 1–30 | how many word lengths are tried from the first to the longest. Advanced. |
+| `min_kmer_count` | number |  | `0` | ≥ 0 | how often a word must be seen to count as real; 0 sets it from the size of the read set. Advanced. |
+| `noise_fraction` | number |  | `0.1` | 0–0.49 | a next base seen in a smaller share of the reads than this, against the most common one, is taken for an error. Advanced. |
+| `max_variant_length` | number |  | `150` | ≥ 0 | the longest stretch over which two versions of a site are still taken as one site; longer ones end the contig. In bp. Advanced. |
+| `adapter_fraction` | number |  | `0.05` | 0–1 | a word found in more than this share of the reads is taken for adapter, and reads are clipped there; 1 clips nothing. Advanced. |
+| `use_pairs` | boolean |  | `true` |  | fill read pairs in to single sequences, to use words longer than a read. Advanced. |
+| `single_copy_depth` | number |  | `0` | ≥ 0 | the depth of sequence that occurs once; contigs well above it are repeats and are not joined. 0 takes the length-weighted median. Only when scaffolding is true. Advanced. |
+| `min_pair_count` | number |  | `0` | ≥ 0 | how many read pairs must agree on a join; only pairs whose two reads both lie on sequence that occurs once are counted, and 0 takes 3. Only when scaffolding is true. Advanced. |
+| `min_long_reads` | number |  | `2` | ≥ 1 | how many long reads must agree on a join. Only when scaffolding is true. Advanced. |
+| `span_gaps` | boolean |  | `true` |  | join across a gap nothing can fill, writing N. Only when scaffolding is true. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -303,18 +309,22 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `contigs` | string |  | velvetg's contigs.fa: each contig named with its node, length in k-mers and k-mer coverage |
-| `stats` | string |  | velvetg's stats.txt: one line per node of the final graph |
-| `summary` | any |  | the final graph's node count, n50, longest node and total length (in k-mers) and the reads on contigs (short reads are counted only with read tracking), as velvetg's last line gives them |
-| `contigCount` | number |  | how many contigs were written |
-| `longestContig` | number | bp | the longest contig's length in bases |
-| `coverageCutoff` | number |  | the k-mer coverage cutoff applied; -1 when none was |
-| `medianCoverage` | number or null |  | with an auto cutoff, the length-weighted median node coverage it halved; null otherwise |
-| `expectedCoverage` | number or null |  | the expected coverage repeats were resolved at (with auto, the median it estimated); null without -exp_cov |
-| `insertLengths` | any |  | Pebble's insert-length estimates, one list per round, each {library, length, standardDeviation} in bases as velvetg logs them; a library given an insert length is not estimated; null without -exp_cov |
-| `referenceOnly` | any |  | with a reference, how many contigs (and bases) no read lies on, written from the reference alone; null without one |
-| `graph` | string |  | velvetg's Graph: the corrected graph before the cutoffs |
-| `lastGraph` | string |  | velvetg's LastGraph: the final graph the contigs were read from |
+| `contigs` | string |  | the contigs and scaffolds as FASTA, longest first |
+| `stats` | string |  | one tab-separated line per contig: length, depth, GC, circular, pieces joined, unknown bases, variant sites |
+| `genbank` | string |  | the contigs as GenBank records, with variant sites, gaps and joins as features |
+| `graph` | string |  | the contigs and the links still open between them, as GFA 1.2 |
+| `summary` | any |  | contig count, total length, longest, N50, GC and gaps |
+| `contigCount` | number |  | how many contigs were reported |
+| `longestContig` | number | bp | the longest contig's length |
+| `n50` | number | bp | half of the assembly lies in contigs at least this long |
+| `genomeSize` | number | bp | the genome size estimated from word counts; 0 when they show no clear peak |
+| `depth` | number |  | how often the genome was read on average, from word counts |
+| `insertLengths` | any |  | each paired library's insert size and spread, and how many pairs it was measured on |
+| `joins` | any |  | each join between contigs: its evidence, its support and how its gap was closed |
+| `variants` | any |  | sites where the reads hold more than one version, by contig, with each version's share of the depth |
+| `readPlaces` | string |  | with read tracking: each read's contig, position, strand and mismatches |
+| `unusedReads` | string |  | with read tracking: the reads no contig holds, as FASTA |
+| `afg` | string |  | with read tracking: the contigs with their reads tiled on them, as an AMOS file |
 
 </details>
 
@@ -325,7 +335,6 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "assemble_reads",
   "arguments": {
     "reads": "<string>",
-    "hash_length": "<number>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -677,9 +686,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `grammar` | string |  | grammar name, or empty when unclassified |
-| `position` | string |  | position name within the grammar |
-| `level` | number |  | assembly level |
-| `releaseEnzyme` | string |  | enzyme that releases the part |
+| `position` | string |  | position name within the grammar; empty when no grammar matched |
+| `level` | number |  | assembly level; 0 when no grammar matched |
+| `releaseEnzyme` | string |  | enzyme that releases the part; empty when no grammar matched |
 | `spans` | any |  | for a COMPOSITE position, the slots it occupies end to end (YTK Type 234 spans 2, 3 and 4); empty otherwise |
 | `isVector` | boolean |  | true when a part at this position is also the acceptor backbone for its level (YTK Type 8, 8a, 678) |
 | `releaseCuts` | number |  | how many times the release enzyme cut. 2 for a clean excise; 3 for a GoldenBraid Level-0 module, whose pUPD backbone carries its own site, so the backbone is released in two pieces and the insert is identified by carrying no backbone marker |
@@ -733,7 +742,7 @@ Design a combinatorial library in one step: SLOTS, each offering a bin of interc
 | `constants` | (string or object)[] |  |  |  | parts every member carries, assembled before the slot choices: the backbone and any fixed linker. |
 | `chemistry` | `"gibson"` · `"concat"` |  | `"gibson"` |  | `gibson` is terminal-homology assembly (Gibson/NEBuilder/In-Fusion/homology, one engine); `concat` is a deterministic head-to-tail join with no homology or digest. Values: gibson (End homology (Gibson)), concat (Concatenation). |
 | `rules` | object[] |  |  |  | j5/Eugene design rules that prune combinations: {kind:'notWith',a,b} (never together), {kind:'with',a,b} (if a then b), {kind:'notMoreThan',part,count} (at most count copies, constants included). Advanced. |
-| `topology` | `"circular"` · `"linear"` · `"both"` |  | `"circular"` |  | Gibson only: which products to enumerate per member. Values: circular (Circular), linear (Linear), both (Both). Advanced. |
+| `topology` | `"circular"` · `"linear"` · `"both"` |  | `"circular"` |  | Gibson only: which products to enumerate per member. Advanced. |
 | `min_homology_bp` | number |  | `20` | 10–200 | Gibson only: shortest terminal homology that counts as a join. In bp. Advanced. |
 | `max_members` | number |  | `200` | 1–2000 | cap on Cartesian members enumerated, before pruning. Advanced. |
 
@@ -946,15 +955,15 @@ Design the PCR primers a ligation-independent reaction needs (LIC, SLIC, In-Fusi
 |---|---|---|---|---|---|
 | `fragments` | (string or object)[] |  |  |  | the fragments to join, IN ASSEMBLY ORDER, the first being the backbone: wire upstream `record` outputs here, or name library documents. |
 | `include_subject` | boolean |  | `true` |  | put the node's subject first, as the backbone. |
-| `method` | `"lic"` · `"slic"` · `"in-fusion"` · `"cpec"` · `"user"` |  | `"in-fusion"` |  | the cloning method, which decides what the tail is: LIC's arm is the Ek/LIC vectors' fixed overhang, SLIC's and CPEC's are ranges, In-Fusion widens its own for more than one insert, and USER's is a complementary dU pair whose length the search finds. Values: lic (LIC), slic (SLIC), in-fusion (In-Fusion), cpec (CPEC), user (USER). |
+| `method` | `"lic"` · `"slic"` · `"in-fusion"` · `"cpec"` · `"user"` |  | `"in-fusion"` |  | the cloning method, which decides what the tail is: LIC's arm is the Ek/LIC vectors' fixed overhang, SLIC's and CPEC's are ranges, In-Fusion widens its own for more than one insert, and USER's is a complementary dU pair whose length the search finds. |
 | `arm_nt` | number |  |  | 4–80 | the homology arm on ONE primer, which is the unit every one of these authorities states. Left unset, the method's own recommended arm. Does not apply to USER, which finds its extension instead. In nt. |
-| `backbone` | `"amplified"` · `"linearized"` |  | `"amplified"` |  | whether the first fragment is amplified with the others (pydna splits each junction across the two neighbouring primers, so the junction is twice the arm) or supplied already cut (the whole arm goes on its neighbour's primer, and the junction is the arm). Values: amplified (Amplified), linearized (Linearized). |
+| `backbone` | `"amplified"` · `"linearized"` |  | `"amplified"` |  | whether the first fragment is amplified with the others (pydna splits each junction across the two neighbouring primers, so the junction is twice the arm) or supplied already cut (the whole arm goes on its neighbour's primer, and the junction is the arm). |
 | `eklic` | boolean |  | `false` |  | LIC only: use the Ek/LIC vectors' own fixed extensions (Novagen TB163) instead of designing an arm. One insert only, and the vector is supplied cut. |
-| `eklic_tag` | boolean |  | `true` |  | Ek/LIC only: keep the C-terminal tag, or close the insert with the in-frame stop TB163 gives for a construct that omits it. Only applies when eklic is true. Advanced. |
+| `eklic_tag` | boolean |  | `true` |  | Ek/LIC only: keep the C-terminal tag, or close the insert with the in-frame stop TB163 gives for a construct that omits it. Only when eklic is true. Advanced. |
 | `target_tm` | number |  | `58` | 40–72 | target annealing Tm for each primer's 3' footprint. In °C. |
 | `circular` | boolean |  | `true` |  | close the ring: the last fragment also overlaps the first. USER does not wrap on its own, so a USER ring needs a vector named below. |
-| `user_vector` | `"none"` · `"pNEB206A"` |  | `"none"` |  | USER only: join the two outer ends to a vector that already carries fixed 3' extensions, which is how a USER construct closes a ring. pNEB206A is the vector the method's own paper uses. Values: none (None (linear chain)), pNEB206A (pNEB206A). Only applies when method is user. |
-| `user_vector_end` | `"left"` · `"right"` |  | `"left"` |  | USER with a vector: which of its two DIFFERENT extensions the first fragment's forward primer matches, which is what sets the insert's orientation in the vector. Values: left (Left (GGAGACAU)), right (Right (GGGAAAGU)). Only applies when user_vector is pNEB206A. Advanced. |
+| `user_vector` | `"none"` · `"pNEB206A"` |  | `"none"` |  | USER only: join the two outer ends to a vector that already carries fixed 3' extensions, which is how a USER construct closes a ring. pNEB206A is the vector the method's own paper uses. Values: none (None (linear chain)). Only when method is user. |
+| `user_vector_end` | `"left"` · `"right"` |  | `"left"` |  | USER with a vector: which of its two DIFFERENT extensions the first fragment's forward primer matches, which is what sets the insert's orientation in the vector. Values: left (Left (GGAGACAU)), right (Right (GGGAAAGU)). Only when user_vector is pNEB206A. Advanced. |
 | `min_footprint` | number |  | `13` | 8–40 | shortest annealing footprint the designer may settle for (pydna's `limit`). In nt. Advanced. |
 | `conditions` | object |  |  |  | salt, magnesium, dNTP and oligo concentrations plus the salt-correction method the target Tm is measured in. Left unset it is filled from your reaction-conditions settings, and falls back to pydna's Taq defaults when there are none. Advanced. |
 | `conditions.Na` | number |  |  | ≥ 0 | Na⁺ [mM]. In mM. |
@@ -1053,9 +1062,9 @@ Design QCLM (quick-change lightning multi-site) oligos: one primer per mutated s
 | `max_gc_content` | number |  | `60` | 0–100 | highest GC accepted. In %. Advanced. |
 | `use_degeneracy_codon` | boolean |  | `true` |  | collapse a site's codons into one IUPAC-degenerate codon (upstream's default). Off, each amino gets its own oligo. |
 | `codon_usage_frequency_threshold` | number |  | `0.1` | 0–1 | discard synonymous codons rarer than this fraction in the chosen organism. |
-| `na` | number |  | `0` | 0–1000 | sodium concentration the salt correction is computed for. In mM. Only applies when gc_value_set is Schildkraut_1965 or Primer3 or Ahsen_2001. Advanced. |
+| `na` | number |  | `0` | 0–1000 | sodium concentration the salt correction is computed for. In mM. Only when gc_value_set is not QuickChange or Chester_1993. Advanced. |
 | `k` | number |  | `50` | 0–1000 | potassium concentration. In mM. Advanced. |
-| `tris` | number |  | `20` | 0–1000 | Tris concentration. In mM. Only applies when gc_value_set is Schildkraut_1965 or Primer3 or Ahsen_2001. Advanced. |
+| `tris` | number |  | `20` | 0–1000 | Tris concentration. In mM. Only when gc_value_set is not QuickChange or Chester_1993. Advanced. |
 | `mg` | number |  | `2` | 0–200 | magnesium concentration — the term the Owczarzy corrections are most sensitive to. In mM. Advanced. |
 | `dntp` | number |  | `0.2` | 0–100 | total dNTP concentration, which chelates magnesium and so lowers the effective Mg²⁺. In mM. Advanced. |
 | `precision` | number |  | `1` | 0–1 | decimal places the reported Tm is rounded to. In dp. Advanced. |
@@ -1192,7 +1201,7 @@ Design a high-fidelity Golden Gate overhang set of a given size against measured
 |---|---|---|---|---|---|
 | `size` | number |  | `6` | 2–30 | how many junctions the assembly needs (parts + 1 for a circular construct, counted as junctions). |
 | `fixed` | string[] |  |  |  | junctions you cannot change, such as a destination vector's own overhangs. They are never considered for replacement and are counted inside `size`. |
-| `enzyme` | string |  |  |  | the Type-IIS enzyme the reaction uses, which picks that enzyme's own measured matrix when one exists. Only applies when dataset is not given. |
+| `enzyme` | string |  |  |  | the Type-IIS enzyme the reaction uses, which picks that enzyme's own measured matrix when one exists. Only when dataset is not given. |
 | `dataset` | `"BsaI-HFv2"` · `"BsmBI-v2"` · `"Esp3I"` · `"BbsI-HF"` · `"SapI"` · `"T4-01h-25C"` · `"T4-01h-37C"` · `"T4-18h-25C"` · `"T4-18h-37C"` |  |  |  | design against this measured matrix instead of the one the enzyme implies. Values: BsaI-HFv2 (BsaI-HFv2, Golden Gate cycling (4 nt)), BsmBI-v2 (BsmBI-v2, Golden Gate cycling (4 nt)), Esp3I (Esp3I, Golden Gate cycling (4 nt)), BbsI-HF (BbsI-HF, Golden Gate cycling (4 nt)), SapI (SapI, Golden Gate cycling (3 nt)), T4-01h-25C (T4 DNA ligase, 1 h at 25 C (4 nt)), T4-01h-37C (T4 DNA ligase, 1 h at 37 C (4 nt)), T4-18h-25C (T4 DNA ligase, 18 h at 25 C (4 nt)), T4-18h-37C (T4 DNA ligase, 18 h at 37 C (4 nt)). |
 | `start_from` | string[] |  |  |  | the set you already have, as a second starting point. Given one of the same size, the answer is never WORSE than it: the greedy build alone can land in its own basin and lose points against a real set. Wire `golden_gate_assemble.overhangs` here. |
 | `candidate_pool` | number |  | `96` | 8–256 | how many of the strongest-annealing overhangs the search considers. Higher is a better set and a slower run. Advanced. |
@@ -1261,7 +1270,7 @@ Design site-saturation mutagenesis (SSM) primers: one overlapping forward/revers
 | `three_end_flank` | string |  |  |  | explicit 3' flanking sequence, the partner of `five_end_flank`. Advanced. |
 | `min_overlap_temperature` | number |  | `57` | 30–95 | lowest overlap Tm the reaction may settle on. In °C. |
 | `max_overlap_temperature` | number |  | `85` | 30–95 | highest overlap Tm allowed. In °C. |
-| `min_three_end_temperature` | number |  | `57` | 30–95 | lowest 3'-end Tm (used when `exclude_flanking_primers` is on; otherwise the window comes from the flanking pair). In °C. Only applies when exclude_flanking_primers is true. |
+| `min_three_end_temperature` | number |  | `57` | 30–95 | lowest 3'-end Tm (used when `exclude_flanking_primers` is on; otherwise the window comes from the flanking pair). In °C. Only when exclude_flanking_primers is true. |
 | `max_three_end_temperature` | number |  | `85` | 30–95 | highest 3'-end Tm allowed. In °C. |
 | `three_end_temp_range` | number |  | `5` | 0–20 | width of the 3'-end Tm window scanned around each candidate temperature. In °C. Advanced. |
 | `overlap_temp_range` | number |  | `5` | 0–20 | width of the overlap Tm window. In °C. Advanced. |
@@ -1275,16 +1284,16 @@ Design site-saturation mutagenesis (SSM) primers: one overlapping forward/revers
 | `max_overlap_size` | number |  | `60` | 6–120 | longest overlap. Upstream's scan stops two short of this (a reproduced quirk, see the port header). In nt. Advanced. |
 | `min_three_end_size` | number |  | `15` | 3–90 | shortest 3' arm beyond the mutated codon. In nt. Advanced. |
 | `min_five_end_size` | number |  | `3` | 0–90 | shortest 5' arm before the mutated codon. In nt. Advanced. |
-| `max_three_end_size` | number |  | `42` | 3–120 | longest 3' arm beyond the mutated codon. Bounds the search area and discards candidates whose 3' arm overruns it. In nt. Only applies when solver is exhaustive. Advanced. |
-| `max_five_end_size` | number |  | `60` | 0–120 | longest 5' arm before the mutated codon. In nt. Only applies when solver is exhaustive. Advanced. |
+| `max_three_end_size` | number |  | `42` | 3–120 | longest 3' arm beyond the mutated codon. Bounds the search area and discards candidates whose 3' arm overruns it. In nt. Only when solver is exhaustive. Advanced. |
+| `max_five_end_size` | number |  | `60` | 0–120 | longest 5' arm before the mutated codon. In nt. Only when solver is exhaustive. Advanced. |
 | `min_gc_content` | number |  | `40` | 0–100 | lowest primer GC accepted before a primer is flagged out of range. In %. Advanced. |
 | `max_gc_content` | number |  | `60` | 0–100 | highest GC accepted. In %. Advanced. |
 | `three_end_temp_weight` | number |  | `16` | 0–128 | score weight on 3'-end Tm deviation. Advanced. |
 | `three_end_size_weight` | number |  | `8` | 0–128 | score weight on 3'-end length deviation. Advanced. |
 | `overlap_temp_weight` | number |  | `1` | 0–128 | score weight on overlap Tm deviation. Advanced. |
 | `gc_content_weight` | number |  | `0` | 0–128 | score weight on GC overflow. Upstream's default is 0, and its GC term counts G twice and never counts C (a reproduced bug, see the port header): raising this weight makes that quirk observable. Advanced. |
-| `hairpin_temperature_weight` | number |  | `32` | 0–128 | score weight on hairpin Tm. Only applies when compute_hairpin_homodimer is true. Advanced. |
-| `primer_dimer_temperature_weight` | number |  | `32` | 0–128 | score weight on homo/heterodimer Tm. Only applies when compute_hairpin_homodimer is true. Advanced. |
+| `hairpin_temperature_weight` | number |  | `32` | 0–128 | score weight on hairpin Tm. Only when compute_hairpin_homodimer is true. Advanced. |
+| `primer_dimer_temperature_weight` | number |  | `32` | 0–128 | score weight on homo/heterodimer Tm. Only when compute_hairpin_homodimer is true. Advanced. |
 | `compute_hairpin_homodimer` | boolean |  | `false` |  | add the hairpin/homodimer/heterodimer penalty to the score (roughly doubles the run; off upstream). Advanced. |
 | `salt_correction` | `"No"` · `"Schildkraut_1965"` · `"Wetmur_1991"` · `"SantaLucia_1996"` · `"SantaLucia_1998"` · `"SantaLucia_DeltaS_1998"` · `"Owczarzy_2004"` · `"Owczarzy_2008"` |  | `"Owczarzy_2004"` |  | salt-correction method, in Biopython's `saltcorr` order. Values: No (None), Schildkraut_1965 (Schildkraut & Lifson 1965 (16.6 · log[Na⁺])), Wetmur_1991 (Wetmur 1991 (16.6 · log[Na⁺/(1 + 0.7 · Na⁺)])), SantaLucia_1996 (SantaLucia 1996 (12.5 · log[Na⁺])), SantaLucia_1998 (SantaLucia 1998 (11.7 · log[Na⁺])), SantaLucia_DeltaS_1998 (SantaLucia 1998, entropy (corrects ΔS, not Tm)), Owczarzy_2004 (Owczarzy 2004 (GC-dependent, corrects 1/Tm)), Owczarzy_2008 (Owczarzy 2008 (Mg²⁺ decision tree, dNTP-corrected)). Advanced. |
 | `na` | number |  | `50` | 0–1000 | sodium concentration the salt correction is computed for. In mM. Advanced. |
@@ -1366,7 +1375,7 @@ Decide where to CUT one sequence into Golden Gate fragments, optimising the spli
 | `max_overhang_identity` | number |  | `2` | 0–3 | most positions two overhangs in the set may share before they are treated as confusable. Lower is stricter and rules out more arrangements. Advanced. |
 | `alien_overhangs` | string[] |  |  |  | junctions already committed elsewhere in the assembly (a fixed vector's own ends), which this set must not collide with. Advanced. |
 | `exclude_from` | number |  |  | ≥ 0 | start of a span no cut may fall in: a feature you need kept intact. Use with exclude_to. Advanced. |
-| `exclude_to` | number |  |  | ≥ 0 | end of that span, exclusive. Only applies when exclude_from is set. Advanced. |
+| `exclude_to` | number |  |  | ≥ 0 | end of that span, exclusive. Only when exclude_from is set. Advanced. |
 | `dataset` | `"BsaI-HFv2"` · `"BsmBI-v2"` · `"Esp3I"` · `"BbsI-HF"` · `"SapI"` · `"T4-01h-25C"` · `"T4-01h-37C"` · `"T4-18h-25C"` · `"T4-18h-37C"` |  | `"T4-18h-37C"` |  | the measured ligation matrix to score against. OOGGA's own published choice is the T4 18 h 37 C set. Values: BsaI-HFv2 (BsaI-HFv2, Golden Gate cycling (4 nt)), BsmBI-v2 (BsmBI-v2, Golden Gate cycling (4 nt)), Esp3I (Esp3I, Golden Gate cycling (4 nt)), BbsI-HF (BbsI-HF, Golden Gate cycling (4 nt)), SapI (SapI, Golden Gate cycling (3 nt)), T4-01h-25C (T4 DNA ligase, 1 h at 25 C (4 nt)), T4-01h-37C (T4 DNA ligase, 1 h at 37 C (4 nt)), T4-18h-25C (T4 DNA ligase, 18 h at 25 C (4 nt)), T4-18h-37C (T4 DNA ligase, 18 h at 37 C (4 nt)). Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1621,9 +1630,9 @@ Run an agarose gel and photograph it: every lane's fragments migrated by the val
 | `lanes` | object[] | **yes** |  |  | the lanes, each {name, lengths: [bp, …]}. The marker lane is added for you: `ladder` chooses it. |
 | `ladder` | `"generuler_1kb_plus"` · `"hi_lo"` · `"generuler_1kb"` · `"generuler_100bp"` · `"generuler_100bp_plus"` · `"thermo_1kb_plus"` · `"neb_1kb"` · `"neb_100bp"` · `"lambda_hindiii"` · `"penn_state"` |  | `"generuler_1kb_plus"` |  | the MW marker in the reference lane, which is also the curve every lane's migration is read off unless `agarose_percent` is set. Values: generuler_1kb_plus (GeneRuler 1 kb Plus (75–20,000)), hi_lo (Hi-Lo DNA Marker (50–10,000)), generuler_1kb (GeneRuler 1 kb (250–10,000)), generuler_100bp (GeneRuler 100 bp (100–3,000)), generuler_100bp_plus (GeneRuler 100 bp Plus (100–3,000)), thermo_1kb_plus (Thermo 1 Kb Plus (100–15,000)), neb_1kb (NEB 1 kb (500–10,000)), neb_100bp (NEB 100 bp (100–1,517)), lambda_hindiii (Lambda DNA / HindIII (125–23,130)), penn_state (PennState (500–10,000)). |
 | `agarose_percent` | number |  |  | 0.3–4 | the gel's agarose (% w/v). Set it and migration comes from a concentration law instead of the ladder's own spline, so the gel responds to the percentage the way a real one does; leave it unset for the ladder-calibrated placement. In %. |
-| `mobility_model` | `"helling-goodman-boyer"` · `"rill-van-winkle"` |  | `"helling-goodman-boyer"` |  | which published mobility law the agarose % is applied through. Ignored unless `agarose_percent` is set. Values: helling-goodman-boyer (Helling-Goodman-Boyer), rill-van-winkle (Rill / Van Winkle). Only applies when agarose_percent is set. Advanced. |
-| `dna_form` | `"linear"` · `"supercoiled"` · `"nicked"` · `"relaxed"` |  | `"linear"` |  | topology of the sample DNA: supercoiled and nicked circles do not migrate where a linear fragment of the same length does. Only the Helling-Goodman-Boyer law uses it. Values: linear (Linear), supercoiled (Supercoiled), nicked (Nicked), relaxed (Relaxed). Only applies when agarose_percent is set. Advanced. |
-| `stain` | `"etbr"` · `"sybr-safe"` · `"sybr-gold"` · `"gelred"` |  | `"etbr"` |  | the dye the plate was stained with; its published emission maximum is the colour the bands are drawn in. Values: etbr (Ethidium bromide), sybr-safe (SYBR Safe), sybr-gold (SYBR Gold), gelred (GelRed). |
+| `mobility_model` | `"helling-goodman-boyer"` · `"rill-van-winkle"` |  | `"helling-goodman-boyer"` |  | which published mobility law the agarose % is applied through. Ignored unless `agarose_percent` is set. Only when agarose_percent is set. Advanced. |
+| `dna_form` | `"linear"` · `"supercoiled"` · `"nicked"` · `"relaxed"` |  | `"linear"` |  | topology of the sample DNA: supercoiled and nicked circles do not migrate where a linear fragment of the same length does. Only the Helling-Goodman-Boyer law uses it. Only when agarose_percent is set. Advanced. |
+| `stain` | `"etbr"` · `"sybr-safe"` · `"sybr-gold"` · `"gelred"` |  | `"etbr"` |  | the dye the plate was stained with; its published emission maximum is the colour the bands are drawn in. Values: etbr (Ethidium bromide). |
 | `exposure` | `"plate"` · `"lane"` |  | `"plate"` |  | Whole plate: brightness against the brightest band on the plate (a lightly loaded lane, the ladder included, can draw almost black); Per lane: brightness against each lane's own brightest band (brightness can no longer be compared between lanes). Values: plate (Whole plate), lane (Per lane). |
 | `lane_width` | number |  | `46` | 20–160 | how wide each lane is drawn. In px. Advanced. |
 | `labels` | boolean |  | `true` |  | print the ladder's readable bp marks, each lane's number above its well and a legend naming it. Off gives the bare plate, for a figure that captions itself. |
@@ -1858,7 +1867,7 @@ Assemble fragments by terminal homology (Gibson / NEBuilder / In-Fusion, DnaCaul
 | `max_homology_bp` | number |  | `100` | 15–500 | longest terminal homology considered. The bound is EXCLUSIVE, as upstream's own `range(min, max)` is: a maximum of 40 rejects a 40 bp arm. In bp. |
 | `min_tm` | number |  | `0` | 0–200 | optional floor on the junction's GATE value (DnaCauldron's naive A/T = 2, G/C = 4 sum, not a nearest-neighbour temperature). 0 = no constraint. In °C. Advanced. |
 | `max_tm` | number |  | `0` | 0–200 | optional ceiling on the same gate scale. 0 = no constraint. In °C. Advanced. |
-| `topology` | `"circular"` · `"linear"` · `"both"` |  | `"circular"` |  | product topology to enumerate. Values: circular (Circular), linear (Linear), both (Both). |
+| `topology` | `"circular"` · `"linear"` · `"both"` |  | `"circular"` |  | product topology to enumerate. |
 | `preserve_backbone_origin` | boolean |  | `false` |  | for circular products, rotate the origin to the start of the backbone fragment and name the product after it. Advanced. |
 | `expect_no_unused_parts` | boolean |  | `true` |  | treat a fragment left out of every construct as an error rather than a warning (upstream's own default). |
 | `max_constructs` | number |  | `40` | 1–500 | cap on how many distinct constructs are enumerated, so an ambiguous fragment set cannot run away. Advanced. |
@@ -2054,7 +2063,7 @@ Join fragments without a ligase by one of the five named methods: LIC, SLIC, In-
 |---|---|---|---|---|---|
 | `fragments` | (string or object)[] |  |  |  | the fragments to join · wire upstream `record` outputs here, or name library documents. |
 | `include_subject` | boolean |  | `true` |  | also include the node's subject as a fragment. |
-| `method` | `"lic"` · `"slic"` · `"in-fusion"` · `"cpec"` · `"user"` |  | `"in-fusion"` |  | the cloning method, which decides the chemistry: LIC and SLIC and In-Fusion chew 3' ends, CPEC removes nothing, USER excises a uracil. Values: lic (LIC), slic (SLIC), in-fusion (In-Fusion), cpec (CPEC), user (USER). |
+| `method` | `"lic"` · `"slic"` · `"in-fusion"` · `"cpec"` · `"user"` |  | `"in-fusion"` |  | the cloning method, which decides the chemistry: LIC and SLIC and In-Fusion chew 3' ends, CPEC removes nothing, USER excises a uracil. |
 | `arm_nt` | number |  |  | 4–80 | homology per junction. Left unset, the method's own recommended arm is used (In-Fusion widens its own for more than one insert). In nt. |
 | `circular_only` | boolean |  | `false` |  | report only circular products. |
 
@@ -2117,13 +2126,13 @@ Plan the cycling programme for an amplicon on a NAMED enzyme, and check the reac
 | `amplicon_bp` | number | **yes** |  | ≥ 1 | product length [bp] · pcr_amplify and design_primers both emit it. |
 | `gc_percent` | number | **yes** |  | 0–100 | product GC [%], which decides whether the vendor's GC window is cleared. In %. |
 | `anneal_c` | number | **yes** |  | 30–80 | annealing temperature [°C] for the pair: the Ta the Tm model gave you, not a guess this tool makes. In °C. |
-| `polymerase` | `"taq"` · `"dbd"` |  | `"taq"` |  | which annealing convention and which preset supplies whatever the datasheet does not. Values: taq (Taq), dbd (Phusion / Q5 (DNA-binding domain)). |
+| `polymerase` | `"taq"` · `"dbd"` |  | `"taq"` |  | which annealing convention and which preset supplies whatever the datasheet does not. Values: dbd (Phusion / Q5 (DNA-binding domain)). |
 | `enzyme` | `"generic"` · `"takara-taq"` · `"takara-ex-taq"` · `"takara-la-taq"` · `"takara-ex-premier"` · `"primestar-gxl"` · `"primestar-hs"` · `"primestar-max"` · `"primestar-longseq"` · `"cloneamp-hifi"` · `"speedstar-hs"` · `"terra-direct"` · `"titanium-taq"` · `"advantage-hd"` · `"qiagen-taq"` · `"qiagen-hotstartaq"` |  | `"generic"` |  | the cataloged product to plan on, or `generic` for the preset alone. Its datasheet supplies the extension rate and, where its manual states one, the denaturation step. Values: generic (Generic preset (no datasheet)), takara-taq (Takara Bio · TaKaRa Taq / EmeraldAmp GT), takara-ex-taq (Takara Bio · TaKaRa Ex Taq / EmeraldAmp MAX), takara-la-taq (Takara Bio · TaKaRa LA Taq), takara-ex-premier (Takara Bio · TaKaRa Ex Premier), primestar-gxl (Takara Bio · PrimeSTAR GXL DNA Polymerase), primestar-hs (Takara Bio · PrimeSTAR HS DNA Polymerase), primestar-max (Takara Bio · PrimeSTAR Max DNA Polymerase Ver.2), primestar-longseq (Takara Bio · PrimeSTAR LongSeq DNA Polymerase), cloneamp-hifi (Takara Bio · CloneAmp HiFi PCR Premix), speedstar-hs (Takara Bio · SpeedSTAR HS DNA Polymerase), terra-direct (Takara Bio · Terra PCR Direct Polymerase Mix), titanium-taq (Takara Bio · Titanium Taq DNA Polymerase), advantage-hd (Takara Bio · Advantage HD Polymerase Mix), qiagen-taq (QIAGEN · Taq DNA Polymerase), qiagen-hotstartaq (QIAGEN · HotStarTaq DNA Polymerase). |
 | `cycles` | number |  | `30` | 1–99 | cycles in the main block. |
 | `steps` | `"auto"` · `"3"` · `"2"` |  | `"auto"` |  | 3-step keeps a separate annealing stage; 2-step merges it into the extension, which is what a high-Tm pair allows. `auto` lets the builder decide from the primer Tms. Advanced. |
 | `touchdown` | boolean |  | `false` |  | start with a touchdown block: the annealing temperature starts high and drops each cycle to the Ta, so early cycles favor the specific product (Korbie & Mattick 2008). |
-| `touchdown_delta_c` | number |  | `1` |  | how far the annealing temperature drops per touchdown cycle. In °C. Only applies when touchdown is true. |
-| `touchdown_cycles` | number |  | `10` |  | touchdown cycles before the main block (they add to `totalCycles`). Only applies when touchdown is true. |
+| `touchdown_delta_c` | number |  | `1` |  | how far the annealing temperature drops per touchdown cycle. In °C. Only when touchdown is true. |
+| `touchdown_cycles` | number |  | `10` |  | touchdown cycles before the main block (they add to `totalCycles`). Only when touchdown is true. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -2247,7 +2256,7 @@ In-silico proteolytic digest of a protein (ExPASy PeptideCutter / PeptideMass): 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `protein` | string | **yes** |  |  | the protein sequence (unambiguous one-letter codes); wire it from translate_sequence. |
-| `enzyme` | `"arg-c"` · `"asp-n"` · `"asp-n-sg"` · `"bnps-skatole"` · `"bromelain"` · `"caspase-1"` · `"caspase-10"` · `"caspase-2"` · `"caspase-3"` · `"caspase-4"` · `"caspase-5"` · `"caspase-6"` · `"caspase-7"` · `"caspase-8"` · `"caspase-9"` · `"chymotrypsin-high"` · `"chymotrypsin-low"` · `"clostripain"` · `"cnbr"` · `"elastase"` · `"enterokinase"` · `"factor-xa"` · `"ficin"` · `"formic-acid"` · `"glu-c"` · `"glutamyl-endopeptidase"` · `"granzyme-b"` · `"hydroxylamine"` · `"iodosobenzoic-acid"` · `"lysc"` · `"lysn"` · `"lysarginase"` · `"neutrophil-elastase"` · `"ntcb"` · `"papain"` · `"pepsin-ph2.0"` · `"pepsin-ph1.3"` · `"proalanase"` · `"proline-endopeptidase"` · `"proteinase-k"` · `"staph-peptidase-i"` · `"tev"` · `"thermolysin"` · `"thrombin"` · `"thrombin-sg"` · `"trypsin"` · `"trypsin-low"` · `"trypsin-simple"` · `"alp"` · `"custom"` |  | `"trypsin"` |  | protease or chemical (single-enzyme digest), or 'custom' to use `customCleave`. Values: arg-c (Arg-C proteinase), asp-n (Asp-N endopeptidase), asp-n-sg (Asp-N, sequencing grade (D and C)), bnps-skatole (BNPS-Skatole), bromelain (Bromelain), caspase-1 (Caspase 1), caspase-10 (Caspase 10), caspase-2 (Caspase 2), caspase-3 (Caspase 3), caspase-4 (Caspase 4), caspase-5 (Caspase 5), caspase-6 (Caspase 6), caspase-7 (Caspase 7), caspase-8 (Caspase 8), caspase-9 (Caspase 9), chymotrypsin-high (Chymotrypsin (high specificity)), chymotrypsin-low (Chymotrypsin (low specificity)), clostripain (Clostripain (Arg-C)), cnbr (CNBr), elastase (Elastase), enterokinase (Enterokinase), factor-xa (Factor Xa), ficin (Ficin), formic-acid (Formic acid), glu-c (Glu-C (D and E)), glutamyl-endopeptidase (Glutamyl endopeptidase), granzyme-b (Granzyme B), hydroxylamine (Hydroxylamine), iodosobenzoic-acid (Iodosobenzoic acid), lysc (Lys-C), lysn (Lys-N), lysarginase (LysargiNase), neutrophil-elastase (Neutrophil elastase), ntcb (NTCB (2-nitro-5-thiocyanobenzoic acid)), papain (Papain), pepsin-ph2.0 (Pepsin (pH > 2)), pepsin-ph1.3 (Pepsin (pH 1.3)), proalanase (ProAlanase), proline-endopeptidase (Proline endopeptidase), proteinase-k (Proteinase K), staph-peptidase-i (Staphylococcal peptidase I), tev (TEV protease (Tobacco Etch Virus)), thermolysin (Thermolysin), thrombin (Thrombin), thrombin-sg (Thrombin (sequencing grade)), trypsin (Trypsin), trypsin-low (Trypsin (low specificity)), trypsin-simple (Trypsin (simple K/R)), alp (α-lytic protease (aLP)), custom (Custom cleavage rule). |
+| `enzyme` | `"arg-c"` · `"asp-n"` · `"asp-n-sg"` · `"bnps-skatole"` · `"bromelain"` · `"caspase-1"` · `"caspase-10"` · `"caspase-2"` · `"caspase-3"` · `"caspase-4"` · `"caspase-5"` · `"caspase-6"` · `"caspase-7"` · `"caspase-8"` · `"caspase-9"` · `"chymotrypsin-high"` · `"chymotrypsin-low"` · `"clostripain"` · `"cnbr"` · `"elastase"` · `"enterokinase"` · `"factor-xa"` · `"ficin"` · `"formic-acid"` · `"glu-c"` · `"glutamyl-endopeptidase"` · `"granzyme-b"` · `"hydroxylamine"` · `"iodosobenzoic-acid"` · `"lysc"` · `"lysn"` · `"lysarginase"` · `"neutrophil-elastase"` · `"ntcb"` · `"papain"` · `"pepsin-ph2.0"` · `"pepsin-ph1.3"` · `"proalanase"` · `"proline-endopeptidase"` · `"proteinase-k"` · `"staph-peptidase-i"` · `"tev"` · `"thermolysin"` · `"thrombin"` · `"thrombin-sg"` · `"trypsin"` · `"trypsin-low"` · `"trypsin-simple"` · `"alp"` · `"custom"` |  | `"trypsin"` |  | protease or chemical (single-enzyme digest), or 'custom' to use `customCleave`. Values: arg-c (Arg-C proteinase), asp-n (Asp-N endopeptidase), asp-n-sg (Asp-N, sequencing grade (D and C)), chymotrypsin-high (Chymotrypsin (high specificity)), chymotrypsin-low (Chymotrypsin (low specificity)), clostripain (Clostripain (Arg-C)), glu-c (Glu-C (D and E)), ntcb (NTCB (2-nitro-5-thiocyanobenzoic acid)), pepsin-ph2.0 (Pepsin (pH > 2)), staph-peptidase-i (Staphylococcal peptidase I), tev (TEV protease (Tobacco Etch Virus)), thrombin-sg (Thrombin (sequencing grade)), trypsin-low (Trypsin (low specificity)), trypsin-simple (Trypsin (simple K/R)), alp (α-lytic protease (aLP)), custom (Custom cleavage rule). |
 | `enzymes` | (`"arg-c"` · `"asp-n"` · `"asp-n-sg"` · `"bnps-skatole"` · `"bromelain"` · `"caspase-1"` · `"caspase-10"` · `"caspase-2"` · `"caspase-3"` · `"caspase-4"` · `"caspase-5"` · `"caspase-6"` · `"caspase-7"` · `"caspase-8"` · `"caspase-9"` · `"chymotrypsin-high"` · `"chymotrypsin-low"` · `"clostripain"` · `"cnbr"` · `"elastase"` · `"enterokinase"` · `"factor-xa"` · `"ficin"` · `"formic-acid"` · `"glu-c"` · `"glutamyl-endopeptidase"` · `"granzyme-b"` · `"hydroxylamine"` · `"iodosobenzoic-acid"` · `"lysc"` · `"lysn"` · `"lysarginase"` · `"neutrophil-elastase"` · `"ntcb"` · `"papain"` · `"pepsin-ph2.0"` · `"pepsin-ph1.3"` · `"proalanase"` · `"proline-endopeptidase"` · `"proteinase-k"` · `"staph-peptidase-i"` · `"tev"` · `"thermolysin"` · `"thrombin"` · `"thrombin-sg"` · `"trypsin"` · `"trypsin-low"` · `"trypsin-simple"` · `"alp"` · `"custom"`)[] |  |  |  | two or more proteases for a multi-enzyme digest; overrides `enzyme`. Order matters in concurrent mode. 'custom' takes its place in the order like any other. |
 | `customCleave` | string[] |  |  |  | cleaving rules for the 'custom' enzyme, in RPG grammar: the comma is the cut, so '(,A)' cleaves before A and '(K or R,)' after K or R. Empty parentheses mean any residue. |
 | `customExceptions` | string[] |  |  |  | exceptions for the 'custom' enzyme; each must repeat the rule it blocks, e.g. '(K or R,)(P)' = not when P follows. |
@@ -2364,7 +2373,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Read gel image**: _What sizes are the bands on this gel photograph, and do they match the digest planned?_
 
-Measure a PHOTOGRAPH of an agarose gel: find the lanes, find the bands in each, size them against a ladder lane, and say how the sizes compare with the digest that was planned. This is the reverse of `run_gel_plate`, which draws a gel from fragment lengths — this one reads lengths back off a picture taken in the lab. It returns every band with its position, its integrated density as a percentage of its lane, the size the ladder puts on it and the uncertainty of that size measured by leaving each ladder rung out in turn, plus the lane-by-lane verdict against the expected fragments wired in. The background is ImageJ's rolling ball and the lane profile is ImageJ's column average, validated against ImageJ's own code.
+Measure a PHOTOGRAPH of an agarose gel: find the lanes, find the bands in each, size them against a ladder lane, and say how the sizes compare with the digest that was planned. This is the reverse of `run_gel_plate`, which draws a gel from fragment lengths; this one reads lengths back off a picture taken in the lab. It returns every band with its position, its integrated density as a percentage of its lane, the size the ladder puts on it and the uncertainty of that size measured by leaving each ladder rung out in turn, plus the lane-by-lane verdict against the expected fragments wired in. The background is ImageJ's rolling ball and the lane profile is ImageJ's column average, validated against ImageJ's own code.
 
 <sub>read-only · runs locally on the engine · long-running</sub>
 
@@ -2381,26 +2390,26 @@ Measure a PHOTOGRAPH of an agarose gel: find the lanes, find the bands in each, 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `document` | string |  |  |  | which picture to read: its name (`digest-gel.tif`) or its project file id. A PNG, TIFF or JPEG, recognised by its own first bytes rather than its extension. Left empty, the project's only image is used. |
+| `document` | string |  |  |  | which picture to read: its name (`digest-gel.tif`) or its project file id. A PNG, TIFF or JPEG, recognized by its own first bytes rather than its extension. Left empty, the project's only image is used. |
 | `polarity` | `"bright"` · `"dark"` |  | `"bright"` |  | how the DNA appears in this picture: BRIGHT on a dark gel is a fluorescence image off a transilluminator or gel doc; DARK on a light background is a scanned stain or an inverted print. Read the wrong way round, the engine finds the gaps between the bands. Values: bright (Bright bands on a dark gel), dark (Dark bands on a light background). |
-| `channel` | `"luma"` · `"red"` · `"green"` · `"blue"` |  | `"luma"` |  | which colour channel carries the signal. A gel shot through a red filter has its DNA in red alone, and mixing the three then adds two channels of noise to one of signal. Values: luma (All channels (luma)), red (Red channel), green (Green channel), blue (Blue channel). |
+| `channel` | `"luma"` · `"red"` · `"green"` · `"blue"` |  | `"luma"` |  | which color channel carries the signal. A gel shot through a red filter has its DNA in red alone, and mixing the three then adds two channels of noise to one of signal. Values: luma (All channels (luma)), red (Red channel), green (Green channel), blue (Blue channel). |
 | `background_radius` | number |  | `50` | 0–400 | the rolling ball's radius, in pixels: the illumination gradient and the stain haze under the bands are removed by rolling a ball of this size under the image (Sternberg 1983, as ImageJ implements it). It should be larger than the widest band and smaller than the shading it removes. 0 leaves the background in, which is right only for a picture a gel doc has already flattened. In px. |
-| `pre_smooth` | boolean |  | `true` |  | run ImageJ's 3x3 mean filter before rolling the ball, so a single hot pixel cannot lift the background under a band. ImageJ's own default, and the background is still subtracted from the UNSMOOTHED picture. Only applies when background_radius is set. Advanced. |
-| `lane_threshold` | number |  | `0.05` | 0.01–0.9 | how far above the GAPS a column has to sit to be inside a lane, as a fraction of the range between the dimmest and the brightest column. Each column is scored by its mean signal down the run, on a picture flattened for this purpose whether or not the background is being removed from the numbers — measured on a real nine-lane gel photograph, the lamp's glow left in puts the gaps at 29% of the brightest lane and no threshold separates them. Advanced. |
+| `pre_smooth` | boolean |  | `true` |  | run ImageJ's 3x3 mean filter before rolling the ball, so a single hot pixel cannot lift the background under a band. ImageJ's own default, and the background is still subtracted from the UNSMOOTHED picture. Only when background_radius is set. Advanced. |
+| `lane_threshold` | number |  | `0.05` | 0.01–0.9 | how far above the GAPS a column has to sit to be inside a lane, as a fraction of the range between the dimmest and the brightest column. Each column is scored by its mean signal down the run, on a picture flattened for this purpose whether or not the background is being removed from the numbers (measured on a real nine-lane gel photograph, the lamp's glow left in puts the gaps at 29% of the brightest lane and no threshold separates them). Advanced. |
 | `min_lane_width` | number |  | `4` | 1–200 | a bright run of columns narrower than this is a speck, not a lane. In px. Advanced. |
-| `expected_lanes` | number |  | `0` | 0–60 | how many lanes were loaded, when you know — and it is used both ways: too many candidates and the widest are kept, too few and the widest run is split at its deepest interior column until the count is reached, because two lanes loaded side by side with no gap photograph as one. Every split is reported. 0 leaves the count to the picture. Advanced. |
+| `expected_lanes` | number |  | `0` | 0–60 | how many lanes were loaded, when you know, and it is used both ways: too many candidates and the widest are kept, too few and the widest run is split at its deepest interior column until the count is reached, because two lanes loaded side by side with no gap photograph as one. Every split is reported. 0 leaves the count to the picture. Advanced. |
 | `skip_px` | number |  | `0` | 0–2000 | where the RUN starts, in pixels from the top of the picture: everything above it is the wells. A loading well is brighter than any band, so left in it is counted as the first band of every lane and the ladder pairs off by one. In px. |
 | `min_prominence` | number |  | `0.1` | 0.01–0.8 | how far a maximum has to stand above the valleys on both sides of it, as a fraction of the lane's own brightest band, to be a band. A ladder loaded with equal mass per rung has its smallest rungs at a twelfth of the brightest, so a ladder lane usually needs this lower than a sample lane. |
 | `ladder_prominence` | number |  |  | 0.01–0.8 | the same floor for the LADDER lane alone. A ladder is loaded with roughly equal mass per rung, so its smallest rungs carry a fraction of a sample's main band: measured on a real gel photograph, one floor of 12% over the whole picture gives the samples their 2 to 4 real bands and the ladder 11 of its 14 rungs, while 5% gives the ladder 12 rungs and one sample lane 35 bands of grain. LEAVE UNSET to use the same floor everywhere. Advanced. |
 | `min_separation` | number |  | `3` | 1–100 | two maxima closer than this down the lane are one band with a noisy top. In px. Advanced. |
 | `max_bands` | number |  | `0` | 0–100 | keep only the most prominent N bands per lane. 0 keeps every band that clears the floor. Advanced. |
 | `ladder_lane` | number |  | `1` | 0–60 | which lane is the ladder, counted from 1 at the left edge. Without one the bands are measured and positioned but NOT sized: there is nothing in the picture to size them against. |
-| `ladder` | `"none"` · `"custom"` · `"generuler_1kb_plus"` · `"hi_lo"` · `"generuler_1kb"` · `"generuler_100bp"` · `"generuler_100bp_plus"` · `"thermo_1kb_plus"` · `"neb_1kb"` · `"neb_100bp"` · `"lambda_hindiii"` · `"penn_state"` |  | `"generuler_1kb_plus"` |  | which ladder was loaded in that lane — its rungs are what every size rests on. Values: none (No ladder, positions only), custom (Rungs typed in below), generuler_1kb_plus (GeneRuler 1 kb Plus (75–20,000)), hi_lo (Hi-Lo DNA Marker (50–10,000)), generuler_1kb (GeneRuler 1 kb (250–10,000)), generuler_100bp (GeneRuler 100 bp (100–3,000)), generuler_100bp_plus (GeneRuler 100 bp Plus (100–3,000)), thermo_1kb_plus (Thermo 1 Kb Plus (100–15,000)), neb_1kb (NEB 1 kb (500–10,000)), neb_100bp (NEB 100 bp (100–1,517)), lambda_hindiii (Lambda DNA / HindIII (125–23,130)), penn_state (PennState (500–10,000)). |
-| `ladder_sizes` | number[] |  | `[]` |  | the rung sizes in bp for a ladder this build does not carry, largest first. Only read when `ladder` is `custom`. Only applies when ladder is custom. |
-| `sizing_method` | `"local-southern"` · `"global-southern"` · `"least-squares-2"` · `"least-squares-3"` · `"cubic-spline"` |  | `"cubic-spline"` |  | which curve maps position to length. The gel default is Cubic spline: measured on this engine's own plate, leaving each rung out in turn, it is 140 bp of error against 263 for the three-point least-squares fit, 294 for the global reciprocal fit and 693 for local Southern, which has no second anchor below the smallest rung and extrapolates there. Values: local-southern (Local Southern), global-southern (Global Southern), least-squares-2 (Least squares (2nd order)), least-squares-3 (Least squares (3rd order)), cubic-spline (Cubic spline). Advanced. |
-| `expected` | any[][] |  | `[]` |  | what each SAMPLE lane was supposed to hold, in bp, lane by lane in edge order — exactly what `digest_dna` emits, so a planned digest wires straight in. The ladder lane is skipped when they are matched up. Every expected fragment is then reported as matched, missing or unexplained. |
+| `ladder` | `"none"` · `"custom"` · `"generuler_1kb_plus"` · `"hi_lo"` · `"generuler_1kb"` · `"generuler_100bp"` · `"generuler_100bp_plus"` · `"thermo_1kb_plus"` · `"neb_1kb"` · `"neb_100bp"` · `"lambda_hindiii"` · `"penn_state"` |  | `"generuler_1kb_plus"` |  | which ladder was loaded in that lane: its rungs are what every size rests on. Values: none (No ladder, positions only), custom (Rungs typed in below), generuler_1kb_plus (GeneRuler 1 kb Plus (75–20,000)), hi_lo (Hi-Lo DNA Marker (50–10,000)), generuler_1kb (GeneRuler 1 kb (250–10,000)), generuler_100bp (GeneRuler 100 bp (100–3,000)), generuler_100bp_plus (GeneRuler 100 bp Plus (100–3,000)), thermo_1kb_plus (Thermo 1 Kb Plus (100–15,000)), neb_1kb (NEB 1 kb (500–10,000)), neb_100bp (NEB 100 bp (100–1,517)), lambda_hindiii (Lambda DNA / HindIII (125–23,130)), penn_state (PennState (500–10,000)). |
+| `ladder_sizes` | number[] |  | `[]` |  | the rung sizes in bp for a ladder this build does not carry, largest first. Only read when `ladder` is `custom`. Only when ladder is custom. |
+| `sizing_method` | `"local-southern"` · `"global-southern"` · `"least-squares-2"` · `"least-squares-3"` · `"cubic-spline"` |  | `"cubic-spline"` |  | which curve maps position to length. The gel default is Cubic spline: measured on this engine's own plate, leaving each rung out in turn, it is 140 bp of error against 263 for the three-point least-squares fit, 294 for the global reciprocal fit and 693 for local Southern, which has no second anchor below the smallest rung and extrapolates there. Values: least-squares-2 (Least squares (2nd order)), least-squares-3 (Least squares (3rd order)). Advanced. |
+| `expected` | any[][] |  | `[]` |  | what each SAMPLE lane was supposed to hold, in bp, lane by lane in edge order: exactly what `digest_dna` emits, so a planned digest wires straight in. The ladder lane is skipped when they are matched up. Every expected fragment is then reported as matched, missing or unexplained. |
 | `tolerance_percent` | number |  | `10` | 1–50 | how far a measured size may sit from an expected fragment and still be called that fragment. A gel sizes to a few percent at best, so this is a percentage and not a number of bases. In %. |
-| `lane_labels` | string[] |  | `[]` |  | a name per lane, in edge order. Unnamed lanes become `Lane 1`, `Lane 2`, … — every verdict and flag names the lane it is about. |
+| `lane_labels` | string[] |  | `[]` |  | a name per lane, in edge order. Unnamed lanes become `Lane 1`, `Lane 2`, and so on; every verdict and flag names the lane it is about. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -2409,12 +2418,12 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `lanes` | any |  | every lane with every band in it: pixel position, prominence, integrated density, percent of the lane, and the size the ladder puts on it |
-| `sizes` | any |  | just the sizes in bp of the sample lanes, lane by lane — the list a downstream gate or a second gel reads |
+| `sizes` | any |  | just the sizes in bp of the sample lanes, lane by lane: the list a downstream gate or a second gel reads |
 | `bandCount` | number |  | how many bands were measured across every lane |
 | `ladder` | any |  | the ladder the sizes rest on: its rungs, the curve fitted to them, and this gel's own sizing error in bp measured by leaving each rung out and sizing it from the others. A difference smaller than that is not one this gel resolves. Null when no ladder was named |
 | `verdicts` | any |  | per lane, which expected fragments were found at what difference, which are missing, and which bands nothing expected. Empty when nothing was expected |
 | `flags` | any |  | what this reading earned, each naming its subject and its reason: a band outside the ladder's span, a coarse ladder, a lane count that disagrees with the loading |
-| `explanation` | any |  | the derivation chain in three levels — what the gel says, how to read it, and the machinery that produced it — generated from this run |
+| `explanation` | any |  | the derivation chain in three levels (what the gel says, how to read it, and the machinery that produced it), generated from this run |
 | `report` | string or null |  | the whole reading as markdown: lanes, bands, sizes, ladder accuracy and verdicts |
 
 </details>
@@ -2463,13 +2472,13 @@ Recombination between molecules · Gateway BP/LR (att sites), Cre/loxP, a serine
 | `fragments` | (string or object)[] |  |  |  | the molecules to react · wire upstream `record` outputs here, or name library documents. |
 | `include_subject` | boolean |  | `true` |  | also include the node's subject as a reactant. |
 | `system` | `"gateway-BP"` · `"gateway-LR"` · `"cre-lox"` · `"recombinase"` · `"homologous"` · `"crispr-knock-in"` |  | `"gateway-LR"` |  | recombination system. Values: gateway-BP (Gateway BP (attB × attP → entry)), gateway-LR (Gateway LR (attL × attR → expression)), cre-lox (Cre / loxP), recombinase (Serine integrase (your two half-sites)), homologous (Homologous recombination (shared arms)), crispr-knock-in (CRISPR knock-in (guide-gated HR)). |
-| `greedy` | boolean |  | `false` |  | permissive att core matching. Only applies when system is gateway-BP or gateway-LR. Advanced. |
-| `multi_site_only` | boolean |  | `true` |  | keep only products where BOTH sites recombined (drops single-site intermediates). Only applies when system is gateway-BP or gateway-LR. |
+| `greedy` | boolean |  | `false` |  | permissive att core matching. Only when system is gateway-BP or gateway-LR. Advanced. |
+| `multi_site_only` | boolean |  | `true` |  | keep only products where BOTH sites recombined (drops single-site intermediates). Only when system is gateway-BP or gateway-LR. |
 | `circular_only` | boolean |  | `false` |  | report only circular products. |
-| `site1` | string |  |  |  | the recombinase's first half-site (e.g. attP). Case is meaningful: the lower-case middle is the overlap the enzyme crosses over in. Only applies when system is recombinase. |
-| `site2` | string |  |  |  | the recombinase's second half-site (e.g. attB), same convention. Only applies when system is recombinase. |
-| `homology_bp` | number |  | `40` | 10–500 | shortest homology arm that counts as a shared end. In bp. Only applies when system is homologous or crispr-knock-in. |
-| `guides` | string[] |  |  |  | protospacers whose cut must fall inside the repaired region: a product cut elsewhere by any of them is discarded and counted. Only applies when system is crispr-knock-in. |
+| `site1` | string |  |  |  | the recombinase's first half-site (e.g. attP). Case is meaningful: the lower-case middle is the overlap the enzyme crosses over in. Only when system is recombinase. |
+| `site2` | string |  |  |  | the recombinase's second half-site (e.g. attB), same convention. Only when system is recombinase. |
+| `homology_bp` | number |  | `40` | 10–500 | shortest homology arm that counts as a shared end. In bp. Only when system is homologous or crispr-knock-in. |
+| `guides` | string[] |  |  |  | protospacers whose cut must fall inside the repaired region: a product cut elsewhere by any of them is discarded and counted. Only when system is crispr-knock-in. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -2596,8 +2605,8 @@ Resolve a gel lane (ladder / plasmid / digest / pcr) into [bp, form] bands for t
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `source` | `"ladder"` · `"plasmid"` · `"digest"` · `"pcr"` | **yes** |  |  | what this lane holds. Values: ladder (DNA ladder), plasmid (Uncut plasmid), digest (Restriction digest), pcr (PCR product). |
-| `detail` | string |  |  |  | for a ladder: its name; for a digest: comma-separated enzymes. Unused for plasmid/pcr lanes. Only applies when source is ladder or digest. |
-| `product_bp` | number |  |  | ≥ 1 | for a pcr lane: the product length, e.g. the length of the record `pcr_amplify` emits. Required for a pcr lane. In bp. Only applies when source is pcr. |
+| `detail` | string |  |  |  | for a ladder: its name; for a digest: comma-separated enzymes. Unused for plasmid/pcr lanes. Only when source is ladder or digest. |
+| `product_bp` | number |  |  | ≥ 1 | for a pcr lane: the product length, e.g. the length of the record `pcr_amplify` emits. Required for a pcr lane. In bp. Only when source is pcr. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -2653,7 +2662,7 @@ Run a multi-lane virtual agarose gel and return its READING, not just its bands:
 | `lane_names` | string[] |  | `[]` |  | a name per lane, in the same order. Unnamed lanes become `Lane 1`, `Lane 2`, …: the reading names the lane every caution is about, so a plate of unnamed lanes still says which one is off scale. |
 | `ladder` | `"generuler_1kb_plus"` · `"hi_lo"` · `"generuler_1kb"` · `"generuler_100bp"` · `"generuler_100bp_plus"` · `"thermo_1kb_plus"` · `"neb_1kb"` · `"neb_100bp"` · `"lambda_hindiii"` · `"penn_state"` |  | `"generuler_1kb_plus"` |  | the reference ladder drawn beside the samples, and what "off the scale" is measured against. Values: generuler_1kb_plus (GeneRuler 1 kb Plus (75–20,000)), hi_lo (Hi-Lo DNA Marker (50–10,000)), generuler_1kb (GeneRuler 1 kb (250–10,000)), generuler_100bp (GeneRuler 100 bp (100–3,000)), generuler_100bp_plus (GeneRuler 100 bp Plus (100–3,000)), thermo_1kb_plus (Thermo 1 Kb Plus (100–15,000)), neb_1kb (NEB 1 kb (500–10,000)), neb_100bp (NEB 100 bp (100–1,517)), lambda_hindiii (Lambda DNA / HindIII (125–23,130)), penn_state (PennState (500–10,000)). |
 | `agarose_percent` | number |  |  | 0.3–3 | the casting percentage, which activates a concentration law and a resolving window. LEAVE UNSET for the bench's own default: ladder-calibrated migration, interpolated on the ladder's measured curve with no concentration term. In %. |
-| `mobility_model` | `"helling-goodman-boyer"` · `"rill-van-winkle"` |  | `"helling-goodman-boyer"` |  | which empirical agarose-% mobility law: helling-goodman-boyer (Helling–Goodman–Boyer (default)) · rill-van-winkle (Rill/Van Winkle). Values: helling-goodman-boyer (Helling–Goodman–Boyer (default)), rill-van-winkle (Rill/Van Winkle). Only applies when agarose_percent is set. Advanced. |
+| `mobility_model` | `"helling-goodman-boyer"` · `"rill-van-winkle"` |  | `"helling-goodman-boyer"` |  | which empirical agarose-% mobility law: helling-goodman-boyer (Helling–Goodman–Boyer (default)) · rill-van-winkle (Rill/Van Winkle). Values: helling-goodman-boyer (Helling–Goodman–Boyer (default)). Only when agarose_percent is set. Advanced. |
 | `form` | `"linear"` · `"supercoiled"` · `"nicked"` · `"relaxed"` |  | `"linear"` |  | the DNA topology a lane runs at when its bands do not carry one. Only moves a band under a concentration law: ladder-calibrated migration reads every band off the ladder's own curve, and the reading says so rather than leaving the setting silently inert. Advanced. |
 | `calibration` | string[] |  | `[]` |  | your own measured ladder as `bp:Rf` pairs (`10000:0.12`, `3000:0.41`, …), read off a real gel photo: the plate is then positioned on THIS curve instead of the built-in ladder's. Needs at least two points, each Rf between 0 and 1, and Rf must fall as length rises. A table that does not is refused by name rather than fitted. Empty uses the built-in ladder's own curve. Advanced. |
 | `render_mode` | `"bands"` · `"raster"` · `"both"` |  | `"bands"` |  | how the plate would be drawn. Echoed into the derivation chain because a raster merges what bands separate, so the reading is about a different picture. Advanced. |
@@ -2667,6 +2676,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `conclusion` | string |  | the one-sentence reading, generated from this run: lanes, bands, the size range they span, and the ladder that positioned them |
 | `cautions` | any |  | only the cautions this plate earned, each carrying the measurement that produced it and naming the lane it is about. Empty when every band is measurable |
 | `derivation` | any |  | the machinery, one row per fact: what placed the lanes, the ladder that calibrated them and whether its curve is its own or borrowed, the resolving window, each lane`s DNA form, and how the plate is drawn |
+| `analysis` | any |  | what the positions are WORTH, in headed notes generated from this run: how many bands the calibration can actually place and what the others are instead (a curve extended past its last mark, or a flattened region where two lengths land at one height), and whether this range needs more than one cast |
+| `counts` | any |  | the accounting the reading rests on: sample lanes, marker lanes, bands, and how many of those bands fall off the ladder or outside the resolving window |
 | `bands` | any |  | every placed band: lane, length in bp, Rf and migration on the shared coordinate system, and whether this gel can measure it |
 | `unmeasurable` | any |  | per lane, the two failures kept apart because different actions fix them: `offScale` (outside the reference ladder entirely (read it off the table) and `outOfWindow` (inside the ladder, outside this percentage`s resolving range) cast a different gel) |
 | `calibratedBy` | string |  | the ladder whose measured curve positioned every lane, which is NOT always the ladder drawn: 2 of the 10 built-ins carry (bp, Rf) points, and a gel showing one of the other 8 is positioned on the default curve |
@@ -2715,7 +2726,7 @@ Score a Golden Gate junction (fusion-site) set against MEASURED T4 DNA ligase en
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `overhangs` | string[] | **yes** |  |  | the junction overhangs, one per junction, top strand (e.g. AATG, GCTT). Wire `golden_gate_assemble.overhangs` here, or list them. |
-| `enzyme` | string |  |  |  | the Type-IIS enzyme the reaction uses, which picks that enzyme's own measured matrix when one exists. Only applies when dataset is not given. |
+| `enzyme` | string |  |  |  | the Type-IIS enzyme the reaction uses, which picks that enzyme's own measured matrix when one exists. Only when dataset is not given. |
 | `dataset` | `"BsaI-HFv2"` · `"BsmBI-v2"` · `"Esp3I"` · `"BbsI-HF"` · `"SapI"` · `"T4-01h-25C"` · `"T4-01h-37C"` · `"T4-18h-25C"` · `"T4-18h-37C"` |  |  |  | score against this measured matrix instead of the one the enzyme implies. Values: BsaI-HFv2 (BsaI-HFv2, Golden Gate cycling (4 nt)), BsmBI-v2 (BsmBI-v2, Golden Gate cycling (4 nt)), Esp3I (Esp3I, Golden Gate cycling (4 nt)), BbsI-HF (BbsI-HF, Golden Gate cycling (4 nt)), SapI (SapI, Golden Gate cycling (3 nt)), T4-01h-25C (T4 DNA ligase, 1 h at 25 C (4 nt)), T4-01h-37C (T4 DNA ligase, 1 h at 37 C (4 nt)), T4-18h-25C (T4 DNA ligase, 18 h at 25 C (4 nt)), T4-18h-37C (T4 DNA ligase, 18 h at 37 C (4 nt)). |
 | `remedies` | boolean |  | `true` |  | also compute what to CHANGE: the drop-the-worst repair, and replacement candidates for each flagged junction. Off makes the run cheaper on a large set. |
 | `replacements_per_junction` | number |  | `10` | 1–20 | how many replacement candidates to rank per flagged junction. Advanced. |

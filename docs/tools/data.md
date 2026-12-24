@@ -2,7 +2,7 @@
 
 _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool._
 
-26 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+28 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -17,6 +17,7 @@ _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the rec
 | [`fetch_record`](#fetch_record) | Give me this accession's record from the archive named. |
 | [`fetch_typing_scheme`](#fetch_typing_scheme) | What are this scheme’s loci and alleles today, and under what terms? |
 | [`find_accessions`](#find_accessions) | Which archive records does this text name? |
+| [`find_single_cell_data`](#find_single_cell_data) | Which published single-cell files are there for this tissue, disease or study? |
 | [`history_protocol`](#history_protocol) | What numbered bench protocol does a construct's build history describe? |
 | [`list_databases`](#list_databases) | Which authoritative databases are available, and what does each cover? |
 | [`list_research_runs`](#list_research_runs) | Which research runs are there, and what state is each in? |
@@ -34,6 +35,7 @@ _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the rec
 | [`search_literature`](#search_literature) | What does the authority named return for this literature search? |
 | [`search_literature_works`](#search_literature_works) | Which distinct papers do these literature providers return for this query? |
 | [`search_records`](#search_records) | Which archive records match this text? |
+| [`search_spectra`](#search_spectra) | Which peptide of this protein database does each spectrum of the run match best, and how many matches can be trusted? |
 
 ---
 
@@ -389,7 +391,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Fetch record**: _Give me this accession's record from the archive named._
 
-Fetch a sequence by accession from an authoritative archive (NCBI Nucleotide or Protein, ENA, UniProtKB, the iGEM Registry, Addgene, or the EBI Dbfetch gateway) and hand it downstream as a real record with its annotations. This is how a pipeline starts from a published sequence rather than from whatever happens to be open.
+Fetch a sequence by accession from an authoritative archive (NCBI Nucleotide or Protein, ENA, UniProtKB, the iGEM Registry, Addgene, or the EBI Dbfetch gateway), or by gene name and species the transcript NCBI chose for that gene (source refseq-gene), and hand it downstream as a real record with its annotations. This is how a pipeline starts from a published sequence rather than from whatever happens to be open.
 
 <sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
 
@@ -402,10 +404,10 @@ Fetch a sequence by accession from an authoritative archive (NCBI Nucleotide or 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `accession` | string | **yes** |  |  | the accession to fetch, e.g. NC_005816, U49845, P38398, BBa_R0040. An NCBI accession may carry a window: `NC_005816 REGION: 5000..7000`. |
-| `source` | `"ncbi"` · `"ncbi-protein"` · `"ena"` · `"uniprot"` · `"igem"` · `"addgene"` · `"dbfetch"` |  | `"ncbi"` |  | which archive holds it. Values: ncbi (NCBI Nucleotide), ncbi-protein (NCBI Protein), ena (ENA), uniprot (UniProtKB), igem (iGEM Registry), addgene (Addgene), dbfetch (EBI Dbfetch). |
-| `db` | string |  |  |  | Dbfetch only: which of its databases. Only applies when source is dbfetch. |
-| `format` | string |  |  |  | Dbfetch only: which of that database's formats. Only applies when source is dbfetch. |
+| `accession` | string | **yes** |  |  | the accession to fetch, e.g. NC_005816, U49845, P38398, BBa_R0040. An NCBI accession may carry a window: `NC_005816 REGION: 5000..7000`. For refseq-gene, the gene and its species: `STAT1 Homo sapiens`. |
+| `source` | `"ncbi"` · `"refseq-gene"` · `"ncbi-protein"` · `"ena"` · `"uniprot"` · `"igem"` · `"addgene"` · `"dbfetch"` |  | `"ncbi"` |  | which archive holds it. Values: ncbi (NCBI Nucleotide), refseq-gene (Gene transcript (RefSeq Select)), uniprot (UniProtKB), igem (iGEM Registry), dbfetch (EBI Dbfetch). |
+| `db` | string |  |  |  | Dbfetch only: which of its databases. Only when source is dbfetch. |
+| `format` | string |  |  |  | Dbfetch only: which of that database's formats. Only when source is dbfetch. |
 | `record_index` | number |  | `0` | ≥ 0 | which record to emit when the fetched file holds several (0-based). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -465,7 +467,7 @@ Fetch a cgMLST or other gene-by-gene scheme from the host that curates it (PubML
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `host` | `"pubmlst"` · `"chewie_ns"` |  | `"pubmlst"` |  | who curates the scheme: PubMLST (Oxford, many bacteria), or Chewie-NS (chewBBACA schemas). Values: pubmlst (PubMLST), chewie_ns (Chewie-NS). |
+| `host` | `"pubmlst"` · `"chewie_ns"` |  | `"pubmlst"` |  | who curates the scheme: PubMLST (Oxford, many bacteria), or Chewie-NS (chewBBACA schemas). |
 | `organism` | string | **yes** |  |  | the organism, by name or by the host’s id for it. |
 | `scheme` | string | **yes** |  |  | the host’s id for the scheme, as list_typing_schemes gives it. |
 | `cds` | string |  |  |  | the strains to type, as a FASTA of coding sequences or contigs. Only alleles found in them are kept. Empty fetches every allele. |
@@ -551,6 +553,62 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "find_accessions",
   "arguments": {
     "text": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### find_single_cell_data
+
+**Find single cell data**: _Which published single-cell files are there for this tissue, disease or study?_
+
+Find published single-cell data to analyze, without downloading it. Words search CZ CELLxGENE’s curated datasets (tissue, disease, cell source, assay, title, author). A GEO accession (GSE100866, or a sample GSM2230757) lists the files the study deposited, the samples inside a bundle one by one. Every row carries the `accession` and `source` to pass as a file reference to analyze_single_cells and describe_single_cell_file.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Does not:**
+- Needs the network.
+- CELLxGENE is searched by its own labels and titles, word by word; GEO is read by accession only.
+- A GEO study may hold files that are not count matrices: the names are the depositor’s.
+
+**No scientific claim:** Relays the archives' own listings; it computes no number of its own, so GEO and CELLxGENE are the authority for what comes back.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `query` | string | **yes** |  |  | words every dataset must carry (“lung fibrosis”, “pancreas mouse”), or one GEO accession. |
+| `organism` | string |  | `""` |  | only this species, by scientific name: Homo sapiens, Mus musculus. |
+| `max_cells` | number |  |  | ≥ 1 | only datasets of at most this many cells. Unset takes any size. |
+| `max_megabytes` | number |  |  | ≥ 1 | only files of at most this size. Over HTTP and MCP the largest file depends on the server’s memory (about 40 MB on a 2 GB host), and a larger one is refused with that limit; the app opens larger ones. |
+| `limit` | number |  | `20` | 1–200 | how many rows to list, smallest dataset first. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `files` | any |  | one row per file: accession, source, name, size and address, and for CELLxGENE the cells, species, tissue, disease, assay and citation |
+| `found` | number |  | how many files matched, listed or not |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "find_single_cell_data",
+  "arguments": {
+    "query": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -785,7 +843,7 @@ Find the typing schemes a curating host publishes for a bacterium: cgMLST, seven
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `host` | `"pubmlst"` · `"chewie_ns"` |  | `"pubmlst"` |  | who curates the scheme: PubMLST (Oxford, many bacteria), or Chewie-NS (chewBBACA schemas). Values: pubmlst (PubMLST), chewie_ns (Chewie-NS). |
+| `host` | `"pubmlst"` · `"chewie_ns"` |  | `"pubmlst"` |  | who curates the scheme: PubMLST (Oxford, many bacteria), or Chewie-NS (chewBBACA schemas). |
 | `organism` | string |  |  |  | part of the organism’s name, or the host’s id for it. Empty lists all. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1288,7 +1346,7 @@ Search one protein chain against structure databases with Foldseek (the PDB, the
 | `label` | string |  |  |  | a name for the query in the result (a file name or accession). |
 | `chain` | string |  |  |  | author chain id to search (the first chain when empty; _ for a blank id). |
 | `databases` | string[] |  | `["pdb100"]` |  | Foldseek database ids as the server lists them (pdb100, afdb50, afdb_swissprot, afdb_proteome, cath50, mgnify_esm30, bfvd_v3 …). Default the PDB, the experimental structures. |
-| `alignment_type` | `"3diaa"` · `"tmalign"` · `"lolalign"` |  | `"3diaa"` |  | Foldseek's --alignment-type: how candidates are aligned and ranked: 3Di/AA (Foldseek's default, E-values), TM-align (global TM-scores) or LoL-align (local log-odds, for multi-domain chains). Values: 3diaa (3Di/AA), tmalign (TM-align), lolalign (LoL-align). |
+| `alignment_type` | `"3diaa"` · `"tmalign"` · `"lolalign"` |  | `"3diaa"` |  | Foldseek's --alignment-type: how candidates are aligned and ranked: 3Di/AA (Foldseek's default, E-values), TM-align (global TM-scores) or LoL-align (local log-odds, for multi-domain chains). |
 | `taxa` | string |  |  |  | keep only hits from these NCBI taxa, ids separated by commas, ! before an id to exclude it (for example 2759 for eukaryotes); databases with taxonomy only. |
 | `max_hits` | number |  | `50` | ≥ 1 | hits kept per database, in Foldseek order; the number found is reported either way. |
 
@@ -1486,6 +1544,88 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "search_records",
   "arguments": {
     "query": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### search_spectra
+
+**Search spectra**: _Which peptide of this protein database does each spectrum of the run match best, and how many matches can be trusted?_
+
+Identify the peptides of a whole MS/MS run (MGF or mzML) by searching it against a protein database: digests the database, places fixed and variable modifications, scores every candidate against every spectrum its mass fits (HyperScore), adds reversed decoys and reports each match with a q-value. Validated against the OpenMS SimpleSearchEngine on every spectrum of PXD000001. Its `table` is what infer_proteins and quantify_reporters take as `psms`.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Peptides carry only the modifications given, and come from the database given.
+- Reversed peptides are a fair stand-in for wrong matches, which is what the q-values rest on.
+
+**Does not:**
+- A q-value is a rate over the whole set at a threshold, not a probability for one match, and it covers spectra, not peptides or proteins.
+- Spectra are scored on singly charged b and y ions, so electron-transfer spectra are poorly served.
+- A spectrum of two peptides is given its better one unless more hits are asked for.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `run` | string | **yes** |  |  | the run file's contents, MGF or mzML with its spectra centroided; only MS/MS (MS level 2) scans are used. |
+| `database` | string | **yes** |  |  | the proteins to search, as FASTA; the accession is the header up to the first space. |
+| `fixed` | string[] |  | `["Carbamidomethyl (C)"]` |  | on every such residue or end, as a Unimod title and its site: Carbamidomethyl (C), TMT6plex (K), TMT6plex (N-term). |
+| `variable` | string[] |  | `["Oxidation (M)"]` |  | present or absent at each site, written the same way: Oxidation (M), Phospho (S). |
+| `maxVariable` | number |  | `2` | 0–5 | the most variable modifications one peptide may carry. |
+| `enzyme` | `"2-iodobenzoate"` · `"Alpha-lytic protease"` · `"Arg-C"` · `"Arg-C/P"` · `"Asp-N"` · `"Asp-N/B"` · `"Asp-N_ambic"` · `"Chymotrypsin"` · `"Chymotrypsin/P"` · `"Clostripain/P"` · `"CNBr"` · `"cyanogen-bromide"` · `"elastase-trypsin-chymotrypsin"` · `"Formic_acid"` · `"Glu-C+P"` · `"glutamyl endopeptidase"` · `"iodosobenzoate"` · `"leukocyte elastase"` · `"Lys-C"` · `"Lys-C/P"` · `"Lys-N"` · `"no cleavage"` · `"PepsinA"` · `"PepsinA + P"` · `"proline endopeptidase"` · `"proline-endopeptidase/HKR"` · `"staphylococcal protease/D"` · `"TrypChymo"` · `"Trypsin"` · `"Trypsin/P"` · `"unspecific cleavage"` · `"V8-DE"` · `"V8-E"` |  | `"Trypsin"` |  | the protease that cut the proteins. |
+| `specificity` | `"full"` · `"semi"` · `"none"` |  | `"full"` |  | how many ends of a peptide must be cleavage sites: both, one, or neither (slow: every stretch of the database is a candidate). Values: full (Both ends), semi (One end), none (Neither end). |
+| `missedCleavages` | number |  | `1` | 0–5 | sites the protease may have skipped inside one peptide. |
+| `precursorTolerance` | number |  | `10` | ≥ 0 | how far a peptide's mass may be from the precursor's. |
+| `precursorUnit` | `"ppm"` · `"Da"` |  | `"ppm"` |  | unit of the precursor tolerance. |
+| `fragmentTolerance` | number |  | `10` | ≥ 0 | how far a peak may be from a fragment ion's m/z. |
+| `fragmentUnit` | `"ppm"` · `"Da"` |  | `"ppm"` |  | unit of the fragment tolerance. |
+| `decoys` | `"reversed"` · `"in database"` · `"none"` |  | `"reversed"` |  | where the wrong answers that estimate the error rate come from: each peptide reversed with its cut residue kept, decoy proteins already in the database, or none (no q-values). Values: reversed (Reverse the database's peptides), in database (Already in the database). |
+| `decoyPrefix` | string |  | `"DECOY_"` |  | how a decoy protein's accession begins. Only when decoys is in database. |
+| `threshold` | number |  | `0.01` | 0–1 | matches at or under this q-value are accepted. Only when decoys is not none. |
+| `tableOf` | `"accepted"` · `"all"` |  | `"accepted"` |  | which matches the table carries on to protein inference and quantification. Values: accepted (Accepted matches), all (Every match, decoys included). |
+| `minCharge` | number |  | `2` | ≥ 1 | lowest precursor charge searched. Advanced. |
+| `maxCharge` | number |  | `5` | ≥ 1 | highest precursor charge searched. Advanced. |
+| `isotopes` | number[] |  | `[0, 1]` |  | 13C peaks the instrument may have picked in place of the monoisotopic one; 0 is the precursor as declared. Advanced. |
+| `minLength` | number |  | `7` | ≥ 1 | shortest peptide searched, in residues. Advanced. |
+| `maxLength` | number |  | `40` | ≥ 0 | longest peptide searched, in residues; 0 for no limit. Advanced. |
+| `topHits` | number |  | `1` | 1–10 | how many candidates to report per spectrum; only the best gets a q-value. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `table` | string or null |  | the matches as a tab-separated table: spectrum (its number in the run), peptide (ProForma), charge, score, q-value, precursor error, matched ions, proteins, decoy, title |
+| `hits` | any |  | every hit, decoys included: spectrum index from 0, rank, peptide, charge, score, q, matchedB, matchedY, precursorErrorPpm, isotopeError, accessions, decoy |
+| `accepted` | number or null |  | target matches at or under the q-value cut-off; null without decoys |
+| `searched` | number or null |  | spectra searched; the rest are counted by reason in `skipped` |
+| `skipped` | any |  | spectra not searched, by reason: no charge declared, charge out of range, no precursor, too few peaks |
+| `method` | string or null |  | the search, decoys and error-rate estimate behind these matches, named |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "search_spectra",
+  "arguments": {
+    "run": "<string>",
+    "database": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

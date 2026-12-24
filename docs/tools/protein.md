@@ -26,7 +26,7 @@ _Domains and motifs, residue sites, protein properties and peptide evidence._
 | [`infer_proteins`](#infer_proteins) | Which proteins do these peptide-spectrum matches support, and which cannot be told apart? |
 | [`lookup_protein`](#lookup_protein) | What does the authority named return for this protein? |
 | [`lookup_residue_sites`](#lookup_residue_sites) | Which catalytic, binding and interface residues do member databases annotate in this protein's domains? |
-| [`number_antibody`](#number_antibody) | Which antibody or TCR variable domains does this protein carry, how are they numbered, and which germlines are closest? |
+| [`number_antibody`](#number_antibody) | Which antibody or TCR variable domains does this protein hold, where, of what chain and species, and how close is each to its closest germline? |
 | [`protein_disorder`](#protein_disorder) | Which stretches of this protein does FoldIndex predict unfolded? |
 | [`protein_disorder_metapredict`](#protein_disorder_metapredict) | What is this protein's per-residue disorder score, and which regions are IDRs, by metapredict? |
 | [`protein_membrane_profile`](#protein_membrane_profile) | Which windows of this protein look transmembrane, globular or surface-seeking on an Eisenberg hydrophobic-moment plot? |
@@ -57,8 +57,6 @@ Type the ANTIBODY-ANTIGEN INTERFACE of a deposited complex: which residue of eac
 **Does not:**
 - Geometry in one deposited model: it is not an energy or a measured contribution to binding.
 - Alternate conformations and missing atoms limit what can be typed.
-
-**Not read from this result:** The answer is the residue-pair contact table, which the outputs carry; the structure tab colours the interface from it and writes no reading over it.
 
 **Validated:** against the reference implementation by 2 golden suites.
 
@@ -129,8 +127,8 @@ Assign each CDR of an antibody heavy, kappa or lambda variable domain to its can
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `protein` | string | **yes** |  |  | the protein sequence (one-letter amino acids); every heavy, kappa and lambda variable domain in it is classified. |
-| `scheme` | `"imgt"` · `"chothia"` |  | `"imgt"` |  | the numbering the clusters are read in. Values: imgt (IMGT), chothia (Chothia). |
-| `definition` | `"imgt"` · `"chothia"` · `"north"` |  | `"north"` |  | where each CDR begins and ends, by SCALOP's own tables. Values: imgt (IMGT), chothia (Chothia), north (North). |
+| `scheme` | `"imgt"` · `"chothia"` |  | `"imgt"` |  | the numbering the clusters are read in. |
+| `definition` | `"imgt"` · `"chothia"` · `"north"` |  | `"north"` |  | where each CDR begins and ends, by SCALOP's own tables. |
 | `species` | (`"human"` · `"mouse"` · `"rat"` · `"rabbit"` · `"rhesus"` · `"pig"` · `"alpaca"` · `"cow"`)[] |  | `["human", "mouse"]` |  | species whose HMMs are preferred when numbering (ANARCI's default: human and mouse). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -177,8 +175,6 @@ Name the CONSTANT region of an antibody chain: which immunoglobulin gene and all
 
 **Does not:**
 - Names the isotype from sequence; it does not infer effector function.
-
-**Not read from this result:** The answer is the best-matching IMGT constant gene and allele with its identity and domain placements, which the outputs carry; the Antibody panel shows them on the chain diagram and writes no reading over them.
 
 **Validated:** against the reference implementation by 2 golden suites.
 
@@ -241,8 +237,6 @@ Scan antibody and TCR variable domains for sequence liabilities (Asn deamidation
 - No risk score: the sources name motifs, not rates, so a hit is a flag to check rather than a predicted failure.
 - Sequence motifs only: structure and formulation decide whether one matters.
 
-**Not read from this result:** The answer is the list of motif hits with their rule, region and source, which the outputs carry; the Antibody panel counts them inside the numbering sentence, which needs number_antibody's germline too.
-
 **Validated:** against the reference implementation by 2 golden suites.
 
 **Arguments**
@@ -262,6 +256,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `liabilities` | any |  | each hit: rule, motif, 0-based start and end, IMGT positions, region, whether in a CDR, source |
 | `count` | number |  | number of liabilities reported |
 | `cdrCount` | number |  | number of reported liabilities inside a CDR |
+| `liability_sites` | any |  | each liability's LABILE residue as `{ position, label }` (the Asn of a deamidation motif, the Asp of an isomerization or cleavage one, the Met or Trp that oxidizes): `position` 1-based along the protein you passed, `label` the residue with the rule that flagged it. Wire it into `place_sites_on_structure`: a motif buried in the core is a different risk from one exposed on a CDR loop |
 
 </details>
 
@@ -299,8 +294,6 @@ Properties of an assembled antibody from its heavy and light chains: molecular w
 **Does not:**
 - Sequence-derived: glycosylation, which dominates a real antibody's mass, is not included.
 - Not the same as concatenating the chains, which is why the assembly is explicit.
-
-**Not read from this result:** The answer is the whole molecule's computed properties (mass, pI, charge, extinction), which the outputs carry; the Antibody panel shows them as readouts and writes no reading over them.
 
 **Validated:** against the reference implementation by 1 golden suite.
 
@@ -508,7 +501,7 @@ Group a set of proteins into families at an identity and coverage threshold, wit
 | `min_identity` | number |  | `0.3` | 0–1 | least fraction of alignment columns that are identical. 0.3 groups families, 0.9 removes near-duplicates. |
 | `min_coverage` | number |  | `0.8` | 0–1 | least fraction of the length that the alignment covers. |
 | `coverage_mode` | `"bidirectional"` · `"target"` · `"query"` |  | `"bidirectional"` |  | whose length must be covered. The member alone lets fragments join a full-length protein. Values: bidirectional (Both sequences), target (The member), query (The representative). |
-| `grouping` | `"auto"` · `"set-cover"` · `"connected"` · `"longest-first"` |  | `"auto"` |  | how matches become clusters. Set cover takes the protein with most matches first; connected joins every chain of matches; longest first keeps the longest protein as representative, as CD-HIT does. Values: auto (Auto, by coverage), set-cover (Set cover), connected (Connected), longest-first (Longest first). |
+| `grouping` | `"auto"` · `"set-cover"` · `"connected"` · `"longest-first"` |  | `"auto"` |  | how matches become clusters. Set cover takes the protein with most matches first; connected joins every chain of matches; longest first keeps the longest protein as representative, as CD-HIT does. Values: auto (Auto, by coverage). |
 | `max_evalue` | number |  | `0.001` | 0–10 | largest E-value of an accepted match. Advanced. |
 | `sensitivity` | number |  |  | 1–7.5 | 1 is fastest, 7.5 finds the most distant pairs. Leave unset to follow the identity: 1 above 80%, rising to 6 as it falls. Advanced. |
 | `max_hits` | number |  | `20` | 1–1000 | candidates kept per protein before alignment. Raise it for families larger than this. Advanced. |
@@ -711,41 +704,41 @@ Find the sequence motifs a set of DNA, RNA or protein sequences share, with no m
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `sequences_fasta` | string |  |  |  | the sequences to search, as FASTA. Leave unset to cut them from the open record. |
-| `take` | `"upstream"` · `"features"` |  | `"upstream"` |  | what to cut from the open record: the stretch before each start, or each feature whole, always on the feature's own strand. Values: upstream (Upstream of genes), features (Whole features). Only applies when sequences_fasta is not given. |
-| `genes` | string |  |  |  | names of the genes or features to take, separated by commas or spaces. Empty takes every one. Only applies when sequences_fasta is not given. |
-| `feature_type` | string |  |  |  | annotation type to take. Empty means gene, or CDS on a record with no gene features. Only applies when sequences_fasta is not given. |
-| `upstream` | number |  | `200` | 0–20000 | how far upstream of each start to read. In bp. Only applies when take is upstream. |
-| `downstream` | number |  | `0` | 0–20000 | how far into each gene to read. In bp. Only applies when take is upstream. |
-| `stop_at_neighbour` | boolean |  | `true` |  | end the upstream stretch where the next gene begins, so coding sequence is not searched as if it were a promoter. Genes with no gap before them are then left out. Only applies when take is upstream. |
+| `take` | `"upstream"` · `"features"` |  | `"upstream"` |  | what to cut from the open record: the stretch before each start, or each feature whole, always on the feature's own strand. Values: upstream (Upstream of genes), features (Whole features). Only when sequences_fasta is not given. |
+| `genes` | string |  |  |  | names of the genes or features to take, separated by commas or spaces. Empty takes every one. Only when sequences_fasta is not given. |
+| `feature_type` | string |  |  |  | annotation type to take. Empty means gene, or CDS on a record with no gene features. Only when sequences_fasta is not given. |
+| `upstream` | number |  | `200` | 0–20000 | how far upstream of each start to read. In bp. Only when take is upstream. |
+| `downstream` | number |  | `0` | 0–20000 | how far into each gene to read. In bp. Only when take is upstream. |
+| `stop_at_neighbour` | boolean |  | `true` |  | end the upstream stretch where the next gene begins, so coding sequence is not searched as if it were a promoter. Genes with no gap before them are then left out. Only when take is upstream. |
 | `controls` | `"shuffled"` · `"others"` · `"fasta"` |  | `"shuffled"` |  | what a motif must be more common than. Shuffled copies keep each sequence's short-word counts. The other features are those `genes` did not name. Values: shuffled (Shuffled copies), others (The other features), fasta (My control sequences). |
-| `control_fasta` | string |  |  |  | sequences expected to lack the motif, as FASTA, from the same source and about the same length. Only applies when controls is fasta. |
-| `method` | `"auto"` · `"streme"` · `"meme"` |  | `"auto"` |  | STREME counts words against controls and tests each motif on held-out sequences; MEME fits motifs by expectation maximization. By set size uses MEME below 50 sequences, as the MEME Suite advises. Values: auto (By set size), streme (STREME), meme (MEME). |
-| `library` | `"none"` · `"vertebrates"` · `"plants"` · `"insects"` · `"fungi"` · `"nematodes"` · `"urochordates"` · `"diatoms"` · `"custom"` |  | `"none"` |  | known DNA motifs to compare with: a taxon of JASPAR 2026 CORE (latest version of every profile), or your own. Values: none (None), vertebrates (JASPAR vertebrates), plants (JASPAR plants), insects (JASPAR insects), fungi (JASPAR fungi), nematodes (JASPAR nematodes), urochordates (JASPAR urochordates), diatoms (JASPAR diatoms), custom (My library). |
-| `library_jaspar` | string |  |  |  | the library as JASPAR count matrices. Only applies when library is custom. |
-| `alphabet` | `"auto"` · `"dna"` · `"rna"` · `"protein"` |  | `"auto"` |  | DNA is searched on both strands, RNA and protein on the one given. Values: auto (From the letters), dna (DNA), rna (RNA), protein (Protein). |
+| `control_fasta` | string |  |  |  | sequences expected to lack the motif, as FASTA, from the same source and about the same length. Only when controls is fasta. |
+| `method` | `"auto"` · `"streme"` · `"meme"` |  | `"auto"` |  | STREME counts words against controls and tests each motif on held-out sequences; MEME fits motifs by expectation maximization. By set size uses MEME below 50 sequences, as the MEME Suite advises. Values: auto (By set size). |
+| `library` | `"none"` · `"vertebrates"` · `"plants"` · `"insects"` · `"fungi"` · `"nematodes"` · `"urochordates"` · `"diatoms"` · `"custom"` |  | `"none"` |  | known DNA motifs to compare with: a taxon of JASPAR 2026 CORE (latest version of every profile), or your own. Values: vertebrates (JASPAR vertebrates), plants (JASPAR plants), insects (JASPAR insects), fungi (JASPAR fungi), nematodes (JASPAR nematodes), urochordates (JASPAR urochordates), diatoms (JASPAR diatoms), custom (My library). |
+| `library_jaspar` | string |  |  |  | the library as JASPAR count matrices. Only when library is custom. |
+| `alphabet` | `"auto"` · `"dna"` · `"rna"` · `"protein"` |  | `"auto"` |  | DNA is searched on both strands, RNA and protein on the one given. Values: auto (From the letters). |
 | `min_width` | number |  | `8` | 3–30 | fewest positions a motif may have. |
 | `max_width` | number |  |  | 3–300 | most positions a motif may have. Unset means 15 for STREME (30 at most) and 50 for MEME. |
 | `motifs` | number |  | `0` | 0–100 | how many to find. 0 keeps going until motifs stop reaching the threshold. |
 | `threshold` | number |  | `0.05` | 1e-300–10 | p-value (STREME) or E-value (MEME) a motif must reach to count as found. |
-| `objective` | `"enrichment"` · `"central"` |  | `"enrichment"` |  | nearness to the center suits peaks cut to one length around their summits, and needs no controls. Values: enrichment (Enrichment over controls), central (Nearness to the center). Only applies when method is streme or auto. Advanced. |
-| `background_order` | number |  |  | 0–5 | length of the context the background keeps: 2 preserves triplet counts. Unset means 2 for DNA and RNA, 0 for protein. Only applies when method is streme or auto. Advanced. |
-| `holdout_fraction` | number |  | `0.1` | 0–0.5 | share of the sequences kept back to test each motif on. Only applies when method is streme or auto. Advanced. |
-| `patience` | number |  | `3` | 1–20 | stop after this many motifs in a row miss the threshold. Only applies when method is streme or auto. Advanced. |
-| `trim_controls` | boolean |  | `true` |  | cut controls to the average length of the sequences when they are longer. Only applies when controls is fasta or others. Advanced. |
-| `seeds_evaluated` | number |  | `25` | 1–1000 | starting words scored at each width. Only applies when method is streme or auto. Advanced. |
-| `seeds_refined` | number |  | `4` | 1–100 | best starting words refined into motifs. Only applies when method is streme or auto. Advanced. |
-| `refinements` | number |  | `20` | 1–200 | most rounds of refinement per motif. Only applies when method is streme or auto. Advanced. |
-| `sites_model` | `"zoops"` · `"oops"` · `"anr"` |  | `"zoops"` |  | how many sites MEME expects in each sequence. Values: zoops (None or one), oops (Exactly one), anr (Any number). Only applies when method is meme or auto. Advanced. |
-| `both_strands` | boolean |  | `true` |  | let MEME use sites on either strand of DNA. Only applies when method is meme or auto. Advanced. |
-| `palindrome` | boolean |  | `false` |  | force each motif to read the same on both strands, as a dimer's site does. Only applies when method is meme or auto. Advanced. |
-| `min_sites` | number |  | `0` | 0–100000 | fewest sites a MEME motif may have. 0 lets the model decide. Only applies when method is meme or auto. Advanced. |
-| `max_sites` | number |  | `0` | 0–100000 | most sites a MEME motif may have. 0 lets the model decide. Only applies when method is meme or auto. Advanced. |
-| `prior` | `"dirichlet"` · `"addone"` |  | `"dirichlet"` |  | what MEME adds to letter counts so a small sample is not over-read. Values: dirichlet (Simple Dirichlet), addone (Add one). Only applies when method is meme or auto. Advanced. |
-| `search_size` | number |  | `100000` | 0–2000000 | letters MEME fits motifs on; sequences beyond it are only scanned for sites. 0 fits on all of them. Only applies when method is meme or auto. Advanced. |
-| `match_threshold` | number |  | `0.5` | 0.0001–1 | highest q-value at which a known motif is listed as a match. Only applies when library is vertebrates or plants or insects or fungi or nematodes or urochordates or diatoms or custom. Advanced. |
-| `column_score` | `"ed"` · `"pearson"` · `"sandelin"` · `"kullback"` · `"allr"` |  | `"ed"` |  | how a motif's column is compared with a known one's. Values: ed (Euclidean distance), pearson (Pearson correlation), sandelin (Sandelin-Wasserman), kullback (Kullback-Leibler), allr (Average log-likelihood ratio). Only applies when library is vertebrates or plants or insects or fungi or nematodes or urochordates or diatoms or custom. Advanced. |
-| `match_both_strands` | boolean |  | `true` |  | also compare the known motif's reverse complement. Only applies when library is vertebrates or plants or insects or fungi or nematodes or urochordates or diatoms or custom. Advanced. |
-| `enrichment_threshold` | number |  | `10` | 1e-300–10000 | highest E-value at which a known motif is listed as enriched. Only applies when library is vertebrates or plants or insects or fungi or nematodes or urochordates or diatoms or custom. Advanced. |
+| `objective` | `"enrichment"` · `"central"` |  | `"enrichment"` |  | nearness to the center suits peaks cut to one length around their summits, and needs no controls. Values: enrichment (Enrichment over controls), central (Nearness to the center). Only when method is not meme. Advanced. |
+| `background_order` | number |  |  | 0–5 | length of the context the background keeps: 2 preserves triplet counts. Unset means 2 for DNA and RNA, 0 for protein. Only when method is not meme. Advanced. |
+| `holdout_fraction` | number |  | `0.1` | 0–0.5 | share of the sequences kept back to test each motif on. Only when method is not meme. Advanced. |
+| `patience` | number |  | `3` | 1–20 | stop after this many motifs in a row miss the threshold. Only when method is not meme. Advanced. |
+| `trim_controls` | boolean |  | `true` |  | cut controls to the average length of the sequences when they are longer. Only when controls is not shuffled. Advanced. |
+| `seeds_evaluated` | number |  | `25` | 1–1000 | starting words scored at each width. Only when method is not meme. Advanced. |
+| `seeds_refined` | number |  | `4` | 1–100 | best starting words refined into motifs. Only when method is not meme. Advanced. |
+| `refinements` | number |  | `20` | 1–200 | most rounds of refinement per motif. Only when method is not meme. Advanced. |
+| `sites_model` | `"zoops"` · `"oops"` · `"anr"` |  | `"zoops"` |  | how many sites MEME expects in each sequence. Values: zoops (None or one), oops (Exactly one), anr (Any number). Only when method is not streme. Advanced. |
+| `both_strands` | boolean |  | `true` |  | let MEME use sites on either strand of DNA. Only when method is not streme. Advanced. |
+| `palindrome` | boolean |  | `false` |  | force each motif to read the same on both strands, as a dimer's site does. Only when method is not streme. Advanced. |
+| `min_sites` | number |  | `0` | 0–100000 | fewest sites a MEME motif may have. 0 lets the model decide. Only when method is not streme. Advanced. |
+| `max_sites` | number |  | `0` | 0–100000 | most sites a MEME motif may have. 0 lets the model decide. Only when method is not streme. Advanced. |
+| `prior` | `"dirichlet"` · `"addone"` |  | `"dirichlet"` |  | what MEME adds to letter counts so a small sample is not over-read. Values: dirichlet (Simple Dirichlet). Only when method is not streme. Advanced. |
+| `search_size` | number |  | `100000` | 0–2000000 | letters MEME fits motifs on; sequences beyond it are only scanned for sites. 0 fits on all of them. Only when method is not streme. Advanced. |
+| `match_threshold` | number |  | `0.5` | 0.0001–1 | highest q-value at which a known motif is listed as a match. Only when library is not none. Advanced. |
+| `column_score` | `"ed"` · `"pearson"` · `"sandelin"` · `"kullback"` · `"allr"` |  | `"ed"` |  | how a motif's column is compared with a known one's. Values: ed (Euclidean distance), pearson (Pearson correlation), sandelin (Sandelin-Wasserman), kullback (Kullback-Leibler), allr (Average log-likelihood ratio). Only when library is not none. Advanced. |
+| `match_both_strands` | boolean |  | `true` |  | also compare the known motif's reverse complement. Only when library is not none. Advanced. |
+| `enrichment_threshold` | number |  | `10` | 1e-300–10000 | highest E-value at which a known motif is listed as enriched. Only when library is not none. Advanced. |
 | `seed` | number |  | `0` | 0–4294967295 | seeds the shuffled controls, the held-out sample and MEME's tie-breaks. The same seed repeats a run exactly. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -805,7 +798,7 @@ Fetch a set of proteins from a public database by query or by accession and retu
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `database` | `"swissprot"` · `"uniprotkb"` · `"uniref90"` · `"uniref50"` · `"refseq"` · `"ncbi"` · `"bvbrc"` · `"pdbj"` · `"ddbj"` |  | `"swissprot"` |  | swissprot: The part of UniProt that curators have read and annotated (UniProt Consortium: EMBL-EBI, SIB and PIR (Europe and the US)). uniprotkb: All of UniProt, proteomes and unreviewed entries included (UniProt Consortium: EMBL-EBI, SIB and PIR (Europe and the US)). uniref90: UniProt already grouped at 90% identity, one protein for each group (UniProt Consortium: EMBL-EBI, SIB and PIR (Europe and the US)). uniref50: UniProt already grouped at 50% identity, one protein for each group (UniProt Consortium: EMBL-EBI, SIB and PIR (Europe and the US)). refseq: NCBI’s reference proteins, one record for each distinct product (NCBI, National Library of Medicine (US)). ncbi: Every protein NCBI holds: GenPept, RefSeq, PDB and Swiss-Prot (NCBI, National Library of Medicine (US)). bvbrc: Proteins of bacterial and viral genomes, all annotated by one pipeline. Slow: allow half a minute (Bacterial and Viral Bioinformatics Resource Center, NIAID (US)). pdbj: Chains of experimentally solved structures (Protein Data Bank Japan). ddbj: Proteins translated from the records submitted to DDBJ, GenBank and ENA. Can take a minute (DNA Data Bank of Japan, National Institute of Genetics). Values: swissprot (Swiss-Prot), uniprotkb (UniProtKB), uniref90 (UniRef90), uniref50 (UniRef50), refseq (RefSeq), ncbi (NCBI Protein), bvbrc (BV-BRC), pdbj (PDB, from PDBj), ddbj (DDBJ). |
+| `database` | `"swissprot"` · `"uniprotkb"` · `"uniref90"` · `"uniref50"` · `"refseq"` · `"ncbi"` · `"bvbrc"` · `"pdbj"` · `"ddbj"` |  | `"swissprot"` |  | swissprot: The part of UniProt that curators have read and annotated (UniProt Consortium: EMBL-EBI, SIB and PIR (Europe and the US)). uniprotkb: All of UniProt, proteomes and unreviewed entries included (UniProt Consortium: EMBL-EBI, SIB and PIR (Europe and the US)). uniref90: UniProt already grouped at 90% identity, one protein for each group (UniProt Consortium: EMBL-EBI, SIB and PIR (Europe and the US)). uniref50: UniProt already grouped at 50% identity, one protein for each group (UniProt Consortium: EMBL-EBI, SIB and PIR (Europe and the US)). refseq: NCBI’s reference proteins, one record for each distinct product (NCBI, National Library of Medicine (US)). ncbi: Every protein NCBI holds: GenPept, RefSeq, PDB and Swiss-Prot (NCBI, National Library of Medicine (US)). bvbrc: Proteins of bacterial and viral genomes, all annotated by one pipeline. Slow: allow half a minute (Bacterial and Viral Bioinformatics Resource Center, NIAID (US)). pdbj: Chains of experimentally solved structures (Protein Data Bank Japan). ddbj: Proteins translated from the records submitted to DDBJ, GenBank and ENA. Can take a minute (DNA Data Bank of Japan, National Institute of Genetics). Values: ncbi (NCBI Protein), pdbj (PDB, from PDBj). |
 | `query` | string |  |  |  | what to look for, in the database's own syntax, for example gene:ipaH* AND taxonomy_id:620 (swissprot); proteome:UP000001006 (uniprotkb); name:hemoglobin AND count:[10 TO *] (uniref90); name:hemoglobin AND count:[10 TO *] (uniref50); ipaH[gene] AND Shigella[orgn] (refseq). Give this or accessions. |
 | `accessions` | string |  |  |  | accessions separated by spaces, commas or lines, in place of a query. For bvbrc these are genome ids, and every protein of each genome is returned; for pdbj, PDB ids. |
 | `taxon` | number |  |  | ≥ 1 | NCBI Taxonomy id to narrow a query to, descendants included, such as 562 for Escherichia coli. |
@@ -868,7 +861,7 @@ Short linear motifs in a protein: degrons, docking sites, targeting signals, cle
 | `expectCutoff` | number |  | `0.01` | 0–1 | ELM's class gate: classes whose chance probability per residue exceeds this are not scanned at all. ELM's own default is 0.01; 0 scans every class, which is the resource's “all found (before filtering)” listing. |
 | `families` | string |  | `""` |  | restrict to these ELM families, comma-separated, from CLV, DEG, DOC, LIG, MOD, TRG. Empty is no restriction and scans every family; the literal "none" is a restriction to no family and scans nothing, which is what the panel does when every family is unticked. |
 | `filterInDomains` | boolean |  | `false` |  | apply ELM's globular-domain filter, dropping motifs buried inside a folded domain. Takes the domains from `domains` when you pass them, and otherwise from the scan the Protein domains panel currently holds; with neither, the call refuses rather than silently not filtering. |
-| `domains` | string |  | `""` |  | the globular domains to bury motifs in, as `start-end` residue ranges (1-based, inclusive), comma-separated, each optionally labeled `start-end@label` so a dropped hit can say what buried it: e.g. `20-153@G3DSA:3.90.180.10, 296-341@G3DSA:3.90.180.10`. Pass the FRAGMENTS of an InterProScan domain match, not its outer span. Empty falls back to the scan the Protein domains panel holds, which is the only source the in-browser doors need. Only applies when filterInDomains is true. |
+| `domains` | string |  | `""` |  | the globular domains to bury motifs in, as `start-end` residue ranges (1-based, inclusive), comma-separated, each optionally labeled `start-end@label` so a dropped hit can say what buried it: e.g. `20-153@G3DSA:3.90.180.10, 296-341@G3DSA:3.90.180.10`. Pass the FRAGMENTS of an InterProScan domain match, not its outer span. Empty falls back to the scan the Protein domains panel holds, which is the only source the in-browser doors need. Only when filterInDomains is true. |
 | `compartments` | string |  | `""` |  | restrict to motifs whose class is annotated for these cell compartments, as GO ids, comma-separated (e.g. GO:0005634 for nucleus). Empty runs no compartment filter, which is ELM's own default. |
 | `species` | string |  | `""` |  | the species the protein comes from, as an NCBI Taxonomy id (e.g. 4932) or a scientific name (e.g. Saccharomyces cerevisiae), for ELM's taxonomic range filter: a motif whose class ELM does not place in that species' lineage is dropped, with its range. Empty runs no taxon filter, which is ELM's own default. |
 | `structuralContext` | string |  | `""` |  | score each motif's structural context, as ELM's structure filter does. Empty applies nothing, which is the panel's own default. `alphafold` uses the predicted model and yields Q_acc only. A four-character PDB id (e.g. `1crn`) uses that experimental entry and yields Q_acc, Q_sse and ELM's three-way verdict, because only a real entry has a DSSP file. Either way the protein is resolved to its UniProt entry by sequence checksum first, and the call refuses if it is not an exact match. |
@@ -929,7 +922,7 @@ Humanize an antibody variable domain by CDR grafting: find the closest human ger
 |---|---|---|---|---|---|
 | `protein` | string | **yes** |  |  | the protein sequence (one-letter amino acids); the variable domains in it are found and numbered first. |
 | `domain` | number |  | `0` |  | which variable domain to graft when the sequence holds several (0-based, in sequence order). |
-| `cdrDefinition` | `"imgt"` · `"kabat"` · `"chothia"` · `"north"` |  | `"imgt"` |  | which CDR definition decides what is grafted from the parental antibody. Values: imgt (IMGT), kabat (Kabat), chothia (Chothia), north (North). |
+| `cdrDefinition` | `"imgt"` · `"kabat"` · `"chothia"` · `"north"` |  | `"imgt"` |  | which CDR definition decides what is grafted from the parental antibody. |
 | `vGene` | string |  |  |  | use this human V germline instead of the closest one (a family, gene or allele: IGHV1, IGHV1-18, IGHV1-18*01). |
 | `jGene` | string |  |  |  | use this human J germline instead of the closest one. |
 | `top` | number |  | `0` |  | graft onto the n-th closest germline instead of the closest (0-based). |
@@ -993,7 +986,7 @@ Humanize an antibody variable domain with Sapiens, the antibody language model b
 | `protein` | string | **yes** |  |  | the protein sequence (one-letter amino acids); the variable domains in it are found and numbered first. |
 | `domain` | number |  | `0` |  | which variable domain to humanize when the sequence holds several (0-based, in sequence order). |
 | `iterations` | number |  | `1` |  | Sapiens passes, each re-scoring the previous output (BioPhi's default 1). |
-| `cdrDefinition` | `"imgt"` · `"kabat"` · `"chothia"` · `"north"` |  | `"imgt"` |  | which CDR definition marks the residues kept from the parental antibody. Values: imgt (IMGT), kabat (Kabat), chothia (Chothia), north (North). |
+| `cdrDefinition` | `"imgt"` · `"kabat"` · `"chothia"` · `"north"` |  | `"imgt"` |  | which CDR definition marks the residues kept from the parental antibody. |
 | `humanizeCdrs` | boolean |  | `false` |  | humanize the CDRs too instead of grafting the parental ones back (raises the risk of losing binding). |
 | `backmutateVernier` | boolean |  | `false` |  | also keep the parental residues at the Kabat Vernier positions, which support the CDR loops. |
 
@@ -1211,7 +1204,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ### number_antibody
 
-**Number antibody**: _Which antibody or TCR variable domains does this protein carry, how are they numbered, and which germlines are closest?_
+**Number antibody**: _Which antibody or TCR variable domains does this protein hold, where, of what chain and species, and how close is each to its closest germline?_
 
 Find antibody and T-cell-receptor variable domains in a protein sequence, number them under IMGT, Kabat, Chothia, Martin, AHo or Wolfguy, call chain type and species, and assign the closest V and J germline with percent identity. Validated against ANARCI 2026.2.13.2 on every chain of its PDB benchmark.
 
@@ -1224,8 +1217,6 @@ Find antibody and T-cell-receptor variable domains in a protein sequence, number
 - Numbering and germline assignment, not a structure or an affinity.
 - A germline identity is against the reference set we ship.
 
-**Not read from this result:** The answer is the numbering, regions and germlines, which the outputs carry; the Antibody panel's sentence joins them with antibody_liabilities' count, so neither door alone holds that reading.
-
 **Validated:** against the reference implementation by 2 golden suites.
 
 **Arguments**
@@ -1233,8 +1224,8 @@ Find antibody and T-cell-receptor variable domains in a protein sequence, number
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `protein` | string | **yes** |  |  | the protein sequence (one-letter amino acids); may hold several domains, e.g. an scFv. |
-| `scheme` | `"imgt"` · `"kabat"` · `"chothia"` · `"martin"` · `"aho"` · `"wolfguy"` |  | `"imgt"` |  | numbering scheme. Values: imgt (IMGT), kabat (Kabat), chothia (Chothia), martin (Martin (enhanced Chothia)), aho (AHo), wolfguy (Wolfguy). |
-| `cdrDefinition` | `"imgt"` · `"kabat"` · `"chothia"` · `"north"` |  | `"imgt"` |  | where CDR1-3 begin and end (abnumber's borders; North is read in Chothia numbering). Kabat, Chothia and North define H, K and L chains only; TCR domains keep IMGT's. Values: imgt (IMGT), kabat (Kabat), chothia (Chothia), north (North). |
+| `scheme` | `"imgt"` · `"kabat"` · `"chothia"` · `"martin"` · `"aho"` · `"wolfguy"` |  | `"imgt"` |  | numbering scheme. Values: martin (Martin (enhanced Chothia)). |
+| `cdrDefinition` | `"imgt"` · `"kabat"` · `"chothia"` · `"north"` |  | `"imgt"` |  | where CDR1-3 begin and end (abnumber's borders; North is read in Chothia numbering). Kabat, Chothia and North define H, K and L chains only; TCR domains keep IMGT's. |
 | `species` | (`"human"` · `"mouse"` · `"rat"` · `"rabbit"` · `"rhesus"` · `"pig"` · `"alpaca"` · `"cow"`)[] |  | `["human", "mouse"]` |  | species whose HMMs are preferred for the hit and whose germlines are searched (ANARCI's default: human and mouse). |
 | `chainTypes` | (`"H"` · `"K"` · `"L"` · `"A"` · `"B"` · `"G"` · `"D"`)[] |  | `["H", "K", "L", "A", "B", "G", "D"]` |  | chain types to number: H, K, L (antibody); A, B, G, D (TCR). Others are still listed in the hit table. |
 | `assignGermline` | boolean |  | `true` |  | assign the closest V and J germline genes. |
@@ -1249,6 +1240,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `domains` | any |  | one entry per domain: chain type, species, sequence span, numbering as [position, residue] pairs, framework and CDR regions (0-based residue spans) under cdrDefinition, germlines |
 | `chainTypes` | any |  | the chain type of each domain, in sequence order |
 | `hits` | any |  | every HMM hit over the threshold: id, E-value, bit score, start, end |
+| `cdr_residues` | any |  | every residue inside a CDR as `{ position, label }`: `position` 1-based along the protein you passed (NOT the scheme's number, which is not a position), `label` the residue with its scheme number. Wire it into `place_sites_on_structure` to read each CDR residue's exposure and antigen contacts on the Fab's own coordinates |
 
 </details>
 
@@ -1296,7 +1288,7 @@ Intrinsic disorder along a protein by FoldIndex (Prilusky 2005): I_F = 2.785·�
 | `protein` | string | **yes** |  |  | the protein sequence (unambiguous one-letter codes); wire it from translate_sequence. |
 | `window` | number |  | `51` |  | sliding window in residues, odd so a window has a centre residue to report at (default 51, the size the FoldIndex paper uses). Short windows expose single loops; long ones report whole domains. |
 | `chargeModel` | `"net"` · `"henderson-hasselbalch"` |  | `"net"` |  | 'net' counts whole charges K+R−D−E, which is what the paper does; 'henderson-hasselbalch' uses fractional charges at `pH`. They answer different questions and only the first is settled by the paper. |
-| `pH` | number |  | `7` |  | pH for the Henderson-Hasselbalch model, ignored by 'net' (default 7.0, the pH the paper's ⟨R⟩ is defined at). Only applies when chargeModel is henderson-hasselbalch. |
+| `pH` | number |  | `7` |  | pH for the Henderson-Hasselbalch model, ignored by 'net' (default 7.0, the pH the paper's ⟨R⟩ is defined at). Only when chargeModel is henderson-hasselbalch. |
 | `pKaSet` | `"EMBOSS"` · `"DTASelect"` · `"Solomons"` · `"Sillero"` · `"Rodwell"` · `"Lehninger"` · `"Toseland"` · `"Thurlkill"` · `"Nozaki"` · `"Dawson"` · `"Bjellqvist"` · `"ProMoST"` · `"IPC_protein"` · `"IPC_peptide"` · `"Vollhardt"` |  | `"IPC_protein"` |  | named pKa set for the Henderson-Hasselbalch model (default IPC_protein, which is idpr's). Values: EMBOSS (EMBOSS (Rice 2000)), DTASelect (DTASelect (Tabb 2002)), Solomons (Solomons (Solomons 1992)), Sillero (Sillero (Sillero 1989)), Rodwell (Rodwell (Rodwell 1982)), Lehninger (Lehninger (Nelson 2017)), Toseland (Toseland (Toseland 2006)), Thurlkill (Thurlkill (Thurlkill 2006)), Nozaki (Nozaki (Nozaki 1971)), Dawson (Dawson (Dawson 1989)), Bjellqvist (Bjellqvist (Bjellqvist 1994)), ProMoST (ProMoST (Halligan 2004)), IPC_protein (IPC_protein (Kozlowski 2016)), IPC_peptide (IPC_peptide (Kozlowski 2016)), Vollhardt (Vollhardt (Vollhardt 2014)). |
 | `countHistidine` | boolean |  | `false` |  | count histidine as positive in the 'net' model. False by default: the paper says charged residues at pH 7.0, and His (pKa ~6) is ~9% protonated there, so Uversky's set is K,R vs D,E; exposed because some FoldIndex descendants do count it. |
 
@@ -1326,6 +1318,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `plot.rules` | object[] |  |  |
 | `plot.rules[].y` | number |  |  |
 | `plot.rules[].label` | string |  |  |
+| `plot.xScale` | `"linear"` · `"log"` |  |  |
+| `plot.xRules` | object[] |  |  |
+| `plot.xRules[].x` | number |  |  |
+| `plot.xRules[].label` | string |  |  |
+| `plot.xRules[].name` | string |  |  |
+| `plot.points` | object[] |  |  |
+| `plot.points[].name` | string |  |  |
+| `plot.points[].x` | number[] |  |  |
+| `plot.points[].y` | number[] |  |  |
+| `plot.points[].excluded` | boolean[] |  |  |
+| `plot.points[].flagged` | boolean[] |  |  |
+| `plot.points[].low` | (number or null)[] |  |  |
+| `plot.points[].high` | (number or null)[] |  |  |
+| `plot.points[].places` | string[] |  |  |
+| `plot.bands` | object[] |  |  |
+| `plot.bands[].name` | string |  |  |
+| `plot.bands[].low` | (number or null)[] |  |  |
+| `plot.bands[].high` | (number or null)[] |  |  |
 | `meanHydropathy` | number |  | ⟨H⟩ over the whole chain: the x of the Uversky charge-hydropathy point |
 | `meanNetCharge` | number |  | \|⟨R⟩\| over the whole chain: the y of the Uversky point |
 | `boundary` | number |  | the Uversky 2000 boundary \|⟨R⟩\| = 2.785·⟨H⟩ − 1.151 evaluated at this protein's ⟨H⟩: what `meanNetCharge` is above or below |
@@ -1378,7 +1388,7 @@ Per-residue intrinsic disorder by metapredict (Emenecker, Griffith & Holehouse, 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `protein` | string | **yes** |  |  | the protein sequence; wire it from translate_sequence. |
-| `version` | `"V3"` · `"V2"` · `"V1"` |  | `"V3"` |  | which trained network: V3 (the package default), V2, or V1 (the published 2021 network). Values: V3 (V3 (default)), V2 (V2), V1 (V1 (published, legacy)). |
+| `version` | `"V3"` · `"V2"` · `"V1"` |  | `"V3"` |  | which trained network: V3 (the package default), V2, or V1 (the published 2021 network). Values: V3 (V3 (default)), V1 (V1 (published, legacy)). |
 | `threshold` | number |  |  |  | smoothed score above which a residue can seed an IDR, and per-residue score at or above which it counts as disordered. Omit for the network's own: V1 0.42, V2 and V3 0.5. |
 | `minimumIdrSize` | number |  | `12` |  | the shortest IDR the domain caller reports, in residues; also sets the smoothing window (twice this, made odd). Default 12. Advanced. |
 | `minimumFoldedDomain` | number |  | `50` |  | gaps between IDRs shorter than this are re-tested at 0.75× the threshold, so short ordered stretches inside an IDR are absorbed. Default 50. Advanced. |
@@ -1470,6 +1480,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `plot.rules` | object[] |  |  |
 | `plot.rules[].y` | number |  |  |
 | `plot.rules[].label` | string |  |  |
+| `plot.xScale` | `"linear"` · `"log"` |  |  |
+| `plot.xRules` | object[] |  |  |
+| `plot.xRules[].x` | number |  |  |
+| `plot.xRules[].label` | string |  |  |
+| `plot.xRules[].name` | string |  |  |
+| `plot.points` | object[] |  |  |
+| `plot.points[].name` | string |  |  |
+| `plot.points[].x` | number[] |  |  |
+| `plot.points[].y` | number[] |  |  |
+| `plot.points[].excluded` | boolean[] |  |  |
+| `plot.points[].flagged` | boolean[] |  |  |
+| `plot.points[].low` | (number or null)[] |  |  |
+| `plot.points[].high` | (number or null)[] |  |  |
+| `plot.points[].places` | string[] |  |  |
+| `plot.bands` | object[] |  |  |
+| `plot.bands[].name` | string |  |  |
+| `plot.bands[].low` | (number or null)[] |  |  |
+| `plot.bands[].high` | (number or null)[] |  |  |
 | `position` | any |  | per-window class: G globular, T transmembrane, S surface-seeking |
 | `segments` | any |  | runs of one class as 1-based inclusive residue spans, with their mean/peak moment |
 | `transmembrane` | number |  | how many segments are classified transmembrane |
@@ -1519,10 +1547,10 @@ Windowed physicochemical profile along a protein (ExPASy ProtScale). Pass `scale
 |---|---|---|---|---|---|
 | `protein` | string | **yes** |  |  | the protein sequence (unambiguous one-letter codes); wire it from translate_sequence. |
 | `kind` | `"hydropathy"` · `"flexibility"` · `"hydrophilicity"` · `"accessibility"` · `"interior"` |  | `"hydropathy"` |  | which profile to compute. Ignore this and pass `scaleId` to reach the full ProtScale catalogue. |
-| `scale` | `"KyteDoolitle"` · `"Aboderin"` · `"AbrahamLeo"` · `"Argos"` · `"BlackMould"` · `"BullBreese"` · `"Casari"` · `"Cid"` · `"Cowan3.4"` · `"Cowan7.5"` · `"Eisenberg"` · `"Engelman"` · `"Fasman"` · `"Fauchere"` · `"GoldSack"` · `"Guy"` · `"Jones"` · `"Juretic"` · `"Kidera"` · `"Miyazawa"` · `"Parker"` · `"Ponnuswamy"` · `"Rose"` · `"Roseman"` · `"Sweet"` · `"Tanford"` · `"Wilson"` · `"Zimmerman"` |  | `"KyteDoolitle"` |  | hydropathy scale. Values: KyteDoolitle (Kyte & Doolittle (1982)), Aboderin (Aboderin (Int J Biochem 2:537)), AbrahamLeo (Abraham & Leo (1987)), Argos (Argos (Eur J Biochem 128:565)), BlackMould (Black & Mould (1991)), BullBreese (Bull & Breese (1974)), Casari (Casari & Sippl, hydrophobic potential (JMB 224:725)), Cid (Cid (Protein Eng 5:373)), Cowan3.4 (Cowan at pH 3.4 (1990)), Cowan7.5 (Cowan at pH 7.5 (1990)), Eisenberg (Eisenberg, normalized consensus (1984)), Engelman (Engelman, transfer free energy (Annu Rev Biophys 15:321)), Fasman (Fasman (1989)), Fauchere (Fauchere (1983)), GoldSack (Goldsack & Chalifoux, free energy of mixing (J Theor Biol 39:645)), Guy (Guy, transfer free energy kcal/mol (1985)), Jones (Jones (J Theor Biol 50:167)), Juretic (Juretic (Theor Comput Chem 5:405)), Kidera (Kidera factors (J Protein Chem 4:23)), Miyazawa (Miyazawa, contact energy from 3D structures (1985)), Parker (Parker, HYDROPHILICITY from HPLC retention (1986)), Ponnuswamy (Ponnuswamy, folded-protein character (Prog Biophys Mol Biol 59:57)), Rose (Rose (1985)), Roseman (Roseman (1988)), Sweet (Sweet, optimized matching OMH (1983)), Tanford (Tanford (1962)), Wilson (Wilson, hydrophobic constants from HPLC retention (1981)), Zimmerman (Zimmerman (J Theor Biol 21:170)). Only applies when kind is hydropathy. |
-| `scaleId` | `"molecularweight"` · `"numbercodons"` · `"bulkiness"` · `"polarityzimmerman"` · `"polaritygrantham"` · `"refractivity"` · `"recognitionfactors"` · `"hphob-eisenberg"` · `"hphob-sweet"` · `"hphob-woods"` · `"hydropath-doolittle"` · `"hphob-manavalan"` · `"hphob-leo"` · `"hphob-black"` · `"hphob-breese"` · `"hphob-fauchere"` · `"hphob-guy"` · `"hphob-janin"` · `"hphob-miyazawa"` · `"hphob-argos"` · `"hphob-roseman"` · `"hphob-tanford"` · `"hphob-wolfenden"` · `"hphob-welling"` · `"hphob-wilson"` · `"hphob-parker"` · `"hphob-ph3-4"` · `"hphob-ph7-5"` · `"hphob-mobility"` · `"hplchfba"` · `"hplctfa"` · `"transmembranetendency"` · `"hplc2-1"` · `"hplc7-4"` · `"buriedresidues"` · `"accessibleresidues"` · `"hphob-chothia"` · `"hphob-rose"` · `"ratioside"` · `"averageburied"` · `"averageflexibility"` · `"alpha-helixfasman"` · `"beta-sheetfasman"` · `"beta-turnfasman"` · `"alpha-helixroux"` · `"beta-sheetroux"` · `"beta-turnroux"` · `"coilroux"` · `"alpha-helixlevitt"` · `"beta-sheetlevitt"` · `"beta-turnlevitt"` · `"totalbeta-strand"` · `"antiparallelbeta-strand"` · `"parallelbeta-strand"` · `"a-a-composition"` · `"a-a-swiss-prot"` · `"relativemutability"` · `"biopython-argos"` · `"biopython-casari"` · `"biopython-cid"` · `"biopython-engelman"` · `"biopython-fasman"` · `"biopython-goldsack"` · `"biopython-jones"` · `"biopython-juretic"` · `"biopython-kidera"` · `"biopython-ponnuswamy"` · `"biopython-zimmerman"` · `"biopython-flex"` · `"biopython-surface-accessibility"` · `"biopython-janin"` |  |  |  | any of the 57 ExPASy ProtScale scales, or the 14 Biopython tables ProtScale does not publish. Pass this INSTEAD of `kind` and `scale`, never alongside them: sending `scaleId` together with `kind` is refused by name rather than one silently winning. The panel opens on `scaleId: hydropath-doolittle`, which computes the same curve as the `kind`/`scale` defaults. Values: molecularweight (Molecular weight), numbercodons (Number of codon(s)), bulkiness (Bulkiness), polarityzimmerman (Polarity / Zimmerman), polaritygrantham (Polarity / Grantham), refractivity (Refractivity), recognitionfactors (Recognition factors), hphob-eisenberg (Hphob. / Eisenberg et al.), hphob-sweet (Hphob. OMH / Sweet et al.), hphob-woods (Hphob. / Hopp & Woods), hydropath-doolittle (Hydropath. / Kyte & Doolittle), hphob-manavalan (Hphob. / Manavalan et al.), hphob-leo (Hphob. / Abraham & Leo), hphob-black (Hphob. / Black), hphob-breese (Hphob. / Bull & Breese), hphob-fauchere (Hphob. / Fauchere et al.), hphob-guy (Hphob. / Guy), hphob-janin (Hphob. / Janin), hphob-miyazawa (Hphob. / Miyazawa et al.), hphob-argos (Hphob. / Rao & Argos), hphob-roseman (Hphob. / Roseman), hphob-tanford (Hphob. / Tanford), hphob-wolfenden (Hphob. / Wolfenden et al.), hphob-welling (Hphob. / Welling & al), hphob-wilson (Hphob. HPLC / Wilson & al), hphob-parker (Hphob. HPLC / Parker & al), hphob-ph3-4 (Hphob. HPLC pH3.4 / Cowan), hphob-ph7-5 (Hphob. HPLC pH7.5 / Cowan), hphob-mobility (Hphob. / Rf mobility), hplchfba (HPLC / HFBA retention), hplctfa (HPLC / TFA retention), transmembranetendency (Transmembrane tendency), hplc2-1 (HPLC / retention pH 2.1), hplc7-4 (HPLC / retention pH 7.4), buriedresidues (% buried residues), accessibleresidues (% accessible residues), hphob-chothia (Hphob. / Chothia), hphob-rose (Hphob. / Rose & al), ratioside (Ratio hetero end/side), averageburied (Average area buried), averageflexibility (Average flexibility), alpha-helixfasman (alpha-helix / Chou & Fasman), beta-sheetfasman (beta-sheet / Chou & Fasman), beta-turnfasman (beta-turn / Chou & Fasman), alpha-helixroux (alpha-helix / Deleage & Roux), beta-sheetroux (beta-sheet / Deleage & Roux), beta-turnroux (beta-turn / Deleage & Roux), coilroux (Coil / Deleage & Roux), alpha-helixlevitt (alpha-helix / Levitt), beta-sheetlevitt (beta-sheet / Levitt), beta-turnlevitt (beta-turn / Levitt), totalbeta-strand (Total beta-strand), antiparallelbeta-strand (Antiparallel beta-strand), parallelbeta-strand (Parallel beta-strand), a-a-composition (A.A. composition), a-a-swiss-prot (A.A. comp. in Swiss-Prot), relativemutability (Relative mutability), biopython-argos (Argos), biopython-casari (Casari & Sippl), biopython-cid (Cid et al.), biopython-engelman (Engelman (GES)), biopython-fasman (Fasman), biopython-goldsack (Gold Sack & Chalifoux), biopython-jones (Jones), biopython-juretic (Juretic et al.), biopython-kidera (Kidera et al.), biopython-ponnuswamy (Ponnuswamy), biopython-zimmerman (Zimmerman (hydrophobicity)), biopython-flex (Flexibility (Vihinen)), biopython-surface-accessibility (Surface accessibility (Emini)), biopython-janin (Janin (Biopython rounding)). |
+| `scale` | `"KyteDoolitle"` · `"Aboderin"` · `"AbrahamLeo"` · `"Argos"` · `"BlackMould"` · `"BullBreese"` · `"Casari"` · `"Cid"` · `"Cowan3.4"` · `"Cowan7.5"` · `"Eisenberg"` · `"Engelman"` · `"Fasman"` · `"Fauchere"` · `"GoldSack"` · `"Guy"` · `"Jones"` · `"Juretic"` · `"Kidera"` · `"Miyazawa"` · `"Parker"` · `"Ponnuswamy"` · `"Rose"` · `"Roseman"` · `"Sweet"` · `"Tanford"` · `"Wilson"` · `"Zimmerman"` |  | `"KyteDoolitle"` |  | hydropathy scale. Values: KyteDoolitle (Kyte & Doolittle (1982)), Aboderin (Aboderin (Int J Biochem 2:537)), AbrahamLeo (Abraham & Leo (1987)), Argos (Argos (Eur J Biochem 128:565)), BlackMould (Black & Mould (1991)), BullBreese (Bull & Breese (1974)), Casari (Casari & Sippl, hydrophobic potential (JMB 224:725)), Cid (Cid (Protein Eng 5:373)), Cowan3.4 (Cowan at pH 3.4 (1990)), Cowan7.5 (Cowan at pH 7.5 (1990)), Eisenberg (Eisenberg, normalized consensus (1984)), Engelman (Engelman, transfer free energy (Annu Rev Biophys 15:321)), Fasman (Fasman (1989)), Fauchere (Fauchere (1983)), GoldSack (Goldsack & Chalifoux, free energy of mixing (J Theor Biol 39:645)), Guy (Guy, transfer free energy kcal/mol (1985)), Jones (Jones (J Theor Biol 50:167)), Juretic (Juretic (Theor Comput Chem 5:405)), Kidera (Kidera factors (J Protein Chem 4:23)), Miyazawa (Miyazawa, contact energy from 3D structures (1985)), Parker (Parker, HYDROPHILICITY from HPLC retention (1986)), Ponnuswamy (Ponnuswamy, folded-protein character (Prog Biophys Mol Biol 59:57)), Rose (Rose (1985)), Roseman (Roseman (1988)), Sweet (Sweet, optimized matching OMH (1983)), Tanford (Tanford (1962)), Wilson (Wilson, hydrophobic constants from HPLC retention (1981)), Zimmerman (Zimmerman (J Theor Biol 21:170)). Only when kind is hydropathy. |
+| `scaleId` | `"molecularweight"` · `"numbercodons"` · `"bulkiness"` · `"polarityzimmerman"` · `"polaritygrantham"` · `"refractivity"` · `"recognitionfactors"` · `"hphob-eisenberg"` · `"hphob-sweet"` · `"hphob-woods"` · `"hydropath-doolittle"` · `"hphob-manavalan"` · `"hphob-leo"` · `"hphob-black"` · `"hphob-breese"` · `"hphob-fauchere"` · `"hphob-guy"` · `"hphob-janin"` · `"hphob-miyazawa"` · `"hphob-argos"` · `"hphob-roseman"` · `"hphob-tanford"` · `"hphob-wolfenden"` · `"hphob-welling"` · `"hphob-wilson"` · `"hphob-parker"` · `"hphob-ph3-4"` · `"hphob-ph7-5"` · `"hphob-mobility"` · `"hplchfba"` · `"hplctfa"` · `"transmembranetendency"` · `"hplc2-1"` · `"hplc7-4"` · `"buriedresidues"` · `"accessibleresidues"` · `"hphob-chothia"` · `"hphob-rose"` · `"ratioside"` · `"averageburied"` · `"averageflexibility"` · `"alpha-helixfasman"` · `"beta-sheetfasman"` · `"beta-turnfasman"` · `"alpha-helixroux"` · `"beta-sheetroux"` · `"beta-turnroux"` · `"coilroux"` · `"alpha-helixlevitt"` · `"beta-sheetlevitt"` · `"beta-turnlevitt"` · `"totalbeta-strand"` · `"antiparallelbeta-strand"` · `"parallelbeta-strand"` · `"a-a-composition"` · `"a-a-swiss-prot"` · `"relativemutability"` · `"biopython-argos"` · `"biopython-casari"` · `"biopython-cid"` · `"biopython-engelman"` · `"biopython-fasman"` · `"biopython-goldsack"` · `"biopython-jones"` · `"biopython-juretic"` · `"biopython-kidera"` · `"biopython-ponnuswamy"` · `"biopython-zimmerman"` · `"biopython-flex"` · `"biopython-surface-accessibility"` · `"biopython-janin"` |  |  |  | any of the 57 ExPASy ProtScale scales, or the 14 Biopython tables ProtScale does not publish. Pass this INSTEAD of `kind` and `scale`, never alongside them: sending `scaleId` together with `kind` is refused by name rather than one silently winning. The panel opens on `scaleId: hydropath-doolittle`, which computes the same curve as the `kind`/`scale` defaults. Values: numbercodons (Number of codon(s)), hphob-eisenberg (Hphob. / Eisenberg et al.), hphob-sweet (Hphob. OMH / Sweet et al.), hphob-woods (Hphob. / Hopp & Woods), hydropath-doolittle (Hydropath. / Kyte & Doolittle), hphob-manavalan (Hphob. / Manavalan et al.), hphob-leo (Hphob. / Abraham & Leo), hphob-breese (Hphob. / Bull & Breese), hphob-fauchere (Hphob. / Fauchere et al.), hphob-miyazawa (Hphob. / Miyazawa et al.), hphob-argos (Hphob. / Rao & Argos), hphob-wolfenden (Hphob. / Wolfenden et al.), hphob-welling (Hphob. / Welling & al), hphob-wilson (Hphob. HPLC / Wilson & al), hphob-parker (Hphob. HPLC / Parker & al), hphob-ph3-4 (Hphob. HPLC pH3.4 / Cowan), hphob-ph7-5 (Hphob. HPLC pH7.5 / Cowan), hphob-mobility (Hphob. / Rf mobility), hplchfba (HPLC / HFBA retention), hplctfa (HPLC / TFA retention), hplc2-1 (HPLC / retention pH 2.1), hplc7-4 (HPLC / retention pH 7.4), hphob-rose (Hphob. / Rose & al), ratioside (Ratio hetero end/side), averageburied (Average area buried), alpha-helixfasman (alpha-helix / Chou & Fasman), beta-sheetfasman (beta-sheet / Chou & Fasman), beta-turnfasman (beta-turn / Chou & Fasman), alpha-helixroux (alpha-helix / Deleage & Roux), beta-sheetroux (beta-sheet / Deleage & Roux), beta-turnroux (beta-turn / Deleage & Roux), coilroux (Coil / Deleage & Roux), a-a-swiss-prot (A.A. comp. in Swiss-Prot), biopython-argos (Argos), biopython-casari (Casari & Sippl), biopython-cid (Cid et al.), biopython-engelman (Engelman (GES)), biopython-fasman (Fasman), biopython-goldsack (Gold Sack & Chalifoux), biopython-jones (Jones), biopython-juretic (Juretic et al.), biopython-kidera (Kidera et al.), biopython-ponnuswamy (Ponnuswamy), biopython-zimmerman (Zimmerman (hydrophobicity)), biopython-flex (Flexibility (Vihinen)), biopython-surface-accessibility (Surface accessibility (Emini)), biopython-janin (Janin (Biopython rounding)). |
 | `normalize` | boolean |  | `false` |  | ProtScale's 'normalize the scale from 0 to 1': rescales the twenty scale values before windowing, so profiles from different scales are comparable. Requires `scaleId`. |
-| `window` | number |  | `9` |  | ProtScale window in residues, odd (default 9). IGNORED for 'flexibility', whose Vihinen parameters are only defined at 9. Only applies when kind is hydropathy or hydrophilicity or accessibility or interior. |
+| `window` | number |  | `9` |  | ProtScale window in residues, odd (default 9). IGNORED for 'flexibility', whose Vihinen parameters are only defined at 9. Only when kind is not flexibility. |
 | `edge` | number |  | `1` |  | ProtScale relative weight of the window's edge residues, 0-1 (default 1 = unweighted). |
 | `weightVariation` | `"linear"` · `"exponential"` |  | `"linear"` |  | ProtScale's weight model between the centre and the edge weight: 'linear' steps down evenly, 'exponential' decays steeply near the centre. Requires `scaleId`; identical at edge 1. |
 
@@ -1547,6 +1575,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `plot.rules` | object[] |  |  |
 | `plot.rules[].y` | number |  |  |
 | `plot.rules[].label` | string |  |  |
+| `plot.xScale` | `"linear"` · `"log"` |  |  |
+| `plot.xRules` | object[] |  |  |
+| `plot.xRules[].x` | number |  |  |
+| `plot.xRules[].label` | string |  |  |
+| `plot.xRules[].name` | string |  |  |
+| `plot.points` | object[] |  |  |
+| `plot.points[].name` | string |  |  |
+| `plot.points[].x` | number[] |  |  |
+| `plot.points[].y` | number[] |  |  |
+| `plot.points[].excluded` | boolean[] |  |  |
+| `plot.points[].flagged` | boolean[] |  |  |
+| `plot.points[].low` | (number or null)[] |  |  |
+| `plot.points[].high` | (number or null)[] |  |  |
+| `plot.points[].places` | string[] |  |  |
+| `plot.bands` | object[] |  |  |
+| `plot.bands[].name` | string |  |  |
+| `plot.bands[].low` | (number or null)[] |  |  |
+| `plot.bands[].high` | (number or null)[] |  |  |
 | `window` | number |  | window actually used (flexibility forces 9) |
 | `normalized` | boolean |  | whether the scale was rescaled to 0-1 before windowing. False for the five ProtParam kinds, which are never rescaled |
 | `weightVariation` | string |  | the ProtScale weight model the values were computed under, 'linear' or 'exponential' ('linear' for the five ProtParam kinds) |
@@ -1749,12 +1795,12 @@ RPS-BLAST a protein against NCBI's Conserved Domain Database (CDD) or one of its
 | `protein` | string |  |  |  | the protein sequence, one-letter codes; wire it from translate_sequence or read it off a CDS. |
 | `dna` | string |  |  |  | instead of `protein`: DNA whose six reading frames are sent as six proteins, labeled frame +1 … frame -3; each hit names its frame in queryLabel. |
 | `smode` | `"auto"` · `"prec"` · `"live"` |  | `"auto"` |  | NCBI's search mode: automatic uses precomputed results where they exist, precomputed never runs a search, live always runs one. Only live honours db, evalue and maxhit. Values: auto (automatic), prec (precomputed only), live (live search). |
-| `db` | string |  | `"cdd"` |  | the PSSM collection, as the live Batch CD-Search form names it (cdd, cdd_ncbi, oasis_pfam, oasis_smart …); live mode only. Only applies when smode is live. |
-| `evalue` | number |  | `0.01` | ≥ 0 | E-value cutoff; live mode only (automatic and precomputed apply 0.01). Only applies when smode is live. |
-| `maxhit` | number |  | `500` | ≥ 1 | most hits per protein; live mode only (automatic and precomputed apply 500). Only applies when smode is live. |
+| `db` | string |  | `"cdd"` |  | the PSSM collection, as the live Batch CD-Search form names it (cdd, cdd_ncbi, oasis_pfam, oasis_smart …); live mode only. Only when smode is live. |
+| `evalue` | number |  | `0.01` | ≥ 0 | E-value cutoff; live mode only (automatic and precomputed apply 0.01). Only when smode is live. |
+| `maxhit` | number |  | `500` | ≥ 1 | most hits per protein; live mode only (automatic and precomputed apply 500). Only when smode is live. |
 | `compbasedadj` | `0` · `1` · `2` · `3` |  | `1` |  | 0 no composition-based statistics · 1 composition-based statistics · 2 composition matrix adjust · 3 forced full matrix adjust. |
 | `filter` | boolean |  | `false` |  | mask low-complexity regions of the query before searching. |
-| `dmode` | `"rep"` · `"std"` · `"full"` |  | `"std"` |  | which hits come back: concise (the best hit per region), standard (the best per source database per region) or full (every hit). Values: rep (concise), std (standard), full (full). |
+| `dmode` | `"rep"` · `"std"` · `"full"` |  | `"std"` |  | which hits come back: concise (the best hit per region), standard (the best per source database per region) or full (every hit). Values: rep (concise), std (standard). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1921,8 +1967,6 @@ Find every place a transcription-factor binding motif (a position-frequency matr
 - A range threshold is relative to this matrix's range, so it is not comparable between matrices; a p-value is.
 - A p-value is per window: a 5 kb plasmid has about 10,000 windows over both strands, so p <= 1e-4 expects about one site by chance per matrix.
 
-**Not read from this result:** The matrix hits on both strands with their scores; the Optimize panel lists them per motif and writes no sentence over them.
-
 **Validated:** against the reference implementation by 3 golden suites.
 
 **Arguments**
@@ -1935,7 +1979,7 @@ Find every place a transcription-factor binding motif (a position-frequency matr
 | `jaspar_relative_threshold` | number |  | `0.8` | 0–1 | what makes a window a site for the matrices read from `motifs_jaspar`, as a fraction of each matrix's own score range. Ignored under `call_by: p_value`. Advanced. |
 | `call_by` | `"score_range"` · `"p_value"` |  | `"score_range"` |  | what makes a window a site: `score_range` uses each motif's relativeThreshold (what the optimizer removes); `p_value` uses FIMO's p-value at `max_p_value`. Values: score_range (Fraction of the score range), p_value (FIMO p-value). |
 | `max_p_value` | number |  | `0.0001` | 1e-12–1 | FIMO's threshold when calling by p-value: a window is a site when its p-value is at or below this. 1e-4 is FIMO's default. |
-| `background` | `"uniform"` · `"sequence"` |  | `"uniform"` |  | the order-0 background the p-value is computed under: `uniform` (25% each base) or `sequence` (the scanned sequence's own base composition, averaged with its complement as FIMO does). Values: uniform (Uniform), sequence (This sequence's composition). Advanced. |
+| `background` | `"uniform"` · `"sequence"` |  | `"uniform"` |  | the order-0 background the p-value is computed under: `uniform` (25% each base) or `sequence` (the scanned sequence's own base composition, averaged with its complement as FIMO does). Values: sequence (This sequence's composition). Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1946,6 +1990,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `sites` | any |  | every match, by position: motif name, start and end (0-based, end exclusive), strand, log-odds score, its fraction of the matrix's range, and its FIMO p-value |
 | `count` | number |  | how many matches in total |
 | `perMotif` | any |  | the number of matches for each motif, by name |
+| `scannedBases` | number | bp | bases scanned; with the matrix width it gives the number of windows a count of sites came out of |
 
 </details>
 

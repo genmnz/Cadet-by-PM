@@ -104,15 +104,15 @@ A QC gate. Compares a wired value against a threshold and PASSES or FAILS the pi
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `value` | number | **yes** |  |  | the value to check · wire a number (cut count, product size, tip count, Tm) or any output; a list is compared by its length. |
-| `operator` | `"=="` · `"!="` · `">"` · `">="` · `"<"` · `"<="` · `"between"` · `"in"` · `"not_in"` · `"contains"` · `"is_true"` · `"not_empty"` |  | `">="` |  | how to compare. Values: == (equals), != (does not equal), > (greater than), >= (at least), < (less than), <= (at most), between (between (inclusive)), in (is one of), not_in (is none of), contains (contains text), is_true (is true), not_empty (is not empty). |
-| `threshold` | number |  |  |  | the value to compare against. Leave it unset and wire `against` instead to compare two steps. Only applies when operator is == or != or > or >= or < or <=. |
-| `against` | number |  |  |  | optional: compare against another step's value instead of the fixed threshold. When wired, this wins over `threshold`. Only applies when operator is == or != or > or >= or < or <=. |
-| `against_factor` | number |  | `1` |  | multiply the compared-against value by this first, so `at least twice the smallest band` is one gate rather than an arithmetic step. Only applies when operator is == or != or > or >= or < or <=. |
-| `against_offset` | number |  | `0` |  | then add this, so `within 50 bp of the predicted size` is expressible against a computed value. Only applies when operator is == or != or > or >= or < or <=. |
-| `min` | number |  |  |  | lower bound, inclusive. Only applies when operator is between. |
-| `max` | number |  |  |  | upper bound, inclusive. Only applies when operator is between. |
-| `set` | string[] |  |  |  | the values the checked value must be one of (or none of), compared as text, so `1` matches 1. Only applies when operator is in or not_in. |
-| `text` | string |  |  |  | the text the value must contain. Only applies when operator is contains. |
+| `operator` | `"=="` · `"!="` · `">"` · `">="` · `"<"` · `"<="` · `"between"` · `"in"` · `"not_in"` · `"contains"` · `"is_true"` · `"not_empty"` |  | `">="` |  | how to compare. Values: == (equals), != (does not equal), > (greater than), >= (at least), < (less than), <= (at most), between (between (inclusive)), in (is one of), not_in (is none of), contains (contains text), not_empty (is not empty). |
+| `threshold` | number |  |  |  | the value to compare against. Leave it unset and wire `against` instead to compare two steps. Only when operator is == or != or > or >= or < or <=. |
+| `against` | number |  |  |  | optional: compare against another step's value instead of the fixed threshold. When wired, this wins over `threshold`. Only when operator is == or != or > or >= or < or <=. |
+| `against_factor` | number |  | `1` |  | multiply the compared-against value by this first, so `at least twice the smallest band` is one gate rather than an arithmetic step. Only when operator is == or != or > or >= or < or <=. |
+| `against_offset` | number |  | `0` |  | then add this, so `within 50 bp of the predicted size` is expressible against a computed value. Only when operator is == or != or > or >= or < or <=. |
+| `min` | number |  |  |  | lower bound, inclusive. Only when operator is between. |
+| `max` | number |  |  |  | upper bound, inclusive. Only when operator is between. |
+| `set` | string[] |  |  |  | the values the checked value must be one of (or none of), compared as text, so `1` matches 1. Only when operator is in or not_in. |
+| `text` | string |  |  |  | the text the value must contain. Only when operator is contains. |
 | `label` | string |  |  |  | what this gate is checking, in your words: it becomes the message when the gate fails (e.g. 'single EcoRI site'). |
 | `report_only` | boolean |  | `false` |  | report the verdict instead of stopping the run: wire `passed` (or `failed`) into another step's condition to choose a branch. |
 | `record` | string |  |  |  | optional: the record this gate is guarding. It comes straight back out of the `record` output when the check passes, so the gate sits in the middle of a chain. |
@@ -687,7 +687,7 @@ What can run next, and what each next step would add. Give it a tool whose run j
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `after` | string |  |  |  | the tool whose run just finished: its declared outputs are what is in hand. Leave unset and give `output_types` instead. |
-| `output_types` | string[] |  |  |  | the port types in hand, when no single tool produced them (`record`, `sequence`, `sites`, `bands`, `starsites`, `counts`, `svg`, `series`, `matrix`, `protocol`, `codonTable`, `tree`, `alignment`, `variantSet`, `measurement`, `expressionTable`, `peptideEvidence`, `residueSites`, `structure`, `guideSet`, `molecule`, `allelicProfile`). |
+| `output_types` | string[] |  |  |  | the port types in hand, when no single tool produced them (`record`, `sequence`, `sites`, `bands`, `starsites`, `counts`, `svg`, `series`, `matrix`, `protocol`, `codonTable`, `tree`, `alignment`, `variantSet`, `measurement`, `expressionTable`, `peptideEvidence`, `residueSites`, `structure`, `guideSet`, `molecule`, `allelicProfile`, `geneSet`). |
 | `target_type` | string |  |  |  | optional: the output type you want to reach. Returns the shortest chains of tools that get there. |
 | `max_steps` | number |  | `3` | 1–6 | longest chain to consider when a `target_type` is given. |
 | `read_only` | boolean |  | `false` |  | keep only steps that write nothing. |

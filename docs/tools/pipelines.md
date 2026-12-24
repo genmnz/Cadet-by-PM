@@ -2,7 +2,7 @@
 
 _Chain tools into reproducible workflows, export records, keep lab notes._
 
-16 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+17 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -19,6 +19,7 @@ _Chain tools into reproducible workflows, export records, keep lab notes._
 | [`get_construction_history`](#get_construction_history) | What was this construct built from, by which recorded operations? |
 | [`list_workflow_templates`](#list_workflow_templates) | The built-in starter workflows: id, name, what each does and which tools it chains. |
 | [`plan_rnaseq_experiment`](#plan_rnaseq_experiment) | For an RNA-seq experiment testing thousands of genes at a target false discovery rate, how many biological replicates per group are needed, and what power does a given number give? |
+| [`quantify_reporters`](#quantify_reporters) | How much of each spectrum's peptide, and of each protein, came from each labeled sample? |
 | [`read_answer_window`](#read_answer_window) | Read one window of an answer that came back cut to the size budget: the tool, the same arguments, the field its notice named, and which items or characters to return. |
 | [`remember_lab_preference`](#remember_lab_preference) | Remember the polymerase, primer window and expression host this lab uses. |
 | [`run_workflow`](#run_workflow) | Run a workflow graph: nodes naming tools, wires carrying one node’s output into another’s input, $whenExpression to make a step conditional, and scatter to run a step once per element of a list. |
@@ -213,8 +214,8 @@ Write a construct's recorded build out as a document: a methods section, a step 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `document` | string |  |  |  | File id or name. The focused document when omitted, exactly as the panel. |
-| `format` | `"methods"` · `"steps_csv"` · `"record_json"` · `"genbank"` · `"opencloning"` · `"queen_script"` · `"sbol"` |  | `"methods"` |  | which document to write. `methods` is the default because it is the panel’s first row and the only one every source can produce; the other six each need something of the record, and asking for one a source cannot carry is refused by name rather than answered with an empty file. Values: methods (Methods (Markdown)), steps_csv (Steps (CSV)), record_json (Full record (JSON)), genbank (GenBank with construction history), opencloning (OpenCloning document (JSON)), queen_script (Reconstruction script (Python)), sbol (SBOL 2 construction record). |
-| `sbol_syntax` | `"rdfxml"` · `"turtle"` · `"ntriples"` · `"nquads"` · `"trig"` · `"jsonld"` |  | `"rdfxml"` |  | which RDF syntax to write the SBOL record in. SBOL is RDF and the six concrete syntaxes encode ONE graph, so this changes how the document is written down and never what it says. `rdfxml` is the default because it is what the writer composes and what libSBOLj validates; the rest are re-serialised from that exact document. Ignored unless `format` is `sbol`, and saying so is refused rather than silently dropped. Values: rdfxml (RDF/XML), turtle (Turtle), ntriples (N-Triples), nquads (N-Quads), trig (TriG), jsonld (JSON-LD). Only applies when format is sbol. |
+| `format` | `"methods"` · `"steps_csv"` · `"record_json"` · `"genbank"` · `"opencloning"` · `"queen_script"` · `"sbol"` |  | `"methods"` |  | which document to write. `methods` is the default because it is the panel’s first row and the only one every source can produce; the other six each need something of the record, and asking for one a source cannot carry is refused by name rather than answered with an empty file. Values: methods (Methods (Markdown)), record_json (Full record (JSON)), genbank (GenBank with construction history), opencloning (OpenCloning document (JSON)), queen_script (Reconstruction script (Python)), sbol (SBOL 2 construction record). |
+| `sbol_syntax` | `"rdfxml"` · `"turtle"` · `"ntriples"` · `"nquads"` · `"trig"` · `"jsonld"` |  | `"rdfxml"` |  | which RDF syntax to write the SBOL record in. SBOL is RDF and the six concrete syntaxes encode ONE graph, so this changes how the document is written down and never what it says. `rdfxml` is the default because it is what the writer composes and what libSBOLj validates; the rest are re-serialised from that exact document. Ignored unless `format` is `sbol`, and saying so is refused rather than silently dropped. Only when format is sbol. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -279,9 +280,9 @@ Render the open record's map to a publication SVG string, circular or linear: th
 | `legend` | boolean |  | `false` |  | add a colour key on its own strip below the map. |
 | `font` | `"sans"` · `"serif"` · `"mono"` |  | `"sans"` |  | figure font · one of the three stacks that survive an SVG-to-PDF conversion without substitution. |
 | `layout` | `"circular"` · `"linear"` |  | `"circular"` |  | circular: the ring; linear: the record unrolled into rows, features in lanes under a ruler and sites above it. |
-| `show_bases` | boolean |  | `false` |  | linear only: draw both strands' bases over the ruler; rows wrap to keep each base readable. Only applies when layout is linear. |
-| `start` | number |  |  | ≥ 1 | linear only: first base of the window to draw (1-based); left unset, the record's first base. In bp. Only applies when layout is linear. |
-| `end` | number |  |  | ≥ 1 | linear only: last base of the window to draw (1-based, inclusive); left unset, the record's last base. In bp. Only applies when layout is linear. |
+| `show_bases` | boolean |  | `false` |  | linear only: draw both strands' bases over the ruler; rows wrap to keep each base readable. Only when layout is linear. |
+| `start` | number |  |  | ≥ 1 | linear only: first base of the window to draw (1-based); left unset, the record's first base. In bp. Only when layout is linear. |
+| `end` | number |  |  | ≥ 1 | linear only: last base of the window to draw (1-based, inclusive); left unset, the record's last base. In bp. Only when layout is linear. |
 | `enzymes` | string[] |  |  |  | enzymes whose cut sites fill the site ring: resolved against the bundled cut catalog (REBASE spellings; smaller than the REBASE dossier the editor shows). Left unset, the run uses your active enzyme collection; with none active the ring is drawn empty rather than silently filled. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -347,11 +348,11 @@ Write a DNA origami design as oxDNA input (a configuration .dat and a topology .
 | `scaffold_strand` | number |  | `1` | ≥ 1 | which scaffold strand gets the sequence when the design has more than one, counted from 1 in file order. Advanced. |
 | `circular_start` | string |  |  |  | only for a circular scaffold path: the domain 5′ end the sequence starts at, written helix[offset] as cadnano names it. Empty starts where the file's walk closed the loop. Advanced. |
 | `staples` | `"drawn"` · `"auto"` · `"auto_break"` |  | `"drawn"` |  | which staples: the ones the design file draws, or new ones routed over the scaffold by cadnano's Auto-staple, optionally cut to length by cadnano's AutoBreak. Routing needs a cadnano design (v2, or cadnano 2.5's v3 read as its own v2 export), whose lattice it uses. Values: drawn (As drawn in the file), auto (Auto-staple), auto_break (Auto-staple, then AutoBreak). |
-| `lattice` | `"honeycomb"` · `"square"` |  | `"honeycomb"` |  | the lattice Auto-staple crosses over on. A cadnano v2 file does not record it: a base count that is a multiple of 32 only is square and of 21 only is honeycomb, and this is used only where the count decides neither. Values: honeycomb (Honeycomb (21 bases per period)), square (Square (32 bases per period)). Only applies when staples is auto or auto_break. Advanced. |
-| `min_length` | number |  | `15` | ≥ 1 | AutoBreak: the shortest staple a cut may leave. In nt. Only applies when staples is auto_break. |
-| `max_length` | number |  | `60` | ≥ 1 | AutoBreak: the longest staple a cut may leave. In nt. Only applies when staples is auto_break. |
-| `target_length` | number |  | `35` | ≥ 1 | AutoBreak: the staple length the cuts aim for; the cuts chosen deviate least from it in total. cadnano's dialog shows 49 but always applies 35. In nt. Only applies when staples is auto_break. |
-| `min_leg` | number |  | `3` | ≥ 2 | AutoBreak: the fewest bases a cut leaves between itself and a crossover. In nt. Only applies when staples is auto_break. Advanced. |
+| `lattice` | `"honeycomb"` · `"square"` |  | `"honeycomb"` |  | the lattice Auto-staple crosses over on. A cadnano v2 file does not record it: a base count that is a multiple of 32 only is square and of 21 only is honeycomb, and this is used only where the count decides neither. Values: honeycomb (Honeycomb (21 bases per period)), square (Square (32 bases per period)). Only when staples is not drawn. Advanced. |
+| `min_length` | number |  | `15` | ≥ 1 | AutoBreak: the shortest staple a cut may leave. In nt. Only when staples is auto_break. |
+| `max_length` | number |  | `60` | ≥ 1 | AutoBreak: the longest staple a cut may leave. In nt. Only when staples is auto_break. |
+| `target_length` | number |  | `35` | ≥ 1 | AutoBreak: the staple length the cuts aim for; the cuts chosen deviate least from it in total. cadnano's dialog shows 49 but always applies 35. In nt. Only when staples is auto_break. |
+| `min_leg` | number |  | `3` | ≥ 2 | AutoBreak: the fewest bases a cut leaves between itself and a crossover. In nt. Only when staples is auto_break. Advanced. |
 | `format` | `"oxdna"` · `"oxview"` |  | `"oxdna"` |  | which files to write: oxDNA's configuration and topology, or one oxView file. Values: oxdna (oxDNA (.dat and .top)), oxview (oxView (.oxview)). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -463,6 +464,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `lastBaseKept` | number |  | 1-based inclusive |
 | `trimUsed` | string |  | which trim actually ran. `auto` answers `window` on a file with no Mott record, so a pipeline that assumed otherwise trimmed on a threshold nobody chose: the same trap `trim_trace`'s `methodUsed` exists for |
 | `reading` | string |  | the same sentence the editor shows for this export, generated from it |
+| `cautions` | any |  | what this export does and does not carry: the per-base quality on a target that cannot hold it, manual calls, annotations, and bases the bounds cut |
+| `counts` | any |  | the accounting: calls in the trace file, bases written, and the manual calls and annotations carried |
 
 </details>
 
@@ -524,6 +527,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `origin` | string |  | the record this was decoded out of, which is NOT always the document asked for: a file with no history falls back to the project, and this names what actually answered |
 | `enzymes` | any |  | the enzymes this build cut with, as the history records them |
 | `derivation` | any |  | the chain behind the answer: this history ← decoder ← read from ← graded against. The last link is absent for a build recorded here, which has no oracle behind it |
+| `analysis` | any |  | what the record is evidence of, and the shape of the build: headed notes generated from this decode, the same tier the panel shows under its headline |
+| `counts` | any |  | the accounting behind the sentence: recorded steps, steps the filters kept, starting materials, rounds and enzymes |
 | `depth` | number |  | longest chain of operations from a starting material to the construct: 1 is a single round, and more means it was built on builds |
 | `graph` | any |  | the lineage itself: `levels`, the molecule names by round with the starting materials at 0, and `edges`, every parent → product pair. This is the Graph and Lineage tabs’ own derivation, and without it a caller holding `steps` would have to rebuild it from the recorded commands |
 | `process_flow` | any |  | the build as named processes: `groups` (the author’s process names, each with its operations in execution order), `operations` (the quinable call, its depth, what it consumed and produced, and its recorded arguments), and `depth`. Absent for a record that carries no re-executable command list (only a QUEEN history does) and `unavailable` with the upstream reason for the one build shape QUEEN cannot draw itself |
@@ -607,24 +612,24 @@ How many biological replicates an RNA-seq experiment needs when the question is 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `method` | `"exact"` · `"average_power"` |  | `"exact"` |  | which question. `exact` powers one prognostic gene with the exact negative-binomial test at an α derived from the FDR; `average_power` asks what the mean power across genes is when each gene's effect is drawn from a normal. Values: exact (Exact negative-binomial test), average_power (Average power across genes). |
-| `solve_for` | `"n"` · `"power"` |  | `"n"` |  | size the experiment, or score a design you already have. Values: n (Replicates per group), power (Power). |
+| `solve_for` | `"n"` · `"power"` |  | `"n"` |  | size the experiment, or score a design you already have. Values: n (Replicates per group). |
 | `power` | number |  | `0.8` | 0–1 | the power to reach, when solving n. |
-| `n` | number |  |  | ≥ 2 | biological replicates in the control group, when solving power. Only applies when solve_for is power. |
+| `n` | number |  |  | ≥ 2 | biological replicates in the control group, when solving power. Only when solve_for is power. |
 | `fdr` | number |  | `0.05` | 0–1 | the false discovery rate to control across the experiment. |
-| `m` | number |  | `20000` | ≥ 2 | genes tested. Only applies when method is exact. |
-| `m1` | number |  | `200` | ≥ 1 | genes expected to be differentially expressed. Only applies when method is exact. |
-| `fold_change` | number |  | `2` | ≥ 0 | ρ, the minimum fold change to detect in a prognostic gene. Only applies when method is exact. |
-| `count` | number |  | `5` | ≥ 0 | λ₀, the average read count for a prognostic gene in the control group. Only applies when method is exact. |
-| `dispersion` | number |  | `0.5` | ≥ 0 | φ₀, the negative-binomial dispersion of a prognostic gene: the square of the biological coefficient of variation. Only applies when method is exact. |
-| `size_ratio` | number |  | `1` | ≥ 0 | k, the ratio of treatment to control group size. Only applies when method is exact. Advanced. |
-| `normalization_ratio` | number |  | `1` | ≥ 0 | w, the ratio of the two groups' normalization factors. Only applies when method is exact. Advanced. |
-| `counts` | number[] |  |  |  | a pilot's average read count per gene. With `dispersions`, the power is computed for each of these genes and averaged, instead of for one idealised gene. Only applies when method is exact. |
-| `dispersions` | number[] |  |  |  | the dispersion of each gene in `counts`, in the same order. Only applies when method is exact. |
-| `effect_mean` | number |  | `1.2` |  | the mean of the normal each gene's true log-fold-change is drawn from. Only applies when method is average_power. |
-| `effect_sd` | number |  | `0.1` | ≥ 0 | the spread of those true effects ACROSS genes; 0 would make every gene identical. Only applies when method is average_power. |
-| `sigma` | number |  | `1` | ≥ 0 | the common within-gene standard deviation on that scale. Only applies when method is average_power. |
-| `pi0` | number[] |  |  |  | the proportion of genes with no effect. A list asks the question once per proportion, which is how the answer's sensitivity to it is read. Only applies when method is average_power. |
-| `max_n` | number |  | `35` | ≥ 3 | the largest replicate count to search. Only applies when method is average_power. Advanced. |
+| `m` | number |  | `20000` | ≥ 2 | genes tested. Only when method is exact. |
+| `m1` | number |  | `200` | ≥ 1 | genes expected to be differentially expressed. Only when method is exact. |
+| `fold_change` | number |  | `2` | ≥ 0 | ρ, the minimum fold change to detect in a prognostic gene. Only when method is exact. |
+| `count` | number |  | `5` | ≥ 0 | λ₀, the average read count for a prognostic gene in the control group. Only when method is exact. |
+| `dispersion` | number |  | `0.5` | ≥ 0 | φ₀, the negative-binomial dispersion of a prognostic gene: the square of the biological coefficient of variation. Only when method is exact. |
+| `size_ratio` | number |  | `1` | ≥ 0 | k, the ratio of treatment to control group size. Only when method is exact. Advanced. |
+| `normalization_ratio` | number |  | `1` | ≥ 0 | w, the ratio of the two groups' normalization factors. Only when method is exact. Advanced. |
+| `counts` | number[] |  |  |  | a pilot's average read count per gene. With `dispersions`, the power is computed for each of these genes and averaged, instead of for one idealised gene. Only when method is exact. |
+| `dispersions` | number[] |  |  |  | the dispersion of each gene in `counts`, in the same order. Only when method is exact. |
+| `effect_mean` | number |  | `1.2` |  | the mean of the normal each gene's true log-fold-change is drawn from. Only when method is average_power. |
+| `effect_sd` | number |  | `0.1` | ≥ 0 | the spread of those true effects ACROSS genes; 0 would make every gene identical. Only when method is average_power. |
+| `sigma` | number |  | `1` | ≥ 0 | the common within-gene standard deviation on that scale. Only when method is average_power. |
+| `pi0` | number[] |  |  |  | the proportion of genes with no effect. A list asks the question once per proportion, which is how the answer's sensitivity to it is read. Only when method is average_power. |
+| `max_n` | number |  | `35` | ≥ 3 | the largest replicate count to search. Only when method is average_power. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -649,6 +654,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `curve.rules` | object[] |  |  |
 | `curve.rules[].y` | number |  |  |
 | `curve.rules[].label` | string |  |  |
+| `curve.xScale` | `"linear"` · `"log"` |  |  |
+| `curve.xRules` | object[] |  |  |
+| `curve.xRules[].x` | number |  |  |
+| `curve.xRules[].label` | string |  |  |
+| `curve.xRules[].name` | string |  |  |
+| `curve.points` | object[] |  |  |
+| `curve.points[].name` | string |  |  |
+| `curve.points[].x` | number[] |  |  |
+| `curve.points[].y` | number[] |  |  |
+| `curve.points[].excluded` | boolean[] |  |  |
+| `curve.points[].flagged` | boolean[] |  |  |
+| `curve.points[].low` | (number or null)[] |  |  |
+| `curve.points[].high` | (number or null)[] |  |  |
+| `curve.points[].places` | string[] |  |  |
+| `curve.bands` | object[] |  |  |
+| `curve.bands[].name` | string |  |  |
+| `curve.bands[].low` | (number or null)[] |  |  |
+| `curve.bands[].high` | (number or null)[] |  |  |
 | `rows` | any |  | each (n, power) the search evaluated, one row per n in n order, or every (pi0, n, power) for average power |
 | `perGene` | any |  | the power of each gene in `counts`, when a pilot distribution was given |
 | `rCall` | string or null |  | the R call that reproduces the answer |
@@ -661,6 +684,82 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "plan_rnaseq_experiment",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### quantify_reporters
+
+**Quantify reporters**: _How much of each spectrum's peptide, and of each protein, came from each labeled sample?_
+
+Compare labeled samples in a TMT, TMTpro or iTRAQ run (MGF or mzML): reads every spectrum's reporter ions, corrects the reagent's isotope impurities and, given the identified peptides and the protein database, adds them up into each protein's abundance per sample. Validated against OpenMS IsobaricQuantifier and PeptideAndProteinQuant on PXD000001.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The kit chosen is the one the samples were labeled with; the median offset of each channel shows when it is not.
+- The impurity percentages are the reagent lot's. The defaults are typical values, not your lot's.
+
+**Does not:**
+- Relative amounts between samples of one peptide or protein, not absolute amounts, and not comparable between proteins.
+- Peptides isolated together share their reporters, which pulls ratios toward 1; precursor purity is not measured here.
+- MS2 reporters only: a run that measured them in MS3 scans is not read.
+- No test of significance: that needs replicates across the channels.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `run` | string | **yes** |  |  | the run file's contents, MGF or mzML with its spectra centroided; only MS/MS (MS level 2) scans are used. |
+| `kit` | `"TMT 6-plex (127N, 129N)"` · `"TMT 6-plex (127C, 129C)"` · `"TMT 10-plex"` · `"TMT 11-plex"` · `"TMTpro 16-plex"` · `"TMTpro 18-plex"` · `"iTRAQ 4-plex"` · `"iTRAQ 8-plex"` | **yes** |  |  | the reagent set the samples were labeled with. The two 6-plex sets differ by 6 mTh at 127 and 129. |
+| `tolerance` | number |  | `0.002` | ≥ 0 | a reporter must lie closer than this to its channel's m/z. In Th. |
+| `minIntensity` | number |  | `0` | ≥ 0 | a weaker reporter counts as absent. |
+| `completeOnly` | boolean |  | `false` |  | leave out a spectrum in which any channel is absent. |
+| `correctImpurities` | boolean |  | `true` |  | give back to each channel the signal its reagent leaks into its neighbors. |
+| `impurities` | string |  | `""` |  | one line per channel in the kit's order, percentages split by slashes as on the data sheet, NA where the sheet has none; empty uses typical values. Only when correctImpurities is true. |
+| `normalizeTo` | string |  |  |  | divide each channel by its median ratio to this one, which assumes most peptides are unchanged; empty leaves intensities as measured. |
+| `psms` | string |  | `""` |  | the matches to add up into proteins, as search_spectra writes them: a table with spectrum (its number in the run, or its title), peptide, charge and score. Leave out matches you do not trust. |
+| `database` | string |  | `""` |  | the proteins searched, as FASTA. Only when psms is set. |
+| `topN` | number |  | `3` | ≥ 0 | average this many of each protein's most abundant peptides; 0 uses them all. Only when psms is set. |
+| `includeAll` | boolean |  | `false` |  | report a protein with fewer peptides than that from the ones it has. Only when psms is set. |
+| `aggregate` | `"median"` · `"mean"` · `"weighted mean"` · `"sum"` |  | `"median"` |  | how a protein's peptides become one number. Only when psms is set. |
+| `fixPeptides` | boolean |  | `false` |  | choose one set of peptides per protein for all channels, so a ratio never compares different peptides. Only when psms is set. |
+| `equalizeChannels` | boolean |  | `false` |  | scale each channel so its median peptide abundance is the same, which removes unequal loading and assumes most proteins are unchanged. Only when psms is set. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `table` | string or null |  | one tab-separated row per spectrum: its number in the run, its peptide when given, one intensity per channel (0 is absent) and its title |
+| `channels` | any |  | per channel: name, m/z, spectra with a reporter, median offset from the expected m/z (Th), normalization factor |
+| `quantified` | number or null |  | spectra with at least one reporter |
+| `proteins` | any |  | with identified peptides: per protein its accessions (more than one when the evidence cannot tell them apart), spectra, peptides and abundance per channel, null where too few peptides were seen |
+| `proteinTable` | string or null |  | the same proteins as a tab-separated table |
+| `method` | string or null |  | how the reporters were read, corrected and added up, named |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "quantify_reporters",
+  "arguments": {
+    "run": "<string>",
+    "kit": "TMT 6-plex (127N, 129N)",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -727,8 +826,8 @@ Remember what this lab uses, so the PCR program, primer design and codon optimiz
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `polymerase` | `"keep"` · `"taq"` · `"dbd"` |  | `"keep"` |  | the polymerase family the PCR program starts on, or `keep` to leave the saved one as it is. Values: keep (Keep as saved), taq (Taq), dbd (Phusion / Q5 (DNA-binding domain)). |
-| `polymerase_product` | `"generic"` · `"takara-taq"` · `"takara-ex-taq"` · `"takara-la-taq"` · `"takara-ex-premier"` · `"primestar-gxl"` · `"primestar-hs"` · `"primestar-max"` · `"primestar-longseq"` · `"cloneamp-hifi"` · `"speedstar-hs"` · `"terra-direct"` · `"titanium-taq"` · `"advantage-hd"` · `"qiagen-taq"` · `"qiagen-hotstartaq"` |  | `"generic"` |  | the cataloged product within that family, or `generic` for the preset alone. Values: generic (Generic preset (no datasheet)), takara-taq (Takara Bio · TaKaRa Taq / EmeraldAmp GT), takara-ex-taq (Takara Bio · TaKaRa Ex Taq / EmeraldAmp MAX), takara-la-taq (Takara Bio · TaKaRa LA Taq), takara-ex-premier (Takara Bio · TaKaRa Ex Premier), primestar-gxl (Takara Bio · PrimeSTAR GXL DNA Polymerase), primestar-hs (Takara Bio · PrimeSTAR HS DNA Polymerase), primestar-max (Takara Bio · PrimeSTAR Max DNA Polymerase Ver.2), primestar-longseq (Takara Bio · PrimeSTAR LongSeq DNA Polymerase), cloneamp-hifi (Takara Bio · CloneAmp HiFi PCR Premix), speedstar-hs (Takara Bio · SpeedSTAR HS DNA Polymerase), terra-direct (Takara Bio · Terra PCR Direct Polymerase Mix), titanium-taq (Takara Bio · Titanium Taq DNA Polymerase), advantage-hd (Takara Bio · Advantage HD Polymerase Mix), qiagen-taq (QIAGEN · Taq DNA Polymerase), qiagen-hotstartaq (QIAGEN · HotStarTaq DNA Polymerase). Only applies when polymerase is taq or dbd. |
+| `polymerase` | `"keep"` · `"taq"` · `"dbd"` |  | `"keep"` |  | the polymerase family the PCR program starts on, or `keep` to leave the saved one as it is. Values: keep (Keep as saved), dbd (Phusion / Q5 (DNA-binding domain)). |
+| `polymerase_product` | `"generic"` · `"takara-taq"` · `"takara-ex-taq"` · `"takara-la-taq"` · `"takara-ex-premier"` · `"primestar-gxl"` · `"primestar-hs"` · `"primestar-max"` · `"primestar-longseq"` · `"cloneamp-hifi"` · `"speedstar-hs"` · `"terra-direct"` · `"titanium-taq"` · `"advantage-hd"` · `"qiagen-taq"` · `"qiagen-hotstartaq"` |  | `"generic"` |  | the cataloged product within that family, or `generic` for the preset alone. Values: generic (Generic preset (no datasheet)), takara-taq (Takara Bio · TaKaRa Taq / EmeraldAmp GT), takara-ex-taq (Takara Bio · TaKaRa Ex Taq / EmeraldAmp MAX), takara-la-taq (Takara Bio · TaKaRa LA Taq), takara-ex-premier (Takara Bio · TaKaRa Ex Premier), primestar-gxl (Takara Bio · PrimeSTAR GXL DNA Polymerase), primestar-hs (Takara Bio · PrimeSTAR HS DNA Polymerase), primestar-max (Takara Bio · PrimeSTAR Max DNA Polymerase Ver.2), primestar-longseq (Takara Bio · PrimeSTAR LongSeq DNA Polymerase), cloneamp-hifi (Takara Bio · CloneAmp HiFi PCR Premix), speedstar-hs (Takara Bio · SpeedSTAR HS DNA Polymerase), terra-direct (Takara Bio · Terra PCR Direct Polymerase Mix), titanium-taq (Takara Bio · Titanium Taq DNA Polymerase), advantage-hd (Takara Bio · Advantage HD Polymerase Mix), qiagen-taq (QIAGEN · Taq DNA Polymerase), qiagen-hotstartaq (QIAGEN · HotStarTaq DNA Polymerase). Only when polymerase is not keep. |
 | `primer_length_min` | number |  |  | ≥ 1 | shortest primer, nt. |
 | `primer_length_max` | number |  |  | ≥ 1 | longest primer, nt. |
 | `primer_gc_min` | number |  |  | 0–100 | lowest primer GC, %. |

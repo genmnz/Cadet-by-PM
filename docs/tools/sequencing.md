@@ -2,7 +2,7 @@
 
 _Trace reading, base calling, construct verification, read QC and alignment to a reference._
 
-29 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+37 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -15,22 +15,30 @@ _Trace reading, base calling, construct verification, read QC and alignment to a
 | [`call_bisulfite_methylation`](#call_bisulfite_methylation) | What fraction of reads reads each cytosine of this region as methylated, per context and strand, in this bisulfite or EM-seq library? |
 | [`call_mixed_bases_from_trace`](#call_mixed_bases_from_trace) | Where does a second allele sit under the primary call? |
 | [`call_rna_editing`](#call_rna_editing) | Which positions does the RNA read differently from the genome, and what does each change do to the protein? |
+| [`compare_phasings`](#compare_phasings) | How far apart are two phasings of one sample, and where do they disagree? |
 | [`compare_reads_to_reference`](#compare_reads_to_reference) | Where do this set of reads, aligned in one frame, differ from the reference, and what does each change do to the protein? |
 | [`consensus_from_traces`](#consensus_from_traces) | What is the consensus of these one or two reads? |
 | [`demultiplex_reads`](#demultiplex_reads) | Which index did each read come from, and how many cannot be assigned reliably? |
 | [`detect_kinetic_modifications`](#detect_kinetic_modifications) | Which bases of this reference make the polymerase pause longer than unmodified DNA would according to these PacBio subreads' kinetics, which modification (m6A, m4C, 5mC) explains each pause, and in what fraction of th… |
 | [`draw_trace`](#draw_trace) | Draw this window of the read as a figure. |
 | [`fastq_qc`](#fastq_qc) | Is this FASTQ run fit to use, module by module, the way a FastQC report would grade it? |
+| [`genotype_from_reads`](#genotype_from_reads) | What genotype do the reads support at each variant, how sure is that, and where does it disagree with the calls I have? |
+| [`haplotag_reads`](#haplotag_reads) | Which haplotype did each read come from? |
 | [`map_reads`](#map_reads) | Where on the reference does each read or contig align, with what MAPQ, as SAM? |
+| [`phase_from_tagged_reads`](#phase_from_tagged_reads) | Which haplotype carries each allele of the variants the first phasing left unphased? |
+| [`phase_haplotypes`](#phase_haplotypes) | Which alleles of each heterozygous variant sit on the same chromosome copy, and over which stretches can that be said? |
+| [`phase_polyploid_haplotypes`](#phase_polyploid_haplotypes) | Which alleles sit together on each chromosome copy of a triploid, tetraploid or higher sample, and where does that become uncertain? |
 | [`profile_methylation_bias`](#profile_methylation_bias) | Does the methylation level depend on the position along the read in this bisulfite library, and which read ends should be left out of calling? |
 | [`profile_ribosome_footprints`](#profile_ribosome_footprints) | Where in these footprints is the ribosome's P site, are they 3-nt periodic, and which ORFs on this transcript are translated? |
 | [`read_sequencing_qc`](#read_sequencing_qc) | Is a disappointing read the clone's fault or the run's, from the provider's coverage table or summary? |
 | [`read_structure_consensus`](#read_structure_consensus) | Which base pairs does a Stockholm alignment's consensus structure state, and how many aligned rows actually form each one? |
 | [`recompute_trace_quality`](#recompute_trace_quality) | What Phred quality does each of this trace's calls earn, measured from its peaks? |
+| [`remove_phasing`](#remove_phasing) | What are these calls with no phase in them? |
 | [`restore_trace_file_calls`](#restore_trace_file_calls) | Put the open read back on its file's own calls. |
 | [`scan_noncanonical_translation`](#scan_noncanonical_translation) | Does a ribosome change frame, read through a stop codon, or translate a short ORF on any of these transcripts? |
 | [`scan_read_end_periodicity`](#scan_read_end_periodicity) | Do these reads end at regular intervals, at which period and in which register, and do they end at a fixed distance from a motif? |
 | [`scan_small_rna_signature`](#scan_small_rna_signature) | Do these small RNAs show a 10-nt ping-pong overlap, and how are their lengths and strands distributed? |
+| [`split_reads_by_haplotype`](#split_reads_by_haplotype) | Which reads belong to each haplotype, as separate files? |
 | [`summarise_read_methylation`](#summarise_read_methylation) | Is each molecule over this region methylated as a whole, unmethylated as a whole, or partly, and do the reads fall into separate populations? |
 | [`trace_raw_signal`](#trace_raw_signal) | What did the instrument record before processing: scans, baselines and peak values per channel? |
 | [`trim_reads`](#trim_reads) | What do these FASTQ reads look like after the adapters and low-quality ends are trimmed, and how much was removed? |
@@ -62,7 +70,7 @@ Replace a Sanger read's own base calls with TraceTuner's, on the trace that is o
 |---|---|---|---|---|---|
 | `mode` | `"rescore"` · `"denovo"` · `"het"` · `"mix"` |  | `"rescore"` |  | which reading to adopt. `rescore` keeps the instrument's bases and only re-measures their confidence; `denovo` derives the bases from the signal and can return a different read LENGTH; `het` and `mix` derive them and write a two-base IUB code where a second allele is present, differing only in whether the two are assumed equal in amount. |
 | `table` | `"3700pop5"` · `"3700pop6"` · `"3100pop6"` · `"3730pop7"` |  | `"3730pop7"` |  | the instrument and polymer the quality scale was calibrated on. There is no universal default: a base scores differently under a different table. |
-| `min_ratio` | number |  | `0.1` | 0.05–0.9 | for `het` and `mix` only: how tall a second peak must be, as a fraction of the called one, to be called as a second allele. Ignored by the other two modes. Only applies when mode is het or mix. |
+| `min_ratio` | number |  | `0.1` | 0.05–0.9 | for `het` and `mix` only: how tall a second peak must be, as a fraction of the called one, to be called as a second allele. Ignored by the other two modes. Only when mode is het or mix. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -152,8 +160,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 |---|---|---|---|
 | `junctions` | any |  | one row per junction: 0-based start and end of the intron, 1-based intronStart/intronEnd, reads, strand, motif, canonical, annotation (class DA/NDA/D/A/N, skipped exons, genes, transcripts), leafcutter cluster and usage, placement (the repeat it can slide in and STAR's motif code and shift there), and strength (the 9-nt donor and 23-nt acceptor windows on the junction's strand and their MaxEntScan scores in bits; null without a strand) |
 | `junctionCount` | number |  | junctions reported |
-| `clusters` | any |  | leafcutter clusters: strand, introns and reads |
-| `events` | any |  | SUPPA2 events from the GTF: type, id, alternative and total transcripts |
+| `clusters` | any |  | leafcutter clusters: strand, 1-based span from the first intron base to the last (start, end), introns and reads |
+| `events` | any |  | SUPPA2 events from the GTF: type, gene id and the annotation's gene name (null without one), id, alternative and total transcripts |
 | `psi` | any |  | per event and sample, PSI and the event's total TPM (null when a transcript is missing from the table) |
 | `bed` | string or null |  | the junctions as regtools' BED12 (thick span = read span, blocks = anchors) |
 | `tally` | any |  | reads seen, split reads, and junction pieces dropped as too short, too long or unanchored |
@@ -489,10 +497,10 @@ Find RNA editing sites (C-to-U, A-to-I and any other change, and inserted or del
 | `min_edited_reads` | number |  | `3` | ≥ 1 | fewest RNA reads that must carry the edited base. |
 | `min_rna_fraction` | number |  | `0.1` | 0–1 | least share of the RNA reads carrying it (0–1). |
 | `max_dna_fraction` | number |  | `0.05` | 0–1 | most share of the DNA reads that may carry it before the site reads as a genomic variant (0–1). |
-| `library` | `"auto"` · `"unstranded"` · `"first_strand"` · `"second_strand"` |  | `"auto"` |  | which strand the RNA reads report. Auto works it out from the reads over annotated genes, as RSeQC infer_experiment does, and falls back to unstranded when they do not settle it. Values: auto (Work it out from the reads), unstranded (Unstranded), first_strand (First-strand (dUTP, RF)), second_strand (Second-strand (FR)). |
+| `library` | `"auto"` · `"unstranded"` · `"first_strand"` · `"second_strand"` |  | `"auto"` |  | which strand the RNA reads report. Auto works it out from the reads over annotated genes, as RSeQC infer_experiment does, and falls back to unstranded when they do not settle it. Values: auto (Work it out from the reads), first_strand (First-strand (dUTP, RF)), second_strand (Second-strand (FR)). |
 | `indel_mode` | `"off"` · `"aligned"` · `"tract"` |  | `"off"` |  | how inserted and deleted bases are looked for: not at all, as the aligner wrote them, or with one base left out of reads and genome and counted back at every gap, for U-insertion editing in kinetoplastids. Values: off (Do not look), aligned (As aligned), tract (One base left out (U editing)). |
-| `tract_base` | `"U"` · `"A"` · `"C"` · `"G"` |  | `"U"` |  | the base the enzyme adds and removes, on the transcript. Only applies when indel_mode is tract. |
-| `min_message_share` | number |  | `0.5` | 0–1 | an edit is written into the edited message when at least this share of the reads carries it (0–1). Only applies when indel_mode is aligned or tract. |
+| `tract_base` | `"U"` · `"A"` · `"C"` · `"G"` |  | `"U"` |  | the base the enzyme adds and removes, on the transcript. Only when indel_mode is tract. |
+| `min_message_share` | number |  | `0.5` | 0–1 | an edit is written into the edited message when at least this share of the reads carries it (0–1). Only when indel_mode is not off. |
 | `max_error_q` | number |  | `0.05` | 0–1 | largest false-discovery rate against this library's own miscall rate in the same three-base context; 1 turns the rule off. |
 | `near_filters` | (`"read_ends"` · `"indels"` · `"splice_sites"`)[] |  | `[]` |  | JACUSA2 feature filters: drop a site when its variant calls lie mostly near read ends (B), indels (I) or splice sites (S). |
 | `filter_distance` | number |  | `6` | ≥ 1 | aligned bases counted on each side by those filters. In nt. Advanced. |
@@ -502,11 +510,11 @@ Find RNA editing sites (C-to-U, A-to-I and any other change, and inserted or del
 | `homozygous_dna` | boolean |  | `false` |  | drop a site whose DNA reads show more than one base (JACUSA2 filter H). Advanced. |
 | `known_sites` | string |  |  |  | positions never to call, such as known SNPs, as BED text: contig, 0-based start, end. Advanced. |
 | `context_flank` | number |  | `5` | 1–20 | how many bases on each side of the edits are compared with unedited positions. In nt. Advanced. |
-| `indel_margin` | number |  | `10` | ≥ 1 | bases a read must span on each side of an aligned indel; a substitution this close to an indel edit is not believed. In nt. Only applies when indel_mode is aligned or tract. Advanced. |
-| `tract_min_aligned` | number |  | `30` | ≥ 12 | aligned bases a read needs with the edited base left out. In nt. Only applies when indel_mode is tract. Advanced. |
-| `tract_max_mismatches` | number |  | `2` | 0–5 | mismatches allowed among them. Only applies when indel_mode is tract. Advanced. |
-| `tract_min_bits` | number |  | `50` | ≥ 0 | least information in the aligned bases, so a purine-only stretch cannot place a read by chance. In bits. Only applies when indel_mode is tract. Advanced. |
-| `tract_anchor` | number |  | `5` | ≥ 1 | aligned bases a read needs on each side of a gap before it counts there. In nt. Only applies when indel_mode is tract. Advanced. |
+| `indel_margin` | number |  | `10` | ≥ 1 | bases a read must span on each side of an aligned indel; a substitution this close to an indel edit is not believed. In nt. Only when indel_mode is not off. Advanced. |
+| `tract_min_aligned` | number |  | `30` | ≥ 12 | aligned bases a read needs with the edited base left out. In nt. Only when indel_mode is tract. Advanced. |
+| `tract_max_mismatches` | number |  | `2` | 0–5 | mismatches allowed among them. Only when indel_mode is tract. Advanced. |
+| `tract_min_bits` | number |  | `50` | ≥ 0 | least information in the aligned bases, so a purine-only stretch cannot place a read by chance. In bits. Only when indel_mode is tract. Advanced. |
+| `tract_anchor` | number |  | `5` | ≥ 1 | aligned bases a read needs on each side of a gap before it counts there. In nt. Only when indel_mode is tract. Advanced. |
 | `min_score` | number |  | `0` | ≥ 0 | least JACUSA2 DirMult score (log-likelihood gained by fitting RNA and DNA apart). |
 | `min_mapq` | number |  | `20` | 0–255 | reads below this mapping quality are dropped (JACUSA2 -m). Advanced. |
 | `min_base_quality` | number |  | `20` | 0–93 | base calls below this Phred quality do not count (JACUSA2 -q); 0 counts every call. Advanced. |
@@ -558,6 +566,64 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 ---
 
+### compare_phasings
+
+**Compare phasings**: _How far apart are two phasings of one sample, and where do they disagree?_
+
+Compare two or more phasings of the same sample (whatshap compare): over the heterozygous variants they share, count switch errors, switch/flip errors and block-wise Hamming distance, overall and in the largest common block, and list where each switch falls. With three or more, every split of the files that disagrees is counted too.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The VCFs are phased with PS or HP and call the same sample (or the sample is named), at the same ploidy.
+
+**Does not:**
+- Past two haplotypes the errors are counted per haplotype (vector error); switch positions and the comparison of three or more files are for diploids only.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `vcfs` | string[] | **yes** |  |  | the phased VCFs to compare, as text, at least two. |
+| `names` | string |  |  |  | a name per VCF, separated by commas (default file0, file1 …). |
+| `sample` | string |  |  |  | the sample to compare, when the VCFs share more than one. Advanced. |
+| `ignore_sample_name` | boolean |  | `false` |  | compare the first sample of each VCF whatever it is called (WhatsHap --ignore-sample-name). Advanced. |
+| `only_snvs` | boolean |  | `false` |  | compare only SNVs (WhatsHap --only-snvs). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `pairs` | any |  | per chromosome and pair of VCFs: switch, switch/flip and Hamming counts and rates, overall and in the largest block |
+| `switch_errors` | any |  | every switch error as a BED span between the two variants it falls between |
+| `multiway` | any |  | with three or more VCFs, how often each split of them disagrees |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "compare_phasings",
+  "arguments": {
+    "vcfs": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
 ### compare_reads_to_reference
 
 **Compare reads to reference**: _Where do this set of reads, aligned in one frame, differ from the reference, and what does each change do to the protein?_
@@ -581,9 +647,11 @@ Compare a SET of sequencing reads against one reference in ONE shared frame: ali
 |---|---|---|---|---|---|
 | `reads` | string[] |  |  |  | the reads to compare: wire a batch of trace RECORDS in (their names come with them, and the per-read table is keyed by name), wire plain sequences, or name project documents. |
 | `quality_filter` | boolean |  | `false` |  | mask low-quality bases before the vote. Off by default, deliberately: a comparison shows what the FILES say before it shows what a filter says. |
-| `min_phred` | number |  | `20` | 0–60 | mask any single base below this phred score. Only applies when quality_filter is true. |
-| `end_phred` | number |  | `20` | 0–60 | end trimming: the read becomes readable where three consecutive bases reach this score, and everything outside is masked. A Sanger read is unreliable at both ends by construction, which is why the ends are trimmed by RUN rather than per base. Only applies when quality_filter is true. |
+| `min_phred` | number |  | `20` | 0–60 | mask any single base below this phred score. Only when quality_filter is true. |
+| `end_phred` | number |  | `20` | 0–60 | end trimming: the read becomes readable where three consecutive bases reach this score, and everything outside is masked. A Sanger read is unreliable at both ends by construction, which is why the ends are trimmed by RUN rather than per base. Only when quality_filter is true. |
 | `genetic_code` | number |  | `1` | 1–33 | NCBI genetic-code table id, used to say what a variant does to the protein of a CDS on the reference. Advanced. |
+| `expected` | object[] |  |  |  | calls to CONFIRM against these reads: wire a triage's `to_confirm` straight in. Each is graded by what the covering reads show: confirmed, not reproduced, both alleles, not covered, or refused when the coordinates do not line up. |
+| `expected_offset` | number |  | `1` | ≥ 1 | where this reference's FIRST base sits in the calls' own numbering, 1-based. 1 when the reads were compared against the whole record the calls were made on; a call whose REF base is not the reference base found there is refused rather than graded. Only when expected is set. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -602,6 +670,8 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `conclusion` | string |  | the run's headline in one sentence, generated from THIS result and identical to the words the panel shows |
 | `cautions` | any |  | every caution this comparison raises, each naming its own subject: uncovered stretches, reads that reach across only part of the frame, reads that dissent from the accepted consensus, insertions the reads could not resolve, mixed peaks |
 | `derivation` | any |  | the chain behind the numbers: what identity was measured over (and that an indel does not lower it), the unanimity rule, how one frame came out of N pairwise alignments, the quality gate, the genetic code and the inputs |
+| `confirmations` | any |  | one verdict per call handed in through `expected`: the call, the position on this reference, the verdict, the reads backing each side, and the sentence saying what it stands on |
+| `confirmed` | number |  | how many of the handed-in calls every covering read supports |
 | `record` | object |  | the consensus as a linear record, ready for any downstream step |
 
 </details>
@@ -655,9 +725,9 @@ Merge one or two Sanger reads into a consensus with the validated SeqTrace calle
 | `trim_min_good` | number |  | `8` | ≥ 1 | how many of those bases must clear `min_conf` for the window to be kept. It cannot exceed `trim_window` and is clamped to it rather than refused. Advanced. |
 | `trim_end_gaps` | boolean |  | `false` |  | also cut the gap runs at each end, where only one read reached. With two reads those stretches are single-read consensus and read as agreement when they are not. Advanced. |
 | `trim_primers` | boolean |  | `false` |  | cut the primers off the consensus ends. It runs INSIDE the quality-trim stage, so turning it on turns that stage on too. |
-| `forward_primer` | string |  |  |  | the forward primer to cut, 5→3. Only applies when trim_primers is true. |
-| `reverse_primer` | string |  |  |  | the reverse primer to cut, 5→3. Only applies when trim_primers is true. |
-| `primer_match` | number |  | `0.8` | 0–1 | the fraction of a primer that must match for it to be cut. 1 is exact; lower tolerates the mismatches a real read carries at its noisy start. Only applies when trim_primers is true. Advanced. |
+| `forward_primer` | string |  |  |  | the forward primer to cut, 5→3. Only when trim_primers is true. |
+| `reverse_primer` | string |  |  |  | the reverse primer to cut, 5→3. Only when trim_primers is true. |
+| `primer_match` | number |  | `0.8` | 0–1 | the fraction of a primer that must match for it to be cut. 1 is exact; lower tolerates the mismatches a real read carries at its noisy start. Only when trim_primers is true. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -716,7 +786,7 @@ Assign reads to the index each one came from, and say how many could NOT be assi
 |---|---|---|---|---|---|
 | `barcodes` | string[] | **yes** |  |  | the index set the reads were tagged with. |
 | `reads` | string[] | **yes** |  |  | the observed index reads to assign. |
-| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` |  | `"seqlev"` |  | must match the error model the set was designed under. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)), levenshtein (Levenshtein). |
+| `metric` | `"hamming"` · `"seqlev"` · `"levenshtein"` |  | `"seqlev"` |  | must match the error model the set was designed under. Values: hamming (Hamming (substitutions)), seqlev (Sequence-Levenshtein (indels)). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -913,8 +983,6 @@ FastQC's report on FASTQ reads, every module a default FastQC run reports: per-b
 - No k-mer module: FastQC's own defaults switch it off.
 - Grades use FastQC's default limits.
 
-**Not read from this result:** FastQC's own answer is a pass, warn or fail grade per module, which the outputs carry; the FASTQ canvas draws those grades and writes no sentence over them.
-
 **Validated:** against the reference implementation by 2 golden suites.
 
 **Arguments**
@@ -947,6 +1015,161 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "fastq_qc",
   "arguments": {
     "reads": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### genotype_from_reads
+
+**Genotype from reads**: _What genotype do the reads support at each variant, how sure is that, and where does it disagree with the calls I have?_
+
+Re-genotype every biallelic site from the reads (whatshap genotype): each read's allele gives a prior, then a forward-backward pass over the two haplotypes the reads split into turns it into the posterior probability of 0/0, 0/1 and 1/1 per sample; with a pedigree, parents and children are genotyped together under Mendelian transmission. Writes the VCF back with GT, GL (log10 likelihoods) and GQ, and lists, per sample and site, the call beside the genotype the VCF carried.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The VCF's sites are the ones to genotype; its own genotypes are ignored and only compared with.
+- Each read's @RG carries SM naming its VCF sample (or read groups are ignored for a single sample).
+- Diploid, biallelic: sites with more than one ALT allele get a uniform GL and no call.
+- With a pedigree, a crossover between neighbouring variants costs their distance in cM (uniform rate or genetic map) as a Phred penalty.
+
+**Does not:**
+- Only sites a read covering two or more variants reaches are genotyped by the read model; elsewhere the call is the per-read prior (or none with uniform priors).
+- Every FORMAT field other than GT, GL and GQ is emptied and QUAL cleared, as WhatsHap writes it.
+- Affine-gap re-alignment is not offered.
+- The k-mer error profile is learned from the reads given (whatshap learn), so a small region gives a thin profile.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `vcf` | string | **yes** |  |  | the variant sites as VCF, one or more samples; their genotypes are re-called from the reads. |
+| `alignments` | string[] | **yes** |  |  | the reads as SAM text (samtools view -h), one entry per alignment file; each read's @RG SM names its sample. |
+| `ped` | string |  |  |  | the pedigree as PLINK PED (family, individual, father, mother, …). With it, trios are genotyped together. |
+| `genetic_map` | string |  |  |  | a genetic map (position, cM/Mb rate, cumulative cM per line) used instead of a uniform recombination rate, with a pedigree. Only when ped is set. Advanced. |
+| `allele_detection` | `"realign"` · `"cigar"` |  | `"realign"` |  | how a read's allele at a variant is decided: re-aligning the read around it to the reference and to the alternative (WhatsHap's default, needs the reference), or reading the CIGAR (--no-reference, lower quality at indels). Values: realign (Re-align to the reference), cigar (Read the CIGAR). |
+| `reference` | string |  |  |  | the reference as FASTA. Without it the open record is the reference. Only when allele_detection is realign. |
+| `contig` | string |  |  |  | the contig the reads name (SAM RNAME) that the reference is. Read from its name, a chr:start-end header, or the one SAM contig as long as it. Only when allele_detection is realign. Advanced. |
+| `origin` | number |  |  | ≥ 1 | contig coordinate of the reference's first base, when it is a window of the contig. Read from a chr:start-end header. Only when allele_detection is realign. Advanced. |
+| `allele_scoring` | `"edit-distance"` · `"kmers"` |  | `"edit-distance"` |  | how a re-aligned read is scored on each allele: by its edit distance, or by how often the sequencer turns the allele's k-mers into the read's, learned from these reads away from the variants (WhatsHap learn and --use-kmerald). Values: kmers (Learned k-mer errors). Only when allele_detection is realign. |
+| `kmer_size` | number |  | `7` | 2–13 | bases per k-mer (WhatsHap learn --kmer). Only when allele_scoring is kmers. |
+| `kmer_window` | number |  | `25` | ≥ 1 | bases around each variant left out when learning, and compared when scoring (WhatsHap learn --window). Only when allele_scoring is kmers. |
+| `kmer_pseudocount` | number |  | `0.15` | ≥ 0.0001 | count given to a k-mer change never seen, so none is impossible (epsilon of WhatsHap's phred scores). Only when allele_scoring is kmers. Advanced. |
+| `kmer_gap_penalty` | number |  | `40` | ≥ 0 | phred cost of a k-mer with no counterpart (WhatsHap --kmerald-gappenalty). Only when allele_scoring is kmers. Advanced. |
+| `samples` | string |  |  |  | samples to genotype, separated by commas (default every sample in the VCF). Advanced. |
+| `only_snvs` | boolean |  | `false` |  | genotype only single-nucleotide variants (WhatsHap --only-snvs). |
+| `priors` | `"reads"` · `"uniform"` |  | `"reads"` |  | where each site starts: the reads' allele counts (WhatsHap's default) or 1/3 each for 0/0, 0/1, 1/1 (--no-priors). Values: reads (From the reads' alleles). |
+| `prior_constant` | number |  | `0` | ≥ 0 | added to each prior probability before renormalising, so no genotype starts at zero (WhatsHap --constant). Only when priors is reads. |
+| `gt_qual_threshold` | number |  | `0` | ≥ 0 | a genotype is called only if its probability exceeds 1 − 10^(−this/10), the Phred error it must beat (WhatsHap --gt-qual-threshold). |
+| `max_coverage` | number |  | `15` | 1–20 | reads kept per variant before the forward-backward, shared between a family's members (WhatsHap --max-coverage). Time grows exponentially with it. |
+| `mapping_quality` | number |  | `20` | 0–255 | reads below this mapping quality are ignored (WhatsHap --mapping-quality). |
+| `recombination_rate` | number |  | `1.26` | ≥ 0 | uniform recombination rate in cM/Mb with a pedigree (WhatsHap --recombrate); a genetic map replaces it. Only when ped is set. |
+| `ignore_read_groups` | boolean |  | `false` |  | ignore @RG and give every read to the one sample genotyped (WhatsHap --ignore-read-groups; needs one sample). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `genotyped_vcf` | string |  | the VCF with GT, GL and GQ from the reads in every sample (the file whatshap genotype writes) |
+| `prior_vcf` | string |  | the same VCF holding only the per-read priors (WhatsHap --prioroutput); empty with uniform priors |
+| `calls` | any |  | per sample and site: position (1-based), REF, ALT, the VCF's genotype, the call from the reads, GQ, GL and whether the read model reached it |
+| `differences` | any |  | the calls that differ from the VCF's genotype |
+| `summary` | any |  | per sample: sites, sites the read model reached, calls, agreements and differences with the VCF, reads used |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "genotype_from_reads",
+  "arguments": {
+    "vcf": "<string>",
+    "alignments": [],
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### haplotag_reads
+
+**Haplotag reads**: _Which haplotype did each read come from?_
+
+Assign each read to the haplotype it carries (whatshap haplotag): against a phased VCF, every read covering phased heterozygous variants is scored on each haplotype of its block by the base qualities of the alleles it shows, and tagged HP (1 or 2, up to the ploidy of the VCF's genotypes), PS (the block) and PC (the score margin). Linked reads sharing a BX barcode are tagged together, and supplementary alignments are skipped, copied from their primary, or tagged on their own.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The VCF is phased (GT a\|b with PS, or HP) for the samples the reads belong to.
+- Each read's @RG carries SM naming its VCF sample, unless read groups are ignored.
+
+**Does not:**
+- The tagged alignments are written as SAM text, not BAM.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `vcf` | string | **yes** |  |  | the phased VCF. |
+| `alignment` | string | **yes** |  |  | the reads to tag as SAM text (samtools view -h). |
+| `allele_detection` | `"realign"` · `"cigar"` |  | `"realign"` |  | how a read's allele at a variant is decided: re-aligning the read around it to the reference and to the alternative (WhatsHap's default, needs the reference), or reading the CIGAR (--no-reference, lower quality at indels). Values: realign (Re-align to the reference), cigar (Read the CIGAR). |
+| `reference` | string |  |  |  | the reference as FASTA. Without it the open record is the reference. Only when allele_detection is realign. |
+| `contig` | string |  |  |  | the contig the reads name (SAM RNAME) that the reference is. Read from its name, a chr:start-end header, or the one SAM contig as long as it. Only when allele_detection is realign. Advanced. |
+| `origin` | number |  |  | ≥ 1 | contig coordinate of the reference's first base, when it is a window of the contig. Read from a chr:start-end header. Only when allele_detection is realign. Advanced. |
+| `samples` | string |  |  |  | samples to tag reads of, separated by commas (default every sample shared by the VCF and the reads). Advanced. |
+| `ignore_read_groups` | boolean |  | `false` |  | ignore @RG and tag every read against the one sample given (WhatsHap --ignore-read-groups). Advanced. |
+| `ignore_linked_read` | boolean |  | `false` |  | do not tag reads by their BX barcode (WhatsHap --ignore-linked-read). |
+| `linked_read_distance` | number |  | `50000` | ≥ 0 | reads sharing a barcode further apart than this many bp belong to different molecules (WhatsHap --linked-read-distance-cutoff). Only when ignore_linked_read is false. |
+| `tag_supplementary` | `"skip"` · `"copy-primary"` · `"independent-or-skip"` · `"independent-or-copy-primary"` |  | `"skip"` |  | what supplementary alignments get (WhatsHap --tag-supplementary / --supplementary-strategy). Values: skip (Skip them), copy-primary (Copy the primary's tag), independent-or-skip (Tag on their own, else skip), independent-or-copy-primary (Tag on their own, else copy the primary). |
+| `supplementary_distance` | number |  | `100000` | ≥ 0 | a supplementary alignment further than this from its primary is not given the primary's tag (WhatsHap --supplementary-distance). Only when tag_supplementary is copy-primary or independent-or-copy-primary. Advanced. |
+| `supplementary_strand_match` | boolean |  | `true` |  | copy the primary's tag only to a supplementary alignment on the same strand (off: --no-supplementary-strand-match). Only when tag_supplementary is copy-primary or independent-or-copy-primary. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `tagged_sam` | string |  | the reads as SAM text with HP, PC and PS written on every tagged alignment (the file whatshap haplotag writes) |
+| `haplotag_list` | string |  | one row per read: name, haplotype (H1, H2 … or none), phase set, chromosome (WhatsHap --output-haplotag-list) |
+| `tagged` | number |  | alignments tagged with a haplotype |
+| `total` | number |  | alignments read |
+| `alignments` | any |  | per chromosome, every alignment in file order with the HP, PS and PC written on it (null when untagged) |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "haplotag_reads",
+  "arguments": {
+    "vcf": "<string>",
+    "alignment": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1002,62 +1225,62 @@ Map sequencing reads (FASTQ or FASTA) or assembled contigs onto a reference and 
 | `gap_extend` | number |  | `2` | 1–127 | per-base extension of the short-gap cost (`-E`, first value). Advanced. |
 | `gap_extend_long` | number |  | `1` | 1–127 | per-base extension of the long-gap cost (`-E`, second value). Advanced. |
 | `zdrop` | number |  | `100` | ≥ 0 | Z-drop (`-z`): stop extending when the score falls this far below its best, which clips a read at a junction instead of forcing it through. Advanced. |
-| `noncanonical_penalty` | number |  | `9` | 0–127 | cost of a splice site that is not GT..AG, GC..AG or AT..AC (`-C`). Only the splice presets align across introns. Only applies when preset is splice or splice:hq or splice:sr. Advanced. |
-| `max_intron` | number |  | `200000` | ≥ 1 | longest intron an alignment may span (`-G`); it also sets the reference gap and both chaining bands, as minimap2 does. In bp. Only applies when preset is splice or splice:hq or splice:sr. Advanced. |
+| `noncanonical_penalty` | number |  | `9` | 0–127 | cost of a splice site that is not GT..AG, GC..AG or AT..AC (`-C`). Only the splice presets align across introns. Only when preset is splice or splice:hq or splice:sr. Advanced. |
+| `max_intron` | number |  | `200000` | ≥ 1 | longest intron an alignment may span (`-G`); it also sets the reference gap and both chaining bands, as minimap2 does. In bp. Only when preset is splice or splice:hq or splice:sr. Advanced. |
 | `zdrop_inversion` | number |  | `100` | ≥ 0 | Z-drop at which a stalled long alignment is tested for an inversion (`-z`, second value); an inverted segment found there is written as its own record. Advanced. |
 | `end_bonus` | number |  | `10` | ≥ 0 | bonus for reaching the read's end (`--end-bonus`); higher prefers end-to-end alignment over soft-clipping. Advanced. |
 | `min_dp_score` | number |  | `40` | ≥ 0 | lowest peak alignment score kept (`-s`). |
-| `max_fragment_length` | number |  | `800` | ≥ 1 | longest fragment (insert) two mates may span and still pair (`--frag`/`-I`). In bp. Only applies when mates is set. |
+| `max_fragment_length` | number |  | `800` | ≥ 1 | longest fragment (insert) two mates may span and still pair (`--frag`/`-I`). In bp. Only when mates is set. |
 | `secondary_ratio` | number |  | `0.5` | 0–1 | a secondary placement is kept when its score is at least this fraction of the primary's (`-p`). |
 | `max_secondary` | number |  | `20` | ≥ 0 | most secondary placements kept per read (`-N`). |
-| `output_format` | `"sam"` · `"paf"` |  |  |  | SAM (`-a`, every read with its alignment) or PAF (minimap2's default: one line per hit, no read sequence). Unset: PAF for the all-vs-all presets, SAM otherwise. Values: sam (SAM), paf (PAF). |
-| `base_alignment` | boolean |  | `false` |  | in PAF, align base by base (`-c`): exact ends, CIGAR as `cg:Z`, NM. Off, a hit's coordinates are its chain's ends, which is much faster. SAM always aligns. Only applies when output_format is paf. |
+| `output_format` | `"sam"` · `"paf"` |  |  |  | SAM (`-a`, every read with its alignment) or PAF (minimap2's default: one line per hit, no read sequence). Unset: PAF for the all-vs-all presets, SAM otherwise. |
+| `base_alignment` | boolean |  | `false` |  | in PAF, align base by base (`-c`): exact ends, CIGAR as `cg:Z`, NM. Off, a hit's coordinates are its chain's ends, which is much faster. SAM always aligns. Only when output_format is paf. |
 | `write_secondary` | boolean |  | `false` |  | also write secondary records to the SAM (`--secondary=yes`); off, they are counted but not written, as minimap2 does for short reads. |
 | `mark_duplicates` | boolean |  | `false` |  | mark PCR and optical duplicates (`samtools fixmate -m`, `sort`, `markdup`): reads whose 5′ ends, strands and mate position match are copies of one fragment; the best by base quality is kept and the rest flagged 0x400. The SAM comes back sorted by coordinate, and flagstat, coverage and depth then count the flags. |
-| `markdup_mode` | `"t"` · `"s"` |  | `"t"` |  | what makes two reads duplicates (`-m`): the template's two outer ends (samtools' default, as Picard), or each read's start by strand. Values: t (Template ends), s (Read starts). Only applies when mark_duplicates is true. |
-| `markdup_optical_distance` | number |  | `0` | ≥ 0 | also call a duplicate optical when its Illumina tile x/y lies within this many pixels of the original's (`-d`); 0 is off. Illumina suggests 100 for unpatterned flow cells and 2,500 for patterned ones. In px. Only applies when mark_duplicates is true. |
-| `markdup_remove` | boolean |  | `false` |  | remove the duplicates from the SAM instead of flagging them (`-r`). Only applies when mark_duplicates is true. |
-| `markdup_supplementary` | boolean |  | `false` |  | also flag the supplementary, secondary and unmapped records of a duplicate (`-S`). Only applies when mark_duplicates is true. |
-| `markdup_tag` | boolean |  | `false` |  | tag each duplicate with the name of the read it copies (`do:Z`, `-t`). Only applies when mark_duplicates is true. |
+| `markdup_mode` | `"t"` · `"s"` |  | `"t"` |  | what makes two reads duplicates (`-m`): the template's two outer ends (samtools' default, as Picard), or each read's start by strand. Values: t (Template ends), s (Read starts). Only when mark_duplicates is true. |
+| `markdup_optical_distance` | number |  | `0` | ≥ 0 | also call a duplicate optical when its Illumina tile x/y lies within this many pixels of the original's (`-d`); 0 is off. Illumina suggests 100 for unpatterned flow cells and 2,500 for patterned ones. In px. Only when mark_duplicates is true. |
+| `markdup_remove` | boolean |  | `false` |  | remove the duplicates from the SAM instead of flagging them (`-r`). Only when mark_duplicates is true. |
+| `markdup_supplementary` | boolean |  | `false` |  | also flag the supplementary, secondary and unmapped records of a duplicate (`-S`). Only when mark_duplicates is true. |
+| `markdup_tag` | boolean |  | `false` |  | tag each duplicate with the name of the read it copies (`do:Z`, `-t`). Only when mark_duplicates is true. |
 | `depth` | `"none"` · `"covered"` · `"all"` |  | `"none"` |  | per-base read depth of the SAM written (`samtools depth`): off; every position inside some read's span (an intron or deletion inside a read prints 0); or every position of each reference a read landed on (`-a`). Reads that are unmapped, secondary, QC-failed or duplicate are not counted. Values: none (Off), covered (Covered positions), all (Every position (-a)). |
-| `depth_count_deletions` | boolean |  | `false` |  | count a read's deletions toward the depth under them (`-J`); off, a deleted base is not covered by that read. Only applies when depth is covered or all. |
-| `depth_remove_overlaps` | boolean |  | `false` |  | count the overlap of a read pair once (`-s`): the second mate starts counting where the first ended. Only applies when depth is covered or all. |
-| `depth_min_base_quality` | number |  | `0` | 0–93 | a base below this quality does not count (`-q`). Only applies when depth is covered or all. |
-| `depth_min_mapping_quality` | number |  | `0` | 0–255 | a read below this mapping quality does not count (`-Q`). Only applies when depth is covered or all. |
-| `depth_min_read_length` | number |  | `0` | ≥ 0 | a read with fewer aligned bases than this (soft clips excluded) does not count (`-l`). In bp. Only applies when depth is covered or all. |
+| `depth_count_deletions` | boolean |  | `false` |  | count a read's deletions toward the depth under them (`-J`); off, a deleted base is not covered by that read. Only when depth is not none. |
+| `depth_remove_overlaps` | boolean |  | `false` |  | count the overlap of a read pair once (`-s`): the second mate starts counting where the first ended. Only when depth is not none. |
+| `depth_min_base_quality` | number |  | `0` | 0–93 | a base below this quality does not count (`-q`). Only when depth is not none. |
+| `depth_min_mapping_quality` | number |  | `0` | 0–255 | a read below this mapping quality does not count (`-Q`). Only when depth is not none. |
+| `depth_min_read_length` | number |  | `0` | ≥ 0 | a read with fewer aligned bases than this (soft clips excluded) does not count (`-l`). In bp. Only when depth is not none. |
 | `md_tag` | boolean |  | `false` |  | write MD tags (`--MD`); the consensus uses them to trust reads with edits nearby less. |
-| `consensus` | `"off"` · `"fasta"` · `"fastq"` · `"pileup"` |  | `"off"` |  | the sample's sequence called from the reads over the reference (`samtools consensus`); N where no call is confident. Values: off (Off), fasta (FASTA), fastq (FASTQ (with quality)), pileup (Pileup (every column)). |
-| `consensus_mode` | `"bayesian"` · `"bayesian_p"` · `"bayesian_m"` · `"bayesian_116"` · `"simple"` |  | `"bayesian"` |  | how a column is called (`-m`). Values: bayesian (Bayesian), bayesian_p (Bayesian, precise), bayesian_m (Bayesian, blended), bayesian_116 (Bayesian (samtools 1.16)), simple (Simple counting). Only applies when consensus is fasta or fastq or pileup. |
-| `consensus_profile` | `"none"` · `"hiseq"` · `"hifi"` · `"r10.4_sup"` · `"r10.4_dup"` · `"ultima"` |  | `"none"` |  | a platform's quality calibration and tuned parameters (`-X`). Values: none (None), hiseq (Illumina HiSeq), hifi (PacBio HiFi), r10.4_sup (Nanopore R10.4 simplex (sup)), r10.4_dup (Nanopore R10.4 duplex), ultima (Ultima Genomics). Only applies when consensus is fasta or fastq or pileup. |
-| `consensus_positions` | `"covered"` · `"reference"` · `"all"` |  | `"covered"` |  | which positions are written. Values: covered (Covered span), reference (Whole reference (-a)), all (Every reference (-aa)). Only applies when consensus is fasta or fastq or pileup. |
-| `consensus_fill_reference` | boolean |  | `false` |  | the reference's base where no read gives one (`-T`), instead of N. Only applies when consensus is fasta or fastq or pileup. |
-| `consensus_region` | string |  | `""` |  | one region (`-r`): name or name:start-end, 1-based. Only applies when consensus is fasta or fastq or pileup. |
-| `consensus_show_deletions` | boolean |  | `false` |  | write a deletion as `*` (`--show-del`). Only applies when consensus is fasta or fastq or pileup. |
-| `consensus_show_insertions` | boolean |  | `true` |  | write inserted bases (`--show-ins`). Only applies when consensus is fasta or fastq or pileup. |
-| `consensus_ambiguity` | boolean |  | `false` |  | a heterozygous call as its IUPAC code (`-A`). Only applies when consensus is fasta or fastq or pileup. |
-| `consensus_min_depth` | number |  | `1` | ≥ 1 | fewer usable reads than this is N (`-d`). Only applies when consensus is fasta or fastq or pileup. |
-| `consensus_args` | string |  | `""` |  | further `samtools consensus` options, applied last (e.g. `--min-MQ 20 -t :hiseq`); all but files and threads. Only applies when consensus is fasta or fastq or pileup. |
+| `consensus` | `"off"` · `"fasta"` · `"fastq"` · `"pileup"` |  | `"off"` |  | the sample's sequence called from the reads over the reference (`samtools consensus`); N where no call is confident. Values: fastq (FASTQ (with quality)), pileup (Pileup (every column)). |
+| `consensus_mode` | `"bayesian"` · `"bayesian_p"` · `"bayesian_m"` · `"bayesian_116"` · `"simple"` |  | `"bayesian"` |  | how a column is called (`-m`). Values: bayesian_p (Bayesian, precise), bayesian_m (Bayesian, blended), bayesian_116 (Bayesian (samtools 1.16)), simple (Simple counting). Only when consensus is not off. |
+| `consensus_profile` | `"none"` · `"hiseq"` · `"hifi"` · `"r10.4_sup"` · `"r10.4_dup"` · `"ultima"` |  | `"none"` |  | a platform's quality calibration and tuned parameters (`-X`). Values: hiseq (Illumina HiSeq), hifi (PacBio HiFi), r10.4_sup (Nanopore R10.4 simplex (sup)), r10.4_dup (Nanopore R10.4 duplex), ultima (Ultima Genomics). Only when consensus is not off. |
+| `consensus_positions` | `"covered"` · `"reference"` · `"all"` |  | `"covered"` |  | which positions are written. Values: covered (Covered span), reference (Whole reference (-a)), all (Every reference (-aa)). Only when consensus is not off. |
+| `consensus_fill_reference` | boolean |  | `false` |  | the reference's base where no read gives one (`-T`), instead of N. Only when consensus is not off. |
+| `consensus_region` | string |  | `""` |  | one region (`-r`): name or name:start-end, 1-based. Only when consensus is not off. |
+| `consensus_show_deletions` | boolean |  | `false` |  | write a deletion as `*` (`--show-del`). Only when consensus is not off. |
+| `consensus_show_insertions` | boolean |  | `true` |  | write inserted bases (`--show-ins`). Only when consensus is not off. |
+| `consensus_ambiguity` | boolean |  | `false` |  | a heterozygous call as its IUPAC code (`-A`). Only when consensus is not off. |
+| `consensus_min_depth` | number |  | `1` | ≥ 1 | fewer usable reads than this is N (`-d`). Only when consensus is not off. |
+| `consensus_args` | string |  | `""` |  | further `samtools consensus` options, applied last (e.g. `--min-MQ 20 -t :hiseq`); all but files and threads. Only when consensus is not off. |
 | `variants` | boolean |  | `false` |  | call SNVs and indels from the SAM written (`bcftools mpileup \| bcftools call -mv`): genotype, quality, allelic depths and strand counts per site, as VCF. |
-| `variants_indels` | boolean |  | `true` |  | call indels too, with bcftools' default indel model (off is `-I`, SNVs only). Only applies when variants is true. |
-| `variants_baq` | boolean |  | `true` |  | recalibrate base qualities by their alignment uncertainty near indels (BAQ, bcftools' default; off is `-B`). Only applies when variants is true. |
-| `variants_full_baq` | boolean |  | `false` |  | run BAQ on every read at a column with an indel, not only the reads it is likely to change (`-D`; nothing with BAQ off). Only applies when variants is true. |
-| `variants_adjust_mq` | number |  | `0` | 0–255 | cap the mapping quality of reads with many high-quality mismatches (`-C`; 50 for BWA reads, 0 is off, values up to 10 do nothing). Only applies when variants is true. |
-| `variants_min_mapping_quality` | number |  | `0` | 0–255 | skip reads below this mapping quality (`-q`). Only applies when variants is true. |
-| `variants_min_base_quality` | number |  | `1` | 0–93 | skip bases below this quality (`-Q`). Only applies when variants is true. |
-| `variants_max_depth` | number |  | `250` | 1–255 | most reads piled up per position (`-d`); at most 255, where bcftools starts downsampling at random. Only applies when variants is true. |
-| `variants_count_orphans` | boolean |  | `false` |  | keep reads paired but not properly paired (`-A`). Only applies when variants is true. |
-| `variants_overlap_adjustment` | boolean |  | `true` |  | where two mates overlap, count the shared bases once by zeroing one mate's qualities (off is `-x`). Only applies when variants is true. |
-| `variants_min_indel_reads` | number |  | `2` | ≥ 1 | fewest reads carrying an indel for it to be considered (`-m`). Only applies when variants is true. |
-| `variants_min_indel_fraction` | number |  | `0.05` | 0–1 | smallest fraction of reads carrying an indel for it to be considered (`-F`). Only applies when variants is true. |
-| `variants_gap_open` | number |  | `40` | 0–255 | phred-scaled probability that sequencing opens a gap (`-o`); lower calls more indels. Only applies when variants is true. |
-| `variants_gap_extend` | number |  | `20` | 0–255 | phred-scaled probability that sequencing extends a gap (`-e`). Only applies when variants is true. |
-| `variants_homopolymer` | number |  | `500` | ≥ 0 | how strongly a homopolymer run lowers an indel's quality (`-h`); lower trusts indels in runs less. Only applies when variants is true. |
-| `variants_indel_size` | number |  | `110` | ≥ 20 | approximate largest indel considered, in bases (`--indel-size`, at least 20). Only applies when variants is true. |
-| `variants_indel_bias` | number |  | `1` | ≥ 0 | raise to favour indel recall over precision (`--indel-bias`). Only applies when variants is true. |
-| `variants_max_indel_depth` | number |  | `250` | ≥ 1 | positions this deep or deeper get no indel call (`-L`). Only applies when variants is true. |
-| `variants_prior` | number |  | `0.0011` | 0–0.99 | the mutation-rate prior (`call -P`): higher calls more sites. Only applies when variants is true. |
-| `variants_keep_reference` | boolean |  | `false` |  | also write the positions where the reads agree with the reference (`call -m` without `-v`): one record per covered position, variant or not. Only applies when variants is true. |
-| `variants_args` | string |  | `""` |  | further `bcftools mpileup` options (`--max-BQ`, `--delta-BQ`, `--ff`, `-M`, `-E`). Only applies when variants is true. |
+| `variants_indels` | boolean |  | `true` |  | call indels too, with bcftools' default indel model (off is `-I`, SNVs only). Only when variants is true. |
+| `variants_baq` | boolean |  | `true` |  | recalibrate base qualities by their alignment uncertainty near indels (BAQ, bcftools' default; off is `-B`). Only when variants is true. |
+| `variants_full_baq` | boolean |  | `false` |  | run BAQ on every read at a column with an indel, not only the reads it is likely to change (`-D`; nothing with BAQ off). Only when variants is true. |
+| `variants_adjust_mq` | number |  | `0` | 0–255 | cap the mapping quality of reads with many high-quality mismatches (`-C`; 50 for BWA reads, 0 is off, values up to 10 do nothing). Only when variants is true. |
+| `variants_min_mapping_quality` | number |  | `0` | 0–255 | skip reads below this mapping quality (`-q`). Only when variants is true. |
+| `variants_min_base_quality` | number |  | `1` | 0–93 | skip bases below this quality (`-Q`). Only when variants is true. |
+| `variants_max_depth` | number |  | `250` | 1–255 | most reads piled up per position (`-d`); at most 255, where bcftools starts downsampling at random. Only when variants is true. |
+| `variants_count_orphans` | boolean |  | `false` |  | keep reads paired but not properly paired (`-A`). Only when variants is true. |
+| `variants_overlap_adjustment` | boolean |  | `true` |  | where two mates overlap, count the shared bases once by zeroing one mate's qualities (off is `-x`). Only when variants is true. |
+| `variants_min_indel_reads` | number |  | `2` | ≥ 1 | fewest reads carrying an indel for it to be considered (`-m`). Only when variants is true. |
+| `variants_min_indel_fraction` | number |  | `0.05` | 0–1 | smallest fraction of reads carrying an indel for it to be considered (`-F`). Only when variants is true. |
+| `variants_gap_open` | number |  | `40` | 0–255 | phred-scaled probability that sequencing opens a gap (`-o`); lower calls more indels. Only when variants is true. |
+| `variants_gap_extend` | number |  | `20` | 0–255 | phred-scaled probability that sequencing extends a gap (`-e`). Only when variants is true. |
+| `variants_homopolymer` | number |  | `500` | ≥ 0 | how strongly a homopolymer run lowers an indel's quality (`-h`); lower trusts indels in runs less. Only when variants is true. |
+| `variants_indel_size` | number |  | `110` | ≥ 20 | approximate largest indel considered, in bases (`--indel-size`, at least 20). Only when variants is true. |
+| `variants_indel_bias` | number |  | `1` | ≥ 0 | raise to favour indel recall over precision (`--indel-bias`). Only when variants is true. |
+| `variants_max_indel_depth` | number |  | `250` | ≥ 1 | positions this deep or deeper get no indel call (`-L`). Only when variants is true. |
+| `variants_prior` | number |  | `0.0011` | 0–0.99 | the mutation-rate prior (`call -P`): higher calls more sites. Only when variants is true. |
+| `variants_keep_reference` | boolean |  | `false` |  | also write the positions where the reads agree with the reference (`call -m` without `-v`): one record per covered position, variant or not. Only when variants is true. |
+| `variants_args` | string |  | `""` |  | further `bcftools mpileup` options (`--max-BQ`, `--delta-BQ`, `--ff`, `-M`, `-E`). Only when variants is true. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1086,6 +1309,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `calls` | any |  | each call: contig, position, reference and alternate alleles, QUAL, genotype, depth, DP4, allelic depths, PL and mean mapping quality. Empty unless `variants` is on |
 | `variantSummary` | any |  | the calls counted: SNVs, indels, homozygous and heterozygous, transitions and transversions among the SNVs, covered positions, and the bcftools command used |
 | `reading` | string |  | what the run found, generated from its counts: the conclusion, then each qualifier the run earned |
+| `conclusion` | string |  | the one-sentence verdict alone, without the qualifiers `reading` joins to it |
+| `analysis` | any |  | what the rate and the mean identity say together, how much of the reference the run touches, and how firmly the reads are placed, generated from this run's own counts |
+| `cautions` | any |  | each qualifier this run earned: proper pairs, junctions, MAPQ 0 placements, secondary and supplementary records, unmapped reads, per-reference cover, and any preset option changed |
+| `counts` | any |  | the accounting: reads, fragments, mapped, unmapped, MAPQ 0 and 30, secondary and supplementary placements, spliced reads and junctions, SAM records, and reference bases covered of the total |
 
 </details>
 
@@ -1096,6 +1323,252 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "map_reads",
   "arguments": {
     "reads": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### phase_from_tagged_reads
+
+**Phase from tagged reads**: _Which haplotype carries each allele of the variants the first phasing left unphased?_
+
+Phase the variants of a VCF from reads that already carry haplotype tags (whatshap haplotagphase): each heterozygous variant takes the phase set and allele order that most of the base quality of the HP and PS tagged reads covering it votes for. Used after haplotag_reads to phase what the first phasing left out, such as indels or variants with several ALT alleles.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The reads carry HP and PS tags from a phasing of the same sample (haplotag_reads writes them).
+- Each read's @RG carries SM naming its VCF sample, unless read groups are ignored.
+- Diploid samples: reads tagged with a haplotype above 2 are not used.
+
+**Does not:**
+- No new phase set is made: a variant only joins a set the tags already name.
+- A genotype the VCF had phased is written unphased when no tagged read covers it, as WhatsHap does.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `vcf` | string | **yes** |  |  | the VCF whose heterozygous genotypes are to be phased. |
+| `alignment` | string | **yes** |  |  | the reads with HP and PS tags, as SAM text. |
+| `reference` | string |  |  |  | the reference as FASTA. Without it the open record is the reference. |
+| `contig` | string |  |  |  | the contig the reads name (SAM RNAME) that the reference is. Read from its name, a chr:start-end header, or the one SAM contig as long as it. Advanced. |
+| `origin` | number |  |  | ≥ 1 | contig coordinate of the reference's first base, when it is a window of the contig. Read from a chr:start-end header. Advanced. |
+| `gap_threshold` | number |  | `70` | 0–100 | percent of the votes the best assignment needs to be written (WhatsHap --gap-threshold). |
+| `cut_poly` | number |  | `0` | ≥ 0 | leave a variant beside a homopolymer longer than this many bases unphased; 0 keeps every variant. WhatsHap's --cut-poly documents 10, but its filter never applies, so 0 gives its output. |
+| `only_indels` | boolean |  | `false` |  | add phase to indels only (WhatsHap --only-indels). |
+| `multiallelic` | boolean |  | `true` |  | phase variants with more than one ALT allele too (off: WhatsHap --no-mav). |
+| `mapping_quality` | number |  | `20` | 0–255 | reads below this mapping quality are ignored (WhatsHap uses 20). |
+| `samples` | string |  |  |  | samples to phase, separated by commas (default the VCF's samples the reads' @RG names; WhatsHap takes every sample and strips the phase of those without reads). Advanced. |
+| `ignore_read_groups` | boolean |  | `false` |  | ignore @RG and give every read to the one sample phased (WhatsHap --ignore-read-groups). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `phased_vcf` | string |  | the VCF with the genotypes phased from the tagged reads and their phase sets (the file whatshap haplotagphase writes) |
+| `votes` | any |  | per sample and heterozygous variant: the phase set and genotype the reads vote for, their share of the votes and what became of it |
+| `newly_phased` | any |  | the variants this run phased |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "phase_from_tagged_reads",
+  "arguments": {
+    "vcf": "<string>",
+    "alignment": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### phase_haplotypes
+
+**Phase haplotypes**: _Which alleles of each heterozygous variant sit on the same chromosome copy, and over which stretches can that be said?_
+
+Phase heterozygous variants from the reads that cover them (read-backed phasing, WhatsHap): reads spanning two or more heterozygous sites are split into two haplotypes by weighted minimum error correction, and with a pedigree the parents' and children's reads are solved together under Mendelian transmission. Writes the VCF back with phased genotypes (a|b) and phase sets (PS), and reports the phase blocks, whatshap stats per sample, the reads used and, for a family, putative recombination events.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The VCF's genotypes are right: phasing orders their alleles. With distrust_genotypes the reads may change one, at the cost of its likelihood in the VCF.
+- Each read's @RG carries SM naming its VCF sample (or read groups are ignored for a single sample).
+- Diploid samples: a genotype with more than two alleles is refused (phase_polyploid_haplotypes takes those).
+- With a pedigree, a crossover between neighbouring variants costs their distance in cM (uniform rate or genetic map) as a Phred penalty.
+
+**Does not:**
+- WhatsHap's exact and heuristic solvers: its hapchat solver is not offered.
+- Reads are merged only when phasing without a pedigree.
+- Variants with more than one ALT allele are not phased.
+
+**Validated:** against the reference implementation by 3 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `vcf` | string | **yes** |  |  | the variant calls as VCF, one or more samples, with the heterozygous genotypes to phase. |
+| `alignments` | string[] |  |  |  | the reads as SAM text (samtools view -h), one entry per alignment file; each read's @RG SM names its sample. May be left out when phased_vcfs is given. |
+| `phased_vcfs` | string[] |  |  |  | VCFs phased before (by PS or HP), as text: each of their phase blocks takes part as one read per haplotype, so blocks from another method or a family join what the reads leave apart (WhatsHap's phased VCF inputs). |
+| `ped` | string |  |  |  | the pedigree as PLINK PED (family, individual, father, mother, …). With it, trios are phased together. |
+| `genetic_map` | string |  |  |  | a genetic map (position, cM/Mb rate, cumulative cM per line) used instead of a uniform recombination rate, with a pedigree. Only when ped is set. Advanced. |
+| `allele_detection` | `"realign"` · `"cigar"` |  | `"realign"` |  | how a read's allele at a variant is decided: re-aligning the read around it to the reference and to the alternative (WhatsHap's default, needs the reference), or reading the CIGAR (--no-reference, lower quality at indels). Values: realign (Re-align to the reference), cigar (Read the CIGAR). |
+| `reference` | string |  |  |  | the reference as FASTA. Without it the open record is the reference. Only when allele_detection is realign. |
+| `contig` | string |  |  |  | the contig the reads name (SAM RNAME) that the reference is. Read from its name, a chr:start-end header, or the one SAM contig as long as it. Only when allele_detection is realign. Advanced. |
+| `origin` | number |  |  | ≥ 1 | contig coordinate of the reference's first base, when it is a window of the contig. Read from a chr:start-end header. Only when allele_detection is realign. Advanced. |
+| `samples` | string |  |  |  | samples to phase, separated by commas (default every sample in the VCF). Advanced. |
+| `only_snvs` | boolean |  | `false` |  | phase only single-nucleotide variants (WhatsHap --only-snvs). |
+| `solver` | `"exact"` · `"heuristic"` |  | `"exact"` |  | exact solves the reads kept per variant to the least total error; the heuristic takes every read, however deep, and keeps only the best partial solutions, so it may miss the optimum (WhatsHap --algorithm). Values: exact (Exact, reads capped per variant), heuristic (Heuristic, every read). |
+| `max_coverage` | number |  | `15` | 1–20 | reads kept per variant before solving (WhatsHap --internal-downsampling). The solver's time grows exponentially with it. Only when solver is exact. |
+| `row_limit` | number |  | `256` | 1–65535 | partial solutions the heuristic keeps at each read (WhatsHap --row-limit). More is slower and closer to the optimum. Only when solver is heuristic. |
+| `mapping_quality` | number |  | `20` | 0–255 | reads below this mapping quality are ignored (WhatsHap --mapq). |
+| `use_supplementary` | boolean |  | `false` |  | join a read's supplementary alignments to its primary, so a read split by a structural variant links both sides (WhatsHap --use-supplementary). |
+| `supplementary_distance` | number |  | `100000` | ≥ 0 | a supplementary alignment on the same strand is used when it lies within this many bp of the primary (WhatsHap --supplementary-distance). Only when use_supplementary is true. Advanced. |
+| `phase_tag` | `"PS"` · `"HP"` |  | `"PS"` |  | a\|b genotypes with the block in PS, or HP beside an unphased genotype, as GATK's read-backed phasing writes it (WhatsHap --tag). Values: PS (a\|b and PS). Advanced. |
+| `recombination_rate` | number |  | `1.26` | ≥ 0 | uniform recombination rate in cM/Mb with a pedigree (WhatsHap --recombrate); a genetic map replaces it. Only when ped is set. |
+| `genetic_haplotyping` | boolean |  | `true` |  | with a pedigree, join blocks no read connects through variants a parent is homozygous for (WhatsHap's default; --no-genetic-haplotyping turns it off). Only when ped is set. |
+| `distrust_genotypes` | boolean |  | `false` |  | let the reads change a called genotype, against its likelihood in the VCF (GL or PL); the heuristic solver ignores the called genotype altogether (WhatsHap --distrust-genotypes). |
+| `include_homozygous` | boolean |  | `false` |  | consider sites called homozygous too, so the reads can make them heterozygous (WhatsHap --include-homozygous). Only when distrust_genotypes is true. |
+| `default_gq` | number |  | `30` | ≥ 0 | Phred cost of changing a genotype the VCF gives no GL or PL for, with the exact solver (WhatsHap --default-gq). Only when distrust_genotypes is true. |
+| `gl_regularizer` | number |  |  | ≥ 0 | added to each genotype's probability, so a likelihood in the VCF can only be so sure, with the exact solver (WhatsHap --gl-regularizer; off when empty). Only when distrust_genotypes is true. Advanced. |
+| `merge_reads` | boolean |  | `false` |  | join reads that almost surely share a haplotype into one before selecting reads, for high coverage or error-prone reads (WhatsHap --merge-reads; not with a pedigree). Only when ped is not given. |
+| `merge_error_rate` | number |  | `0.15` | 0.001–0.7 | probability that an allele in a read is wrong, when merging (WhatsHap --error-rate). Only when merge_reads is true. Advanced. |
+| `merge_max_error_rate` | number |  | `0.25` | 0–1 | two reads differing at more than this share of their variants are never merged (WhatsHap --maximum-error-rate). Only when merge_reads is true. Advanced. |
+| `merge_threshold` | number |  | `1000000` | ≥ 1 | how many times likelier one haplotype must be than two for a pair of reads to merge (WhatsHap --threshold). Only when merge_reads is true. Advanced. |
+| `merge_negative_threshold` | number |  | `1000` | ≥ 1 | sets the fewest shared variants a pair is judged on: as many as would make two haplotypes this many times likelier (WhatsHap --negative-threshold). Only when merge_reads is true. Advanced. |
+| `ignore_read_groups` | boolean |  | `false` |  | ignore @RG and give every read to the one sample phased (WhatsHap --ignore-read-groups; needs one sample and no pedigree). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `phased_vcf` | string |  | the VCF with each phased genotype written a\|b and its phase set in PS, or in HP when asked for |
+| `blocks` | any |  | every phase block per sample: chromosome, phase set, first and last variant (1-based) and how many variants it holds (whatshap stats --block-list) |
+| `stats` | any |  | whatshap stats per sample and chromosome: phased and unphased variants, blocks, variants and bp per block, NG50 |
+| `phasedCount` | number |  | heterozygous variants phased, over all samples |
+| `read_list` | string |  | the reads the solver used, with the haplotype each was put on (WhatsHap --output-read-list) |
+| `genotype_changes` | any |  | with distrust_genotypes, every genotype the reads changed: sample, position (1-based), REF, ALT, from and to (WhatsHap --changed-genotype-list) |
+| `recombinations` | any |  | putative recombination events between a child's and its parents' haplotypes (WhatsHap --recombination-list) |
+| `record` | object or null |  | the open record with every phase block on it written as a misc_feature named by its sample, phase set and variant count. Empty when the reference was not the open record or no block falls on it |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "phase_haplotypes",
+  "arguments": {
+    "vcf": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### phase_polyploid_haplotypes
+
+**Phase polyploid haplotypes**: _Which alleles sit together on each chromosome copy of a triploid, tetraploid or higher sample, and where does that become uncertain?_
+
+Phase the variants of a sample with three or more chromosome copies from its reads (whatshap polyphase): reads are clustered by which haplotype they agree on, the haplotypes are threaded through the clusters by read depth, and places where two or more haplotypes look alike are settled from the reads that cross them, or end the phase block. Writes the VCF back with one allele per haplotype (a|b|c|d) and phase sets (PS), and reports the phase blocks and every place the haplotypes could have been joined another way, with its probability.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The ploidy is the number of alleles in the VCF's genotypes, the same at every site (up to 10).
+- The called allele counts (0/0/1/1) are right, unless the genotypes are distrusted.
+- Read depth is even across the haplotypes: a cluster with twice the reads is taken as two haplotypes.
+- Each read's @RG carries SM naming its VCF sample (or read groups are ignored for a single sample).
+
+**Does not:**
+- Haplotypes identical over a stretch longer than the reads cannot be followed through it: the join after it is a guess, reported with its probability.
+- Pedigree phasing of polyploids (WhatsHap polyphase-genetic) is not offered.
+- The haplotype order (1, 2, 3 …) means nothing outside one phase block.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `vcf` | string | **yes** |  |  | the variant calls as VCF, called at the sample's ploidy (0/0/1/1 for a tetraploid). |
+| `alignments` | string[] | **yes** |  |  | the reads as SAM text (samtools view -h), one entry per alignment file; each read's @RG SM names its sample. |
+| `allele_detection` | `"realign"` · `"cigar"` |  | `"realign"` |  | how a read's allele at a variant is decided: re-aligning the read around it to the reference and to the alternative (WhatsHap's default, needs the reference), or reading the CIGAR (--no-reference, lower quality at indels). Values: realign (Re-align to the reference), cigar (Read the CIGAR). |
+| `reference` | string |  |  |  | the reference as FASTA. Without it the open record is the reference. Only when allele_detection is realign. |
+| `contig` | string |  |  |  | the contig the reads name (SAM RNAME) that the reference is. Read from its name, a chr:start-end header, or the one SAM contig as long as it. Only when allele_detection is realign. Advanced. |
+| `origin` | number |  |  | ≥ 1 | contig coordinate of the reference's first base, when it is a window of the contig. Read from a chr:start-end header. Only when allele_detection is realign. Advanced. |
+| `samples` | string |  |  |  | samples to phase, separated by commas (default every sample in the VCF). Advanced. |
+| `block_cut_sensitivity` | `"0"` · `"1"` · `"2"` · `"3"` · `"4"` · `"5"` |  | `"4"` |  | how much doubt about a join ends a phase block (WhatsHap --block-cut-sensitivity). Higher gives shorter blocks with fewer switch errors. Values: 0 (0 · never cut), 1 (1 · only where no read links), 2 (2 · three haplotypes at 50%), 3 (3 · two haplotypes at 50%), 4 (4 · two haplotypes at 99%), 5 (5 · every ambiguous join). |
+| `distrust_genotypes` | boolean |  | `false` |  | let the reads change the called allele counts (WhatsHap --distrust-genotypes). |
+| `only_snvs` | boolean |  | `false` |  | phase only single-nucleotide variants (WhatsHap --only-snvs). |
+| `multiallelic` | boolean |  | `true` |  | phase sites with more than one ALT allele too (WhatsHap's default; --no-mav leaves them out). |
+| `haploid_sets` | boolean |  | `false` |  | also write each haplotype's own phase block (HS), which can run on where another haplotype is cut (WhatsHap --include-haploid-sets). |
+| `use_prephasing` | boolean |  | `false` |  | start from the phasing already in the VCF to order haplotypes the reads cannot (WhatsHap --use-prephasing). |
+| `min_overlap` | number |  | `2` | ≥ 1 | variants two reads must share to be compared (WhatsHap --min-overlap). Advanced. |
+| `mapping_quality` | number |  | `20` | 0–255 | reads below this mapping quality are ignored (WhatsHap --mapping-quality). |
+| `use_supplementary` | boolean |  | `false` |  | join a read's supplementary alignments to its primary, so a read split by a structural variant links both sides (WhatsHap --use-supplementary). |
+| `supplementary_distance` | number |  | `100000` | ≥ 0 | a supplementary alignment on the same strand is used when it lies within this many bp of the primary (WhatsHap --supplementary-distance). Only when use_supplementary is true. Advanced. |
+| `bundle_edges` | boolean |  | `false` |  | cluster reads that agree completely as one, faster at high depth (WhatsHap --ce-bundle-edges). Advanced. |
+| `ignore_read_groups` | boolean |  | `false` |  | ignore @RG and give every read to the one sample phased (WhatsHap --ignore-read-groups; needs one sample). Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `phased_vcf` | string |  | the VCF with each phased genotype written one allele per haplotype (a\|b\|c\|d), its phase set in PS and, when asked for, HS |
+| `blocks` | any |  | every phase block per sample: chromosome, phase set, first and last variant (1-based) and how many variants it holds |
+| `joins` | any |  | every place two or more haplotypes could be joined another way: position (1-based), the haplotypes, the probability of the join chosen (0 where no read crosses) and whether a new block starts there |
+| `stats` | any |  | whatshap stats per sample and chromosome: phased and unphased variants, blocks, variants and bp per block, NG50 |
+| `phasedCount` | number |  | variants phased, over all samples |
+| `record` | object or null |  | the open record with every phase block on it written as a misc_feature named by its sample, phase set and variant count. Empty when the reference was not the open record or no block falls on it |
+| `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "phase_polyploid_haplotypes",
+  "arguments": {
+    "vcf": "<string>",
+    "alignments": [],
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1201,10 +1674,11 @@ Read ribosome-profiling (Ribo-seq) footprints aligned to transcripts: the P-site
 **Does not:**
 - Per-sample offsets only: no per-transcript offsets, no replicate pooling, no differential translation between conditions.
 - ORF calling runs on one transcript, the one given; its gene-level collapse needs genomic coordinates and is not done.
-- Codon-level dwell times, frameshift and read-through scores and small-RNA features are not computed.
+- Codon occupancy is the empirical usage of the triplets the footprints sit on, normalised for how often each triplet occurs in the CDSs read: it is NOT a decoding time. Density tracks dwell time only while ribosomes do not queue and no elongation inhibitor distorted the profile, so nothing here inverts it into a speed or a weighting against slow codons.
+- Frameshift and read-through scores and small-RNA features are not computed here.
 - On a genome alignment, a footprint crossing a junction the GTF does not carry is dropped rather than forced onto the nearest model, and a footprint on two transcripts is counted on both.
 
-**Validated:** against the reference implementation by 7 golden suites.
+**Validated:** against the reference implementation by 8 golden suites.
 
 **Arguments**
 
@@ -1215,6 +1689,9 @@ Read ribosome-profiling (Ribo-seq) footprints aligned to transcripts: the P-site
 | `annotation_tsv` | string |  |  |  | riboWaltz's annotation table, tab-separated with the header transcript, l_tr, l_utr5, l_cds, l_utr3: the 5' UTR, CDS (stop included) and 3' UTR length of every transcript. Without it the open record is the only annotated transcript, its CDS feature giving the regions. |
 | `transcript` | string |  |  |  | the transcript to detail (P sites per nucleotide and codon, ORF calls), as RNAME spells it. Defaults to the open record's name, or, when the open record is a stretch of the genome the reads were aligned to (named like 20:35278418-35285272), to the transcript on it with most footprints. |
 | `transcript_fasta` | string |  |  |  | that transcript's sequence as FASTA, for the ORF calls. Defaults to the open record when its name is the transcript. Advanced. |
+| `transcriptome_fasta` | string |  |  |  | the transcript sequences codon occupancy is measured over, one record per transcript named as the annotation names it. Without sequences the site codon cannot be read, so no occupancy table is returned rather than a guessed one. Advanced. |
+| `codon_site` | `"psite"` · `"asite"` · `"esite"` |  | `"psite"` |  | which ribosomal site the counted triplet is read at. Advanced. |
+| `codon_frequency_normalization` | boolean |  | `true` |  | divide each triplet's count by how often it occurs in the CDSs read (per 1000), so a common codon is not called busy for being common. Advanced. |
 | `flanking` | number |  | `6` | ≥ 1 | nucleotides a read must extend past the reference codon on both sides to train the offsets. |
 | `reference_codon` | `"start"` · `"stop"` |  | `"start"` |  | train the offsets on reads around the start codon or around the second-to-last codon. |
 | `extremity` | `"auto"` · `"5end"` · `"3end"` |  | `"auto"` |  | the read end the offset correction anchors on; auto picks the end whose offset is more consistent across lengths. |
@@ -1260,6 +1737,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `psitePlot.rules` | object[] |  |  |
 | `psitePlot.rules[].y` | number |  |  |
 | `psitePlot.rules[].label` | string |  |  |
+| `psitePlot.xScale` | `"linear"` · `"log"` |  |  |
+| `psitePlot.xRules` | object[] |  |  |
+| `psitePlot.xRules[].x` | number |  |  |
+| `psitePlot.xRules[].label` | string |  |  |
+| `psitePlot.xRules[].name` | string |  |  |
+| `psitePlot.points` | object[] |  |  |
+| `psitePlot.points[].name` | string |  |  |
+| `psitePlot.points[].x` | number[] |  |  |
+| `psitePlot.points[].y` | number[] |  |  |
+| `psitePlot.points[].excluded` | boolean[] |  |  |
+| `psitePlot.points[].flagged` | boolean[] |  |  |
+| `psitePlot.points[].low` | (number or null)[] |  |  |
+| `psitePlot.points[].high` | (number or null)[] |  |  |
+| `psitePlot.points[].places` | string[] |  |  |
+| `psitePlot.bands` | object[] |  |  |
+| `psitePlot.bands[].name` | string |  |  |
+| `psitePlot.bands[].low` | (number or null)[] |  |  |
+| `psitePlot.bands[].high` | (number or null)[] |  |  |
 | `metaprofilePlot` | object or null |  | P sites at each distance (nt) from the start codon and from the stop codon's last nucleotide, one series per anchor, summed over every annotated transcript |
 | `metaprofilePlot.x` | number[] |  |  |
 | `metaprofilePlot.series` | object[] |  |  |
@@ -1272,6 +1767,27 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `metaprofilePlot.rules` | object[] |  |  |
 | `metaprofilePlot.rules[].y` | number |  |  |
 | `metaprofilePlot.rules[].label` | string |  |  |
+| `metaprofilePlot.xScale` | `"linear"` · `"log"` |  |  |
+| `metaprofilePlot.xRules` | object[] |  |  |
+| `metaprofilePlot.xRules[].x` | number |  |  |
+| `metaprofilePlot.xRules[].label` | string |  |  |
+| `metaprofilePlot.xRules[].name` | string |  |  |
+| `metaprofilePlot.points` | object[] |  |  |
+| `metaprofilePlot.points[].name` | string |  |  |
+| `metaprofilePlot.points[].x` | number[] |  |  |
+| `metaprofilePlot.points[].y` | number[] |  |  |
+| `metaprofilePlot.points[].excluded` | boolean[] |  |  |
+| `metaprofilePlot.points[].flagged` | boolean[] |  |  |
+| `metaprofilePlot.points[].low` | (number or null)[] |  |  |
+| `metaprofilePlot.points[].high` | (number or null)[] |  |  |
+| `metaprofilePlot.points[].places` | string[] |  |  |
+| `metaprofilePlot.bands` | object[] |  |  |
+| `metaprofilePlot.bands[].name` | string |  |  |
+| `metaprofilePlot.bands[].low` | (number or null)[] |  |  |
+| `metaprofilePlot.bands[].high` | (number or null)[] |  |  |
+| `codonOccupancy` | any |  | per triplet (64 rows): the codon, its amino acid, the in-frame footprints counted on it (the empirical usage), its occurrences per 1000 triplets in the CDSs read, the frequency-normalised count and that count min-max scaled to 0..1. Absent without transcriptome_fasta |
+| `codonUsageTsv` | string or null |  | the measured empirical usage as a codon-usage table (codon, amino acid, count), in the TSV the design tools take as codon_table_tsv: this is how a translation measurement reaches codon optimization |
+| `codonOccupancyNote` | string or null |  | what the occupancy table was measured over, or why there is none |
 | `tally` | any |  | where every alignment went: kept, unmapped, past the indel threshold, on an unannotated transcript, on the minus strand; on a genome alignment, kept, unmapped, past the indel threshold, with no transcript on that chromosome and strand, not liftable onto any transcript's exons, and on more than one transcript |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 
@@ -1350,6 +1866,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `depthProfile.rules` | object[] |  |  |
 | `depthProfile.rules[].y` | number |  |  |
 | `depthProfile.rules[].label` | string |  |  |
+| `depthProfile.xScale` | `"linear"` · `"log"` |  |  |
+| `depthProfile.xRules` | object[] |  |  |
+| `depthProfile.xRules[].x` | number |  |  |
+| `depthProfile.xRules[].label` | string |  |  |
+| `depthProfile.xRules[].name` | string |  |  |
+| `depthProfile.points` | object[] |  |  |
+| `depthProfile.points[].name` | string |  |  |
+| `depthProfile.points[].x` | number[] |  |  |
+| `depthProfile.points[].y` | number[] |  |  |
+| `depthProfile.points[].excluded` | boolean[] |  |  |
+| `depthProfile.points[].flagged` | boolean[] |  |  |
+| `depthProfile.points[].low` | (number or null)[] |  |  |
+| `depthProfile.points[].high` | (number or null)[] |  |  |
+| `depthProfile.points[].places` | string[] |  |  |
+| `depthProfile.bands` | object[] |  |  |
+| `depthProfile.bands[].name` | string |  |  |
+| `depthProfile.bands[].low` | (number or null)[] |  |  |
+| `depthProfile.bands[].high` | (number or null)[] |  |  |
 | `reading` | string |  | what the coverage track says, generated from the profile that was measured rather than from the request, with the provider's own sentence quoted as theirs |
 
 </details>
@@ -1388,8 +1922,6 @@ Read the consensus RNA secondary structure a Stockholm alignment states in its `
 
 **Does not:**
 - Measures support for the stated structure; it does not predict or fold one.
-
-**Not read from this result:** The answer is the stated pairs and how many rows form each, which the outputs carry; the MSA canvas draws them as a structure line and a support histogram and writes no reading over them.
 
 **Validated:** against the reference implementation by 1 golden suite.
 
@@ -1478,6 +2010,59 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 {
   "name": "recompute_trace_quality",
   "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### remove_phasing
+
+**Remove phasing**: _What are these calls with no phase in them?_
+
+Take the phasing off a VCF (whatshap unphase): every genotype is written with / and its alleles in ascending order, and the HP, PS and PQ fields and the ##phasing line are removed. Every other field is left as it was.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The input is a VCF with a GT field.
+
+**Does not:**
+- Only phase is removed: genotypes a phasing changed stay changed.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `vcf` | string | **yes** |  |  | the phased VCF. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `unphased_vcf` | string |  | the VCF without phase (the file whatshap unphase writes) |
+| `changed` | number |  | records that carried phase or unsorted alleles |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "remove_phasing",
+  "arguments": {
+    "vcf": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1688,6 +2273,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `periodPlot.rules` | object[] |  |  |
 | `periodPlot.rules[].y` | number |  |  |
 | `periodPlot.rules[].label` | string |  |  |
+| `periodPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `periodPlot.xRules` | object[] |  |  |
+| `periodPlot.xRules[].x` | number |  |  |
+| `periodPlot.xRules[].label` | string |  |  |
+| `periodPlot.xRules[].name` | string |  |  |
+| `periodPlot.points` | object[] |  |  |
+| `periodPlot.points[].name` | string |  |  |
+| `periodPlot.points[].x` | number[] |  |  |
+| `periodPlot.points[].y` | number[] |  |  |
+| `periodPlot.points[].excluded` | boolean[] |  |  |
+| `periodPlot.points[].flagged` | boolean[] |  |  |
+| `periodPlot.points[].low` | (number or null)[] |  |  |
+| `periodPlot.points[].high` | (number or null)[] |  |  |
+| `periodPlot.points[].places` | string[] |  |  |
+| `periodPlot.bands` | object[] |  |  |
+| `periodPlot.bands[].name` | string |  |  |
+| `periodPlot.bands[].low` | (number or null)[] |  |  |
+| `periodPlot.bands[].high` | (number or null)[] |  |  |
 | `cutPlot` | object or null |  | ends at each distance from the motif's first base, on the motif's strand and the other |
 | `cutPlot.x` | number[] |  |  |
 | `cutPlot.series` | object[] |  |  |
@@ -1700,6 +2303,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `cutPlot.rules` | object[] |  |  |
 | `cutPlot.rules[].y` | number |  |  |
 | `cutPlot.rules[].label` | string |  |  |
+| `cutPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `cutPlot.xRules` | object[] |  |  |
+| `cutPlot.xRules[].x` | number |  |  |
+| `cutPlot.xRules[].label` | string |  |  |
+| `cutPlot.xRules[].name` | string |  |  |
+| `cutPlot.points` | object[] |  |  |
+| `cutPlot.points[].name` | string |  |  |
+| `cutPlot.points[].x` | number[] |  |  |
+| `cutPlot.points[].y` | number[] |  |  |
+| `cutPlot.points[].excluded` | boolean[] |  |  |
+| `cutPlot.points[].flagged` | boolean[] |  |  |
+| `cutPlot.points[].low` | (number or null)[] |  |  |
+| `cutPlot.points[].high` | (number or null)[] |  |  |
+| `cutPlot.points[].places` | string[] |  |  |
+| `cutPlot.bands` | object[] |  |  |
+| `cutPlot.bands[].name` | string |  |  |
+| `cutPlot.bands[].low` | (number or null)[] |  |  |
+| `cutPlot.bands[].high` | (number or null)[] |  |  |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 
 </details>
@@ -1784,6 +2405,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `signaturePlot.rules` | object[] |  |  |
 | `signaturePlot.rules[].y` | number |  |  |
 | `signaturePlot.rules[].label` | string |  |  |
+| `signaturePlot.xScale` | `"linear"` · `"log"` |  |  |
+| `signaturePlot.xRules` | object[] |  |  |
+| `signaturePlot.xRules[].x` | number |  |  |
+| `signaturePlot.xRules[].label` | string |  |  |
+| `signaturePlot.xRules[].name` | string |  |  |
+| `signaturePlot.points` | object[] |  |  |
+| `signaturePlot.points[].name` | string |  |  |
+| `signaturePlot.points[].x` | number[] |  |  |
+| `signaturePlot.points[].y` | number[] |  |  |
+| `signaturePlot.points[].excluded` | boolean[] |  |  |
+| `signaturePlot.points[].flagged` | boolean[] |  |  |
+| `signaturePlot.points[].low` | (number or null)[] |  |  |
+| `signaturePlot.points[].high` | (number or null)[] |  |  |
+| `signaturePlot.points[].places` | string[] |  |  |
+| `signaturePlot.bands` | object[] |  |  |
+| `signaturePlot.bands[].name` | string |  |  |
+| `signaturePlot.bands[].low` | (number or null)[] |  |  |
+| `signaturePlot.bands[].high` | (number or null)[] |  |  |
 | `reads` | number |  | alignments read |
 | `explanation` | any |  | the derivation chain: conclusion, interpretation and machinery, generated from this run |
 
@@ -1796,6 +2435,69 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "scan_small_rna_signature",
   "arguments": {
     "alignment_sam": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### split_reads_by_haplotype
+
+**Split reads by haplotype**: _Which reads belong to each haplotype, as separate files?_
+
+Split reads into one file per haplotype (whatshap split): given the reads as SAM or FASTQ and the haplotag list haplotag_reads writes, each read goes to its haplotype's file and the rest to an untagged file, with the read lengths counted per haplotype. The files can then be assembled, called or compared one haplotype at a time.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The haplotag list was made from the same reads: records are matched by read name.
+
+**Does not:**
+- Reads are taken and written as SAM or FASTQ text, not BAM or gzip.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `reads` | string | **yes** |  |  | the reads to split, as SAM text or FASTQ. |
+| `haplotag_list` | string | **yes** |  |  | read name, haplotype (H1, H2 … or none), phase set and chromosome, tab-separated (haplotag_reads writes it). |
+| `ploidy` | number |  |  | ≥ 2 | how many haplotype files to write (default the highest haplotype listed, at least 2). Advanced. |
+| `add_untagged` | boolean |  | `false` |  | put untagged reads into every haplotype's file as well (WhatsHap --add-untagged). |
+| `only_largest_block` | boolean |  | `false` |  | on each chromosome, keep only the phase set with the most tagged reads and treat the others as untagged (WhatsHap --only-largest-block). |
+| `discard_unknown_reads` | boolean |  | `false` |  | drop reads the haplotag list does not name instead of calling them untagged (WhatsHap --discard-unknown-reads). |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `haplotype_1` | string |  | the reads of haplotype 1 |
+| `haplotype_2` | string |  | the reads of haplotype 2 |
+| `haplotypes` | any |  | every haplotype's reads in order, for a ploidy above 2 |
+| `untagged` | string |  | the reads without a haplotype |
+| `read_counts` | any |  | records written: untagged first, then each haplotype |
+| `length_histogram` | any |  | per read length: untagged reads, then reads of each haplotype (WhatsHap --read-lengths-histogram) |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "split_reads_by_haplotype",
+  "arguments": {
+    "reads": "<string>",
+    "haplotag_list": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

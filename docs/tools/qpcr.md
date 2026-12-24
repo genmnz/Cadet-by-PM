@@ -49,35 +49,35 @@ Melt curves to melting temperature, under any of THREE engines that answer diffe
 |---|---|---|---|---|---|
 | `melt_table` | string | **yes** |  |  | the melt table: a header row, first column the temperature and every other column one reaction's fluorescence. The same table the Melt tab takes. |
 | `engine` | `"plate"` · `"vertex"` · `"curve"` |  | `"plate"` |  | which of the three engines runs. They answer DIFFERENT questions: `plate` is the only one that produces a verdict, `vertex` the only one whose Tm is not a sampled temperature, `curve` the only one that reports peak areas. Values: plate (Plate (RDML-Python) - normalise, classify, verdicts), vertex (Vertex (MBmca diffQ) - sub-grid Tm), curve (Per curve (qpcR) - peak areas). |
-| `expected_tm` | number |  |  | 40–100 | the product's expected melting temperature, which is what turns a peak list into a verdict. Left unset, every peak is reported and none is classified - an honest absence rather than a guess. Read by the `plate` engine only, because it is the only one that classifies. In C. Only applies when engine is plate. |
-| `extremum` | `"auto"` · `"min"` · `"max"` |  | `"auto"` |  | `vertex` only: which extremum the melt sits at. `auto` reads each curve's direction, because upstream assumes a signal that RISES with temperature and a solution-phase melt FALLS: on which the default walks to the far end of the curve and returns a plausible-looking wrong Tm. Only applies when engine is vertex. |
-| `window_ceiling` | number |  | `8` | 2–20 | `vertex` only: the largest neighbourhood half-width the quadratic is tried at. Every width from 2 up to this is fitted and the one with the best adjusted R-squared wins, so the Tm arrives with the fit quality that chose it. Only applies when engine is vertex. |
-| `second_derivative` | boolean |  | `false` |  | `vertex` only: locate the inflection points of the melt (diffQ2) rather than the peak of the first derivative. Only applies when engine is vertex. Advanced. |
-| `all_peaks` | boolean |  | `false` |  | `vertex` only: report every peak the curve carries, not the dominant one alone. Only applies when engine is vertex. Advanced. |
-| `resample` | boolean |  | `false` |  | `vertex` only: resample the curve onto an even temperature grid before differentiating. Only applies when engine is vertex. Advanced. |
-| `presmooth` | boolean |  | `false` |  | `vertex` only: run MBmca's mcaSmoother before anything differentiates the readings - a smoothing spline at a fraction of the degrees of freedom GCV chose. Off by default because smoothing MOVES the Tm: it is a choice, not a default. Only applies when engine is vertex. |
-| `presmooth_df_factor` | number |  | `0.95` | 0.6–1.1 | the fraction of the degrees of freedom the GCV search chose to smooth at (upstream's `df.fact`). Below 1 smooths harder than GCV would; upstream refuses anything outside 0.6-1.1. Only applies when presmooth is true. |
-| `presmooth_background` | number[] |  |  |  | two temperatures bounding a linear background to fit by ordinary least squares and subtract before smoothing. Left unset the baseline is left alone, which is not the same as subtracting over an empty window. Only applies when presmooth is true. |
-| `presmooth_minmax` | boolean |  | `false` |  | rescale each curve onto 0-1 after the background step. Only applies when presmooth is true. Advanced. |
-| `span_smooth` | number |  | `0.05` | 0.005–0.5 | `curve` only: the smoothing span of the cubic spline fitted before the analytic derivative. Only applies when engine is curve. Advanced. |
-| `span_peaks` | number |  | `51` | 3–201 | `curve` only: the span Friedman's super smoother uses when the peaks are called. Only applies when engine is curve. Advanced. |
-| `cut_area` | number |  | `0` | 0–1 | `curve` only: drop peaks whose area is under this fraction of the largest. 0 keeps every peak, which is upstream's own default. Only applies when engine is curve. Advanced. |
+| `expected_tm` | number |  |  | 40–100 | the product's expected melting temperature, which is what turns a peak list into a verdict. Left unset, every peak is reported and none is classified - an honest absence rather than a guess. Read by the `plate` engine only, because it is the only one that classifies. In C. Only when engine is plate. |
+| `extremum` | `"auto"` · `"min"` · `"max"` |  | `"auto"` |  | `vertex` only: which extremum the melt sits at. `auto` reads each curve's direction, because upstream assumes a signal that RISES with temperature and a solution-phase melt FALLS: on which the default walks to the far end of the curve and returns a plausible-looking wrong Tm. Only when engine is vertex. |
+| `window_ceiling` | number |  | `8` | 2–20 | `vertex` only: the largest neighbourhood half-width the quadratic is tried at. Every width from 2 up to this is fitted and the one with the best adjusted R-squared wins, so the Tm arrives with the fit quality that chose it. Only when engine is vertex. |
+| `second_derivative` | boolean |  | `false` |  | `vertex` only: locate the inflection points of the melt (diffQ2) rather than the peak of the first derivative. Only when engine is vertex. Advanced. |
+| `all_peaks` | boolean |  | `false` |  | `vertex` only: report every peak the curve carries, not the dominant one alone. Only when engine is vertex. Advanced. |
+| `resample` | boolean |  | `false` |  | `vertex` only: resample the curve onto an even temperature grid before differentiating. Only when engine is vertex. Advanced. |
+| `presmooth` | boolean |  | `false` |  | `vertex` only: run MBmca's mcaSmoother before anything differentiates the readings - a smoothing spline at a fraction of the degrees of freedom GCV chose. Off by default because smoothing MOVES the Tm: it is a choice, not a default. Only when engine is vertex. |
+| `presmooth_df_factor` | number |  | `0.95` | 0.6–1.1 | the fraction of the degrees of freedom the GCV search chose to smooth at (upstream's `df.fact`). Below 1 smooths harder than GCV would; upstream refuses anything outside 0.6-1.1. Only when presmooth is true. |
+| `presmooth_background` | number[] |  |  |  | two temperatures bounding a linear background to fit by ordinary least squares and subtract before smoothing. Left unset the baseline is left alone, which is not the same as subtracting over an empty window. Only when presmooth is true. |
+| `presmooth_minmax` | boolean |  | `false` |  | rescale each curve onto 0-1 after the background step. Only when presmooth is true. Advanced. |
+| `span_smooth` | number |  | `0.05` | 0.005–0.5 | `curve` only: the smoothing span of the cubic spline fitted before the analytic derivative. Only when engine is curve. Advanced. |
+| `span_peaks` | number |  | `51` | 3–201 | `curve` only: the span Friedman's super smoother uses when the peaks are called. Only when engine is curve. Advanced. |
+| `cut_area` | number |  | `0` | 0–1 | `curve` only: drop peaks whose area is under this fraction of the largest. 0 keeps every peak, which is upstream's own default. Only when engine is curve. Advanced. |
 | `replicate_percent` | boolean |  | `true` |  | report replicate spread as a PERCENTAGE of the mean rather than in degrees. Advanced. |
 | `replicate_robust` | boolean |  | `false` |  | replicate spread as median and MAD rather than mean and SD. Engine-independent: it describes the readings, so every run carries it. Advanced. |
-| `true_peak_width` | number |  | `1` | 0.1–10 | `plate` only: half-width of the window around `expected_tm` a peak must fall in to count as the product. In C. Only applies when engine is plate. Advanced. |
-| `expo_low_temp` | number |  | `65` | 40–100 | `plate` only: low end of the window the EXPONENTIAL background is fitted over. In C. Only applies when norm_method is exponential or combined. Advanced. |
-| `expo_high_temp` | number |  | `92` | 40–100 | `plate` only: high end of the exponential fit window. In C. Only applies when norm_method is exponential or combined. Advanced. |
-| `bilin_low_start_temp` | number |  | `65` | 40–100 | `plate` only: start of the LOW seed window the bilinear background is fitted from. In C. Only applies when norm_method is bilinear or combined. Advanced. |
-| `bilin_low_stop_temp` | number |  | `67` | 40–100 | `plate` only: end of the low seed window. In C. Only applies when norm_method is bilinear or combined. Advanced. |
-| `bilin_high_start_temp` | number |  | `93` | 40–100 | `plate` only: start of the high seed window. NARROWER THAN IT LOOKS, and upstream's own quirk reproduced: the high baseline scan walks a hard-coded 90-91 C seed, so this knob feeds ONLY the first exponential-free fit and moves the result far less than the low window does. The windows actually chosen come back in the result. In C. Only applies when norm_method is bilinear or combined. Advanced. |
-| `bilin_high_stop_temp` | number |  | `94` | 40–100 | `plate` only: end of the high seed window (same narrow effect as its start, for the same reproduced reason). In C. Only applies when norm_method is bilinear or combined. Advanced. |
-| `norm_method` | `"exponential"` · `"bilinear"` · `"combined"` |  | `"exponential"` |  | `plate` only: how each curve is normalised before it is derived. Only applies when engine is plate. Advanced. |
-| `fluor_source` | `"normalised"` · `"smooth"` |  | `"normalised"` |  | `plate` only: which matrix a peak's fluorescence drop is read from (the normalised curve or the smoothed raw one). Only applies when engine is plate. Advanced. |
-| `artifact_peak_width` | number |  | `1` | 0.1–10 | `plate` only: half-width used when an extra peak is measured as an artifact. In C. Only applies when engine is plate. Advanced. |
-| `peak_low_temp` | number |  | `60` | 40–100 | `plate` only: lowest temperature a peak is looked for at. In C. Only applies when engine is plate. Advanced. |
-| `peak_high_temp` | number |  | `98` | 40–100 | `plate` only: highest temperature a peak is looked for at. In C. Only applies when engine is plate. Advanced. |
-| `peak_max_width` | number |  | `5` | 0.5–30 | `plate` only: widest a peak may be before it is not read as one product. In C. Only applies when engine is plate. Advanced. |
-| `peak_cutoff` | number |  | `5` | 0–100 | `plate` only: the height a candidate must reach, as a percentage of the largest peak. In %. Only applies when engine is plate. Advanced. |
+| `true_peak_width` | number |  | `1` | 0.1–10 | `plate` only: half-width of the window around `expected_tm` a peak must fall in to count as the product. In C. Only when engine is plate. Advanced. |
+| `expo_low_temp` | number |  | `65` | 40–100 | `plate` only: low end of the window the EXPONENTIAL background is fitted over. In C. Only when norm_method is not bilinear. Advanced. |
+| `expo_high_temp` | number |  | `92` | 40–100 | `plate` only: high end of the exponential fit window. In C. Only when norm_method is not bilinear. Advanced. |
+| `bilin_low_start_temp` | number |  | `65` | 40–100 | `plate` only: start of the LOW seed window the bilinear background is fitted from. In C. Only when norm_method is not exponential. Advanced. |
+| `bilin_low_stop_temp` | number |  | `67` | 40–100 | `plate` only: end of the low seed window. In C. Only when norm_method is not exponential. Advanced. |
+| `bilin_high_start_temp` | number |  | `93` | 40–100 | `plate` only: start of the high seed window. NARROWER THAN IT LOOKS, and upstream's own quirk reproduced: the high baseline scan walks a hard-coded 90-91 C seed, so this knob feeds ONLY the first exponential-free fit and moves the result far less than the low window does. The windows actually chosen come back in the result. In C. Only when norm_method is not exponential. Advanced. |
+| `bilin_high_stop_temp` | number |  | `94` | 40–100 | `plate` only: end of the high seed window (same narrow effect as its start, for the same reproduced reason). In C. Only when norm_method is not exponential. Advanced. |
+| `norm_method` | `"exponential"` · `"bilinear"` · `"combined"` |  | `"exponential"` |  | `plate` only: how each curve is normalised before it is derived. Only when engine is plate. Advanced. |
+| `fluor_source` | `"normalised"` · `"smooth"` |  | `"normalised"` |  | `plate` only: which matrix a peak's fluorescence drop is read from (the normalised curve or the smoothed raw one). Only when engine is plate. Advanced. |
+| `artifact_peak_width` | number |  | `1` | 0.1–10 | `plate` only: half-width used when an extra peak is measured as an artifact. In C. Only when engine is plate. Advanced. |
+| `peak_low_temp` | number |  | `60` | 40–100 | `plate` only: lowest temperature a peak is looked for at. In C. Only when engine is plate. Advanced. |
+| `peak_high_temp` | number |  | `98` | 40–100 | `plate` only: highest temperature a peak is looked for at. In C. Only when engine is plate. Advanced. |
+| `peak_max_width` | number |  | `5` | 0.5–30 | `plate` only: widest a peak may be before it is not read as one product. In C. Only when engine is plate. Advanced. |
+| `peak_cutoff` | number |  | `5` | 0–100 | `plate` only: the height a candidate must reach, as a percentage of the largest peak. In %. Only when engine is plate. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -105,6 +105,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `meltPlot.rules` | object[] |  |  |
 | `meltPlot.rules[].y` | number |  |  |
 | `meltPlot.rules[].label` | string |  |  |
+| `meltPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `meltPlot.xRules` | object[] |  |  |
+| `meltPlot.xRules[].x` | number |  |  |
+| `meltPlot.xRules[].label` | string |  |  |
+| `meltPlot.xRules[].name` | string |  |  |
+| `meltPlot.points` | object[] |  |  |
+| `meltPlot.points[].name` | string |  |  |
+| `meltPlot.points[].x` | number[] |  |  |
+| `meltPlot.points[].y` | number[] |  |  |
+| `meltPlot.points[].excluded` | boolean[] |  |  |
+| `meltPlot.points[].flagged` | boolean[] |  |  |
+| `meltPlot.points[].low` | (number or null)[] |  |  |
+| `meltPlot.points[].high` | (number or null)[] |  |  |
+| `meltPlot.points[].places` | string[] |  |  |
+| `meltPlot.bands` | object[] |  |  |
+| `meltPlot.bands[].name` | string |  |  |
+| `meltPlot.bands[].low` | (number or null)[] |  |  |
+| `meltPlot.bands[].high` | (number or null)[] |  |  |
 | `derivativePlot` | object or null |  | `plate` only: −dF/dT of each reaction after normalisation and smoothing, the curve its peaks are called on, one line per reaction. Null for `vertex` and `curve`, which fit near the extremum and report no whole derivative |
 | `derivativePlot.x` | number[] |  |  |
 | `derivativePlot.series` | object[] |  |  |
@@ -117,6 +135,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `derivativePlot.rules` | object[] |  |  |
 | `derivativePlot.rules[].y` | number |  |  |
 | `derivativePlot.rules[].label` | string |  |  |
+| `derivativePlot.xScale` | `"linear"` · `"log"` |  |  |
+| `derivativePlot.xRules` | object[] |  |  |
+| `derivativePlot.xRules[].x` | number |  |  |
+| `derivativePlot.xRules[].label` | string |  |  |
+| `derivativePlot.xRules[].name` | string |  |  |
+| `derivativePlot.points` | object[] |  |  |
+| `derivativePlot.points[].name` | string |  |  |
+| `derivativePlot.points[].x` | number[] |  |  |
+| `derivativePlot.points[].y` | number[] |  |  |
+| `derivativePlot.points[].excluded` | boolean[] |  |  |
+| `derivativePlot.points[].flagged` | boolean[] |  |  |
+| `derivativePlot.points[].low` | (number or null)[] |  |  |
+| `derivativePlot.points[].high` | (number or null)[] |  |  |
+| `derivativePlot.points[].places` | string[] |  |  |
+| `derivativePlot.bands` | object[] |  |  |
+| `derivativePlot.bands[].name` | string |  |  |
+| `derivativePlot.bands[].low` | (number or null)[] |  |  |
+| `derivativePlot.bands[].high` | (number or null)[] |  |  |
 
 </details>
 
@@ -154,8 +190,6 @@ Resampling error bars on ONE reaction's Cq. A Cq is read off a fitted model, so 
 **Does not:**
 - Measures fitting uncertainty in one reaction, not variation between replicate reactions.
 
-**Not read from this result:** The Curve tab's bootstrap section shows the resampled intervals as a table with no sentence over them; the quantiles are the answer, and a reading composed here would be one nobody reviewed.
-
 **Validated:** against the reference implementation by 1 golden suite.
 
 **Arguments**
@@ -168,7 +202,7 @@ Resampling error bars on ONE reaction's Cq. A Cq is read off a fitted model, so 
 | `cq_method` | `"cpD2"` · `"cpD1"` · `"maxE"` · `"expR"` · `"Cy0"` · `"CQ"` · `"maxRatio"` |  | `"cpD2"` |  | which Cq definition the resampled efficiency readouts report. Values: cpD2 (cpD2 · second-derivative max), cpD1 (cpD1 · first-derivative max), maxE (maxE · cycle of maximum efficiency), expR (expR · exponential region), Cy0 (Cy0 · tangent x-intercept (Guescini)), CQ (CQ · 20 % of the Cq fluorescence), maxRatio (maxRatio · spline, model-free (Shain)). |
 | `scheme` | `"boot"` · `"jack"` |  | `"boot"` |  | `boot` resamples the fit's residuals (upstream's default); `jack` leaves observations out. The bootstrap answers "how would this Cq move under the same noise?", the jackknife "how much does any single cycle carry it?". |
 | `iterations` | number |  | `200` | 20–2000 | each iteration is a full nonlinear refit, so this is the run's whole cost. 100 is upstream's default and puts a 95 % bound on a single order statistic, which is why both doors open on 200. |
-| `drop` | number |  | `1` | 1–10 | jackknife only: observations left out of each refit. 1 is the delete-one jackknife; more is a delete-d jackknife, which is less sensitive to a single influential cycle. Only applies when scheme is jack. |
+| `drop` | number |  | `1` | 1–10 | jackknife only: observations left out of each refit. 1 is the delete-one jackknife; more is a delete-d jackknife, which is less sensitive to a single influential cycle. Only when scheme is jack. |
 | `conf_level` | number |  | `0.95` | 0.5–0.999 | the level the reported bounds are read at: 0.95 puts them at the 2.5 % and 97.5 % quantiles of the iterations. |
 | `include_readouts` | boolean |  | `true` |  | also resample every efficiency readout (the Cq definitions, the efficiency, the initial fluorescence) not just the model coefficients. On, because an interval on the Cq is the point; off is faster and returns coefficients alone. Advanced. |
 | `seed` | number |  | `1` | ≥ 1 | R's `set.seed` value, so the interval is reproducible and citable. Advanced. |
@@ -237,7 +271,7 @@ Amplification curves to Cq, one row per reaction. Fits each raw fluorescence cur
 | `model` | `"l4"` · `"l5"` · `"l6"` · `"l7"` · `"b4"` · `"b5"` · `"b6"` · `"b7"` |  | `"l4"` |  | which sigmoid is fitted before a Cq is read off it. Ignored when `auto_model` is on, except as the starting point mselect ranks from. Values: l4 (l4 · 4-param log-logistic), l5 (l5 · + asymmetry), l6 (l6 · + linear baseline drift), l7 (l7 · + quadratic baseline), b4 (b4 · 4-param logistic (raw scale)), b5 (b5 · + asymmetry), b6 (b6 · + linear baseline drift), b7 (b7 · + quadratic baseline). |
 | `cq_method` | `"cpD2"` · `"cpD1"` · `"maxE"` · `"expR"` · `"Cy0"` · `"CQ"` · `"maxRatio"` |  | `"cpD2"` |  | which Cq definition. These are genuinely different quantities, not one number under several names. Values: cpD2 (cpD2 · second-derivative max), cpD1 (cpD1 · first-derivative max), maxE (maxE · cycle of maximum efficiency), expR (expR · exponential region), Cy0 (Cy0 · tangent x-intercept (Guescini)), CQ (CQ · 20 % of the Cq fluorescence), maxRatio (maxRatio · spline, model-free (Shain)). |
 | `auto_model` | boolean |  | `false` |  | let the plate choose its own model. mselect runs on the FIRST reaction and its winner is applied to every reaction, because Cqs fitted under different models are not comparable: the result reports which model won and the full ranking table. |
-| `criterion` | `"ftest"` · `"ratio"` · `"weights"` · `"chisq"` |  | `"ftest"` |  | how auto_model ranks. The nested tests are only meaningful inside one family (l4-l7 or b4-b7); AICc weights is the one that can rank all eight. The reduced chi-square needs a measurement error per cycle and the only honest source is the plate's own replicates, so it REFUSES a plate with none. Values: ftest (Nested F-test (within family)), ratio (Likelihood ratio (within family)), weights (AICc weights (all eight models)), chisq (Reduced chi-square (needs replicates)). Only applies when auto_model is true. |
+| `criterion` | `"ftest"` · `"ratio"` · `"weights"` · `"chisq"` |  | `"ftest"` |  | how auto_model ranks. The nested tests are only meaningful inside one family (l4-l7 or b4-b7); AICc weights is the one that can rank all eight. The reduced chi-square needs a measurement error per cycle and the only honest source is the plate's own replicates, so it REFUSES a plate with none. Values: ftest (Nested F-test (within family)), ratio (Likelihood ratio (within family)), weights (AICc weights (all eight models)), chisq (Reduced chi-square (needs replicates)). Only when auto_model is true. |
 | `outlier_method` | `"uni1"` · `"uni2"` · `"multi1"` · `"multi2"` · `"multi3"` |  | `"uni2"` |  | which kinetic-outlier test judges the reaction shapes. Two are univariate and three judge a curve's whole shape against a robust MCD covariance of the plate, so a plate can look clean under one and dirty under another. Values: uni1 (Efficiency Z-score (Bar)), uni2 (Shape: cpD1 − cpD2 (Tichopad)), multi1 (Multivariate: cpD1 vs cpD2 residual (Tichopad MOD1)), multi2 (Multivariate: slope, Fmax (Tichopad MOD2)), multi3 (Multivariate: slope, F at cpD1, Fmax (Sisti)). Advanced. |
 | `baseline_from` | number |  | `1` | 1–40 | first cycle of the window the sliwin and LRE estimators scan a baseline over. Affects the all-methods table only: the sigmoidal fit and its Cq do not use a baseline scan. In cycle. Advanced. |
 | `baseline_to` | number |  | `8` | 1–40 | last cycle of that window. In cycle. Advanced. |
@@ -245,10 +279,10 @@ Amplification curves to Cq, one row per reaction. Fits each raw fluorescence cur
 | `shift` | number |  | `0` | -10–10 | cycles added to every reported Cq, for aligning against an instrument's own numbering. Advanced. |
 | `threshold` | number |  |  |  | a fluorescence threshold, on the plate's own fluorescence scale. Set, every Cq is the cycle where the fitted curve crosses it (the classic threshold cycle, Ct) and `cq_method` is overridden. Blank reads the Cq under `cq_method`. A reaction that never reaches it has no Cq and says so. |
 | `amounts` | string |  |  |  | the known template amount of each reaction, in column order (comma- or space-separated, `-` for a reaction with none). Each reaction given one reports its calibration factor `cf`, the amount over `init1`, the fit's fluorescence at cycle 0, which is what an absolute quantification scales an unknown's `init1` by. Advanced. |
-| `max_ratio_baseshift` | number |  | `0` |  | fluorescence added to every cycle before the maxRatio spline is drawn. qpcR's own remedy when a baseline near zero makes the cycle-to-cycle ratio explode; it moves only the `maxRatio` Cq. Only applies when cq_method is maxRatio. Advanced. |
-| `max_ratio_smooth` | boolean |  | `false` |  | smooth the raw curve before the maxRatio spline is drawn, as qpcR's `eff(smooth = TRUE)` does. Moves only the `maxRatio` Cq. Only applies when cq_method is maxRatio. Advanced. |
+| `max_ratio_baseshift` | number |  | `0` |  | fluorescence added to every cycle before the maxRatio spline is drawn. qpcR's own remedy when a baseline near zero makes the cycle-to-cycle ratio explode; it moves only the `maxRatio` Cq. Only when cq_method is maxRatio. Advanced. |
+| `max_ratio_smooth` | boolean |  | `false` |  | smooth the raw curve before the maxRatio spline is drawn, as qpcR's `eff(smooth = TRUE)` does. Moves only the `maxRatio` Cq. Only when cq_method is maxRatio. Advanced. |
 | `amplicon_mode` | `"outlier"` · `"mean"` · `"include"` |  | `"outlier"` |  | which reactions contribute to a target's mean efficiency: `outlier` drops the ones Grubbs calls outliers, `mean` keeps those within `amplicon_exclude_width` of the target median, `include` applies no efficiency policy at all. Advanced. |
-| `amplicon_exclude_width` | number |  | `0.05` | 0–1 | `mean` only: how far from the target's median efficiency a reaction may sit and still contribute. Only applies when amplicon_mode is mean. Advanced. |
+| `amplicon_exclude_width` | number |  | `0.05` | 0–1 | `mean` only: how far from the target's median efficiency a reaction may sit and still contribute. Only when amplicon_mode is mean. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -283,6 +317,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `amplificationPlot.rules` | object[] |  |  |
 | `amplificationPlot.rules[].y` | number |  |  |
 | `amplificationPlot.rules[].label` | string |  |  |
+| `amplificationPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `amplificationPlot.xRules` | object[] |  |  |
+| `amplificationPlot.xRules[].x` | number |  |  |
+| `amplificationPlot.xRules[].label` | string |  |  |
+| `amplificationPlot.xRules[].name` | string |  |  |
+| `amplificationPlot.points` | object[] |  |  |
+| `amplificationPlot.points[].name` | string |  |  |
+| `amplificationPlot.points[].x` | number[] |  |  |
+| `amplificationPlot.points[].y` | number[] |  |  |
+| `amplificationPlot.points[].excluded` | boolean[] |  |  |
+| `amplificationPlot.points[].flagged` | boolean[] |  |  |
+| `amplificationPlot.points[].low` | (number or null)[] |  |  |
+| `amplificationPlot.points[].high` | (number or null)[] |  |  |
+| `amplificationPlot.points[].places` | string[] |  |  |
+| `amplificationPlot.bands` | object[] |  |  |
+| `amplificationPlot.bands[].name` | string |  |  |
+| `amplificationPlot.bands[].low` | (number or null)[] |  |  |
+| `amplificationPlot.bands[].high` | (number or null)[] |  |  |
 
 </details>
 
@@ -409,24 +461,24 @@ ddPCR droplet amplitudes to populations. For TWO targets, a four-way classificat
 | `method` | `"grid"` · `"kmeans"` · `"knn"` · `"density"` · `"samspectral"` · `"flowpeaks"` · `"ensemble"` |  | `"kmeans"` |  | which classifier. `grid` needs its eight thresholds to suit your assay; `kmeans` needs nothing and cannot abstain; `knn` needs `training` and is the only one that can leave a droplet unassigned; `density`, `samspectral`, `flowpeaks` and `ensemble` (ddPCRclust) are for one to four targets and name populations by marker number (`1`, `1+2`, ...); `ensemble` runs the other three and is the slowest. |
 | `first_channel` | number |  | `1` | 1–6 | which exported channel is `Ch1` here, by the number in its column header (by position when there is no header). A six-color run is classified two channels at a time. |
 | `second_channel` | number |  | `2` | 1–6 | which exported channel is `Ch2` here, by the number in its column header. |
-| `markers` | string |  | `"M1,M2,M3,M4"` |  | for `density`: the well's four marker slots, comma-separated, as in ddPCRclust's run template. A name is a target the reaction carries; an EMPTY slot is one it does not, so `a,,c,d` is a three-target well whose cluster 2 is missing. The number of names is the number of targets. Only applies when method is density or samspectral or flowpeaks or ensemble. |
-| `sensitivity` | number |  | `1` | 0.1–2 | for `density`: how finely the initial cluster search resolves density peaks (its step is 0.02 / sensitivity³). Higher divides the data into more clusters, lower merges more. Only applies when method is density or samspectral or flowpeaks or ensemble. |
-| `distance_param` | number |  | `0.2` | 0–1 | for `density`: the share of the path between two clusters within which rain goes to the LOWER one; the rest goes to the higher one. Only applies when method is density or samspectral or flowpeaks or ensemble. |
-| `sam_seed` | number |  | `1` | 1–2147483647 | for `samspectral` and `ensemble`: R's `set.seed` before the run. SamSPECTRAL keeps the best of 1000 k-means starts drawn from it, and on a plate one stream runs through the wells in order, as `ddPCRclust()` does. Only applies when method is samspectral or ensemble. |
-| `template` | string |  |  |  | for a PLATE under the ddPCRclust methods: ddPCRclust's run template (a `>name, channel1=..., channel2=..., description` line, then `Well,Sample type,# of markers,Marker 1..Marker 4`). Each well then takes its own row's markers instead of `markers`. Only applies when method is density or samspectral or flowpeaks or ensemble. |
-| `constant_control` | string |  | `""` |  | for a PLATE under the ddPCRclust methods: the marker that should read the same in every well. Every well's copies per droplet are multiplied by the control's highest value on the plate over its own, as `calculateCPDs(constantControl =)` does. Empty: no normalisation. Only applies when method is density or samspectral or flowpeaks or ensemble. |
-| `training` | string |  |  |  | for `knn` only: an already-labelled well, as `Ch1,Ch2,class` with class one of NN, NP, PN, PP or Rain. Rain IS a class here and not a rejection: a droplet can be assigned to it on the strength of its neighbours, separately from the probability floor below. Only applies when method is knn. |
-| `k` | number |  | `5` | 1–999 | for `knn`: how many nearest labelled neighbours vote. Only applies when method is knn. |
-| `prob` | number |  | `0` | 0–1 | for `knn`: the smallest winning share of the vote that counts as a call. Below it the droplet is `Rain`. 0 disables the floor. At k = 5 a bare 3-2 majority is 0.6, so any floor at or below 0.5 accepts every droplet the vote decided at all. Only applies when method is knn. |
-| `ch1_nn` | number |  | `6500` | 0–100000 | grid: Ch1 below this and Ch2 below `ch2_nn` is NN. Only applies when method is grid. |
-| `ch2_nn` | number |  | `1900` | 0–100000 | grid: the Ch2 half of the NN box. Only applies when method is grid. |
-| `ch1_np` | number |  | `6500` | 0–100000 | grid: Ch1 below this and Ch2 above `ch2_np` is NP. Only applies when method is grid. |
-| `ch2_np` | number |  | `5000` | 0–100000 | grid: the Ch2 half of the NP box. Only applies when method is grid. |
-| `ch1_pn` | number |  | `10000` | 0–100000 | grid: Ch1 above this and Ch2 below `ch2_pn` is PN. Only applies when method is grid. |
-| `ch2_pn` | number |  | `2900` | 0–100000 | grid: the Ch2 half of the PN box. Only applies when method is grid. |
-| `ch1_pp` | number |  | `7500` | 0–100000 | grid: Ch1 above this and Ch2 above `ch2_pp` is PP. Only applies when method is grid. |
-| `ch2_pp` | number |  | `5000` | 0–100000 | grid: the Ch2 half of the PP box. Only applies when method is grid. |
-| `random_seed` | number |  | `8` | 1–2147483647 | for `knn`: ties among equidistant neighbours, and among tied winning classes, are broken from this stream. On a well-separated plate it changes nothing; where droplets sit exactly between populations it does, and a deterministic tie-break would be stable and wrong. Only applies when method is knn. |
+| `markers` | string |  | `"M1,M2,M3,M4"` |  | for `density`: the well's four marker slots, comma-separated, as in ddPCRclust's run template. A name is a target the reaction carries; an EMPTY slot is one it does not, so `a,,c,d` is a three-target well whose cluster 2 is missing. The number of names is the number of targets. Only when method is not grid or kmeans or knn. |
+| `sensitivity` | number |  | `1` | 0.1–2 | for `density`: how finely the initial cluster search resolves density peaks (its step is 0.02 / sensitivity³). Higher divides the data into more clusters, lower merges more. Only when method is not grid or kmeans or knn. |
+| `distance_param` | number |  | `0.2` | 0–1 | for `density`: the share of the path between two clusters within which rain goes to the LOWER one; the rest goes to the higher one. Only when method is not grid or kmeans or knn. |
+| `sam_seed` | number |  | `1` | 1–2147483647 | for `samspectral` and `ensemble`: R's `set.seed` before the run. SamSPECTRAL keeps the best of 1000 k-means starts drawn from it, and on a plate one stream runs through the wells in order, as `ddPCRclust()` does. Only when method is samspectral or ensemble. |
+| `template` | string |  |  |  | for a PLATE under the ddPCRclust methods: ddPCRclust's run template (a `>name, channel1=..., channel2=..., description` line, then `Well,Sample type,# of markers,Marker 1..Marker 4`). Each well then takes its own row's markers instead of `markers`. Only when method is not grid or kmeans or knn. |
+| `constant_control` | string |  | `""` |  | for a PLATE under the ddPCRclust methods: the marker that should read the same in every well. Every well's copies per droplet are multiplied by the control's highest value on the plate over its own, as `calculateCPDs(constantControl =)` does. Empty: no normalisation. Only when method is not grid or kmeans or knn. |
+| `training` | string |  |  |  | for `knn` only: an already-labelled well, as `Ch1,Ch2,class` with class one of NN, NP, PN, PP or Rain. Rain IS a class here and not a rejection: a droplet can be assigned to it on the strength of its neighbours, separately from the probability floor below. Only when method is knn. |
+| `k` | number |  | `5` | 1–999 | for `knn`: how many nearest labelled neighbours vote. Only when method is knn. |
+| `prob` | number |  | `0` | 0–1 | for `knn`: the smallest winning share of the vote that counts as a call. Below it the droplet is `Rain`. 0 disables the floor. At k = 5 a bare 3-2 majority is 0.6, so any floor at or below 0.5 accepts every droplet the vote decided at all. Only when method is knn. |
+| `ch1_nn` | number |  | `6500` | 0–100000 | grid: Ch1 below this and Ch2 below `ch2_nn` is NN. Only when method is grid. |
+| `ch2_nn` | number |  | `1900` | 0–100000 | grid: the Ch2 half of the NN box. Only when method is grid. |
+| `ch1_np` | number |  | `6500` | 0–100000 | grid: Ch1 below this and Ch2 above `ch2_np` is NP. Only when method is grid. |
+| `ch2_np` | number |  | `5000` | 0–100000 | grid: the Ch2 half of the NP box. Only when method is grid. |
+| `ch1_pn` | number |  | `10000` | 0–100000 | grid: Ch1 above this and Ch2 below `ch2_pn` is PN. Only when method is grid. |
+| `ch2_pn` | number |  | `2900` | 0–100000 | grid: the Ch2 half of the PN box. Only when method is grid. |
+| `ch1_pp` | number |  | `7500` | 0–100000 | grid: Ch1 above this and Ch2 above `ch2_pp` is PP. Only when method is grid. |
+| `ch2_pp` | number |  | `5000` | 0–100000 | grid: the Ch2 half of the PP box. Only when method is grid. |
+| `random_seed` | number |  | `8` | 1–2147483647 | for `knn`: ties among equidistant neighbours, and among tied winning classes, are broken from this stream. On a well-separated plate it changes nothing; where droplets sit exactly between populations it does, and a deterministic tie-break would be stable and wrong. Only when method is knn. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -514,7 +566,7 @@ Design qPCR assays over the subject: primer pair plus hydrolysis probe, ranked b
 | `conditions.additives.fmdmethod` | `1` · `2` |  |  |  | 1 = linear % formamide (McConaughy 1969) · 2 = GC-dependent, molar (Blake & Delcourt 1996). Values: 1 (Linear %, McConaughy 1969), 2 (GC-dependent molar, Blake & Delcourt 1996). |
 | `structure_check` | boolean |  | `true` |  | run the `thal` secondary-structure check on the RETURNED assays: hairpin and cross-dimer melting temperatures for all three oligos and every pairing between them. On by default, because a qPCR assay that dimerises is the commonest design failure and penalty ranking alone will happily put one first. Off returns null structures and is measurably faster - the check is a dynamic-programming alignment per oligo pair. Advanced. |
 | `probe_chemistry` | `"dna"` · `"lna"` |  | `"dna"` |  | what the hydrolysis probe is made of. `dna` is unmodified DNA; `lna` locks the bases named by `probe_locked_positions`, which raises the probe Tm and is how a short probe reaches the TaqMan offset over its primers. MGB and Scorpion chemistries are not offered: neither has a published nearest-neighbour parameter set to compute a Tm from. |
-| `probe_locked_positions` | string |  | `""` |  | which bases to lock, 1-based from the probe's 5′ end, e.g. `3, 6, 9`. Read only when `probe_chemistry` is `lna`. Positions must be interior to the SHORTEST probe the search will try and never adjacent, because McTigue et al. (2004) measured one locked base per nearest neighbour and none at a duplex end - a position that breaks either rule is refused by name rather than silently dropped. Only applies when probe_chemistry is lna. |
+| `probe_locked_positions` | string |  | `""` |  | which bases to lock, 1-based from the probe's 5′ end, e.g. `3, 6, 9`. Read only when `probe_chemistry` is `lna`. Positions must be interior to the SHORTEST probe the search will try and never adjacent, because McTigue et al. (2004) measured one locked base per nearest neighbour and none at a duplex end - a position that breaks either rule is refused by name rather than silently dropped. Only when probe_chemistry is lna. |
 | `junction` | `"any"` · `"amplicon"` · `"primer"` · `"probe"` |  | `"any"` |  | which part of the assay must meet an exon junction of the spliced transcript, so genomic DNA in the sample is not amplified with the cDNA. A crossing primer has at least 7 bases on its 5' side of the junction and 4 on its 3' side, primer3's own rule. Values: any (Anywhere), amplicon (Primers in different exons), primer (A primer across a junction), probe (The probe across a junction). |
 | `exon_junctions` | number[] |  |  |  | where the junctions are: the 1-based position of the first base of each exon after the first. Leave unset to read them from the open record's own `exon` features, as a RefSeq mRNA record carries. Advanced. |
 | `amplicon_min` | number |  | `70` | 40–500 | shortest acceptable amplicon. In bp. |
@@ -664,8 +716,6 @@ DNA melting behaviour of the subject by the Poland–Scheraga model (DECIPHER): 
 - An equilibrium model: ramp rate and dye chemistry are not in it.
 - Domains are the model's cooperative units, not measured peaks.
 
-**Not read from this result:** The answer is the helicity curve itself, which the outputs carry; the Melting temperature panel draws it and writes no reading over it.
-
 **Validated:** against the reference implementation by 1 golden suite.
 
 **Arguments**
@@ -700,6 +750,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `meltPlot.rules` | object[] |  |  |
 | `meltPlot.rules[].y` | number |  |  |
 | `meltPlot.rules[].label` | string |  |  |
+| `meltPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `meltPlot.xRules` | object[] |  |  |
+| `meltPlot.xRules[].x` | number |  |  |
+| `meltPlot.xRules[].label` | string |  |  |
+| `meltPlot.xRules[].name` | string |  |  |
+| `meltPlot.points` | object[] |  |  |
+| `meltPlot.points[].name` | string |  |  |
+| `meltPlot.points[].x` | number[] |  |  |
+| `meltPlot.points[].y` | number[] |  |  |
+| `meltPlot.points[].excluded` | boolean[] |  |  |
+| `meltPlot.points[].flagged` | boolean[] |  |  |
+| `meltPlot.points[].low` | (number or null)[] |  |  |
+| `meltPlot.points[].high` | (number or null)[] |  |  |
+| `meltPlot.points[].places` | string[] |  |  |
+| `meltPlot.bands` | object[] |  |  |
+| `meltPlot.bands[].name` | string |  |  |
+| `meltPlot.bands[].low` | (number or null)[] |  |  |
+| `meltPlot.bands[].high` | (number or null)[] |  |  |
 | `hrmPlot` | object or null |  | the HRM trace as a plot: −dθ/dT against temperature, one peak per melting domain |
 | `hrmPlot.x` | number[] |  |  |
 | `hrmPlot.series` | object[] |  |  |
@@ -712,6 +780,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `hrmPlot.rules` | object[] |  |  |
 | `hrmPlot.rules[].y` | number |  |  |
 | `hrmPlot.rules[].label` | string |  |  |
+| `hrmPlot.xScale` | `"linear"` · `"log"` |  |  |
+| `hrmPlot.xRules` | object[] |  |  |
+| `hrmPlot.xRules[].x` | number |  |  |
+| `hrmPlot.xRules[].label` | string |  |  |
+| `hrmPlot.xRules[].name` | string |  |  |
+| `hrmPlot.points` | object[] |  |  |
+| `hrmPlot.points[].name` | string |  |  |
+| `hrmPlot.points[].x` | number[] |  |  |
+| `hrmPlot.points[].y` | number[] |  |  |
+| `hrmPlot.points[].excluded` | boolean[] |  |  |
+| `hrmPlot.points[].flagged` | boolean[] |  |  |
+| `hrmPlot.points[].low` | (number or null)[] |  |  |
+| `hrmPlot.points[].high` | (number or null)[] |  |  |
+| `hrmPlot.points[].places` | string[] |  |  |
+| `hrmPlot.bands` | object[] |  |  |
+| `hrmPlot.bands[].name` | string |  |  |
+| `hrmPlot.bands[].low` | (number or null)[] |  |  |
+| `hrmPlot.bands[].high` | (number or null)[] |  |  |
 | `transitions` | any |  | melting domains (one peak each) |
 | `domainCount` | number |  | number of cooperatively-melting domains |
 
@@ -759,7 +845,7 @@ The melting temperature of an oligo IN A BUFFER, UNDER A MODEL, and the working,
 |---|---|---|---|---|---|
 | `oligo` | string | **yes** |  |  | the oligo to melt, 5'→3'. IUPAC ambiguity codes and whitespace are tolerated; at least 2 bases. An L after a base marks it LOCKED (LNA), e.g. GTCGLAACAGC: the marker is not a base and does not count toward the length. |
 | `model` | string |  | `"nn_unified"` |  | which melting model · nn_santalucia (Nearest-neighbor, SantaLucia 1997) · nn_unified (Nearest-neighbor, unified 2004) · nn_sugimoto (Nearest-neighbor, Sugimoto 1996) · nn_breslauer (Nearest-neighbor, Breslauer 1986) · nn_rna_xia (RNA/RNA, Xia 1998) · nn_rna_chen (RNA/RNA, Chen 2012 (GU wobble)) · nn_rna_freier (RNA/RNA, Freier 1986) · nn_hybrid_sugimoto (RNA/DNA hybrid, Sugimoto 1995) · bresluc_dbd (Breslauer (dsDNA-binding polymerase)) · gc (GC-based (Tm_GC)) · wallace (Wallace rule (2·AT + 4·GC)) · neb (NEB). Advanced. |
-| `dmso_method` | string |  | `"ahs01"` |  | which published DMSO depression · ahs01 (Ahsen et al. (2001), 0.75 °C per %) · mus81 (Musielski et al. (1981), 0.6 °C per %) · cul76 (Cullen and Bick (1976), 0.5 °C per %) · esc80 (Escara and Hutton (1980), 0.675 °C per %). Only read when the conditions carry DMSO. Only applies when dmso is set. Advanced. |
+| `dmso_method` | string |  | `"ahs01"` |  | which published DMSO depression · ahs01 (Ahsen et al. (2001), 0.75 °C per %) · mus81 (Musielski et al. (1981), 0.6 °C per %) · cul76 (Cullen and Bick (1976), 0.5 °C per %) · esc80 (Escara and Hutton (1980), 0.675 °C per %). Only read when the conditions carry DMSO. Only when dmso is set. Advanced. |
 | `conditions` | object |  |  |  | the buffer this temperature is measured in: Na⁺/K⁺/Tris/Mg²⁺/dNTP under `salt`, the strand concentrations under `oligo`, and any DMSO or formamide under `additives`. Left unset it is filled from your reaction-conditions settings, which is what the Melting Temperature panel is showing, so the two doors cannot quote different temperatures for one oligo. Advanced. |
 | `conditions.model` | string |  |  |  | which melting model this buffer is read under. Named here as well as at the top level because a conditions object is a complete description of one measurement. |
 | `conditions.gcValueSet` | string |  |  |  | which published GC-formula parameter set, for the GC model. |
@@ -914,13 +1000,13 @@ Uncertainty through any qPCR quantity, three independent ways at once. Give it t
 | `input` | `"stat"` · `"raw"` |  | `"stat"` |  | what `variables` holds. `stat` = a summary per variable; `raw` = the replicate observations. `raw` is the stronger input: it carries the measured covariance between variables and it is the only one the permutation arm can resample, because permutation resamples observed ROWS and a mean with an SD beside it has none. |
 | `variables` | string | **yes** |  |  | the numbers. In `stat` mode: a header row `variable, mean, sd` and one row per variable. In `raw` mode: a header row of variable names and one row per replicate, blank cells left blank (they are dropped pairwise, never read as zero). Tab- or comma-separated. |
 | `second_order` | boolean |  | `true` |  | include the second-order Taylor terms. On is upstream's default and is what makes the analytic arm usable on a ratio; off gives the classic first-order propagation of error. |
-| `use_cov` | boolean |  | `false` |  | `raw` only: propagate the measured covariance between the variables, not just their variances. Two Ct values read off the same plate are not independent, and treating them as independent understates the error of their ratio. Only applies when input is raw. |
+| `use_cov` | boolean |  | `false` |  | `raw` only: propagate the measured covariance between the variables, not just their variances. Two Ct values read off the same plate are not independent, and treating them as independent understates the error of their ratio. Only when input is raw. |
 | `do_sim` | boolean |  | `true` |  | run the Monte-Carlo arm · draw from the joint normal and push every draw through the expression. Correct for any nonlinearity, at the cost of being a sample. |
-| `nsim` | number |  | `10000` | 5000–1000000 | Monte-Carlo draws. Only applies when do_sim is true. |
-| `dist_sim` | `"norm"` · `"tnorm"` |  | `"norm"` |  | the distribution drawn from: `norm`, or `tnorm` truncated at zero; the one to use when a variable is a concentration or a fluorescence and a negative draw is not a possible measurement. Only applies when do_sim is true. |
-| `do_perm` | boolean |  | `false` |  | `raw` only: run the permutation arm, which resamples the observed rows and so assumes no distribution at all. It also returns p-values for the three hypotheses upstream tests. Only applies when input is raw. |
-| `nperm` | number |  | `2000` | 100–200000 | permutations. Only applies when do_perm is true. |
-| `ties` | string |  | `""` |  | `raw` only: which columns are resampled together, as one whole number per column (`1,1,2` permutes the first two as a block). Blank permutes every column on its own. Use it when two columns are readings of the same tube. Only applies when do_perm is true. |
+| `nsim` | number |  | `10000` | 5000–1000000 | Monte-Carlo draws. Only when do_sim is true. |
+| `dist_sim` | `"norm"` · `"tnorm"` |  | `"norm"` |  | the distribution drawn from: `norm`, or `tnorm` truncated at zero; the one to use when a variable is a concentration or a fluorescence and a negative draw is not a possible measurement. Only when do_sim is true. |
+| `do_perm` | boolean |  | `false` |  | `raw` only: run the permutation arm, which resamples the observed rows and so assumes no distribution at all. It also returns p-values for the three hypotheses upstream tests. Only when input is raw. |
+| `nperm` | number |  | `2000` | 100–200000 | permutations. Only when do_perm is true. |
+| `ties` | string |  | `""` |  | `raw` only: which columns are resampled together, as one whole number per column (`1,1,2` permutes the first two as a block). Blank permutes every column on its own. Use it when two columns are readings of the same tube. Only when do_perm is true. |
 | `conf_level` | number |  | `0.95` | 0.5–0.999 | the level the reported bounds are read at. |
 | `seed` | number |  | `1` | ≥ 1 | R's `set.seed` value, so a simulated or permuted run is reproducible and citable. Advanced. |
 
@@ -993,14 +1079,14 @@ Digital PCR (dPCR) partition counts to absolute concentration, with no standard 
 | `reaction_volume_ul` | number |  | `20` | 1–200 | total reaction volume, for copies per reaction. In uL. |
 | `template_volume_ul` | number |  | `0` | 0–200 | volume of template added to the reaction. Left at 0 the sample-concentration row is omitted rather than guessed. In uL. Advanced. |
 | `dilution_factor` | number |  | `1` | 1–100000 | fold dilution applied to the sample before the reaction (2 = diluted 1:2). Advanced. |
-| `ci_method` | `"agresti-coull"` · `"asymptotic"` · `"bayes"` · `"cloglog"` · `"exact"` · `"logit"` · `"lrt"` · `"probit"` · `"prop.test"` · `"profile"` · `"wilson"` |  | `"wilson"` |  | which binomial confidence interval is carried onto the lambda scale. Values: agresti-coull (Agresti–Coull), asymptotic (Asymptotic (normal approximation)), bayes (Bayes (Jeffreys prior, highest-density)), cloglog (Complementary log-log), exact (Exact (Clopper–Pearson)), logit (Logit), lrt (Likelihood ratio), probit (Probit), prop.test (Score test inverted, continuity-corrected), profile (Profile likelihood), wilson (Wilson score). Advanced. |
+| `ci_method` | `"agresti-coull"` · `"asymptotic"` · `"bayes"` · `"cloglog"` · `"exact"` · `"logit"` · `"lrt"` · `"probit"` · `"prop.test"` · `"profile"` · `"wilson"` |  | `"wilson"` |  | which binomial confidence interval is carried onto the lambda scale. Values: asymptotic (Asymptotic (normal approximation)), bayes (Bayes (Jeffreys prior, highest-density)), cloglog (Complementary log-log), exact (Exact (Clopper–Pearson)), lrt (Likelihood ratio), prop.test (Score test inverted, continuity-corrected), profile (Profile likelihood), wilson (Wilson score). Advanced. |
 | `conf_level` | number |  | `0.95` | 0.5–0.999 | confidence level for the interval. Advanced. |
 | `merge_replicates` | boolean |  | `true` |  | pool wells that share a sample and target before quantifying. Replicates of one measurement are one measurement, and pooling the COUNTS is the correct way to combine them, never averaging concentrations. |
 | `ratio_target` | string |  |  |  | the assay whose COPY NUMBER you want, named as it appears in the table's Target column. Leave it and `ratio_reference` unset and no copy number is reported at all: a guessed pair is a fabricated comparison. |
 | `ratio_reference` | string |  |  |  | the assay it is measured against: the single-copy or known-ploidy reference, again by its Target name. |
 | `reference_copies` | number |  | `2` | 1–100 | copies of the REFERENCE target per genome. 2 is a diploid autosome, 1 a haploid or single-copy locus. Advanced. |
 | `volume_model` | `"poisson"` · `"normal"` · `"truncated"` |  | `"poisson"` |  | how partition-volume SPREAD is handled (QP-5c). `poisson` is the standard estimator and assumes every partition holds the same volume. The two Poisson-Plus arms (Majumdar 2017) integrate the Poisson negative probability over a normal volume distribution and invert it: `normal` is the closed-form Eq (9), `truncated` the exact Eq (13) over a normal cut off at zero, which is the honest density because a partition cannot hold a negative volume. The spread biases the standard estimate DOWNWARD, hard at high occupancy and not at all at low. Values: poisson (Standard Poisson (no correction)), normal (Poisson-Plus, normal (Eq 9)), truncated (Poisson-Plus, truncated normal (Eq 13)). |
-| `volume_cv` | number |  | `0` | 0–100 | coefficient of variation of the partition volume, as a percentage. Ignored under the `poisson` model. There is no universal value and inventing one would fabricate the exact quantity the correction consumes - the one figure this repo has a published source for is QuantStudio 3D chip (Majumdar 2017) at 3.03 %, and that paper says the vendor re-estimates it per chip rather than treating it as a platform constant. In %. Only applies when volume_model is normal or truncated. |
+| `volume_cv` | number |  | `0` | 0–100 | coefficient of variation of the partition volume, as a percentage. Ignored under the `poisson` model. There is no universal value and inventing one would fabricate the exact quantity the correction consumes - the one figure this repo has a published source for is QuantStudio 3D chip (Majumdar 2017) at 3.03 %, and that paper says the vendor re-estimates it per chip rather than treating it as a platform constant. In %. Only when volume_model is not poisson. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -1159,6 +1245,24 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `curvePlot.rules` | object[] |  |  |
 | `curvePlot.rules[].y` | number |  |  |
 | `curvePlot.rules[].label` | string |  |  |
+| `curvePlot.xScale` | `"linear"` · `"log"` |  |  |
+| `curvePlot.xRules` | object[] |  |  |
+| `curvePlot.xRules[].x` | number |  |  |
+| `curvePlot.xRules[].label` | string |  |  |
+| `curvePlot.xRules[].name` | string |  |  |
+| `curvePlot.points` | object[] |  |  |
+| `curvePlot.points[].name` | string |  |  |
+| `curvePlot.points[].x` | number[] |  |  |
+| `curvePlot.points[].y` | number[] |  |  |
+| `curvePlot.points[].excluded` | boolean[] |  |  |
+| `curvePlot.points[].flagged` | boolean[] |  |  |
+| `curvePlot.points[].low` | (number or null)[] |  |  |
+| `curvePlot.points[].high` | (number or null)[] |  |  |
+| `curvePlot.points[].places` | string[] |  |  |
+| `curvePlot.bands` | object[] |  |  |
+| `curvePlot.bands[].name` | string |  |  |
+| `curvePlot.bands[].low` | (number or null)[] |  |  |
+| `curvePlot.bands[].high` | (number or null)[] |  |  |
 | `plateau` | number or null |  | the final cycle's reading - what the curve levels off at, capped by the probe you put in |
 | `probeConsumed` | number or null |  | fraction of the probe cleaved by the last cycle. Near 1 the plateau is probe-limited and the Cq is still trustworthy; well under it something else stopped the reaction |
 | `estimators` | any |  | which model produced each quoted quantity, so nothing here is read as upstream's when it is ours (§10 r11) |

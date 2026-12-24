@@ -2,7 +2,7 @@
 
 _Guide design and scoring, off-targets, screens, and editing outcomes measured from traces._
 
-24 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+25 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -21,6 +21,7 @@ _Guide design and scoring, off-targets, screens, and editing outcomes measured f
 | [`fold_guide`](#fold_guide) | Does a spacer base-pair into its sgRNA scaffold, and what does the whole guide RNA fold into? |
 | [`list_sgrna_scaffolds`](#list_sgrna_scaffolds) | Which sgRNA scaffolds has this workbench sourced, for which nucleases, from which publication? |
 | [`peptide_mass`](#peptide_mass) | What is this peptide's monoisotopic and average mass, and its m/z at each charge? |
+| [`place_peptides_on_record`](#place_peptides_on_record) | Where on this record did these peptides come from, and which of them does its annotation fail to explain? |
 | [`protein_signal_peptide`](#protein_signal_peptide) | Where would signal peptidase cut this protein, by von Heijne's weight matrix? |
 | [`quantify_base_editing`](#quantify_base_editing) | What fraction of each base in the guide window was edited, from one trace (EditR)? |
 | [`screen_contamination`](#screen_contamination) | Does this sequence carry vector, adapter, linker or primer contamination from UniVec, and how strong is each match? |
@@ -184,8 +185,6 @@ Turn the open record's annotated targets into an ORDERABLE sgRNA oligo pool: the
 **Does not:**
 - Composes the oligos to order; synthesis success and pool representation are not predicted.
 
-**Not read from this result:** The oligos to order with their per-target accounting; the Oligo pool section shows them as a table, and the guide ranking's reading is on crispr_design_guides.
-
 **Validated:** against the reference implementation by 1 golden suite.
 
 **Arguments**
@@ -264,7 +263,8 @@ Quantify a CRISPR edit from a pair of Sanger traces: how much of the population 
 |---|---|---|---|---|---|
 | `control` | string | **yes** |  |  | the UNEDITED trace, by file name or id: it supplies the reference the edited read is decomposed against. |
 | `edited` | string | **yes** |  |  | the EDITED trace, by file name or id. |
-| `guides` | string[] | **yes** |  |  | the guide spacers, RNA accepted. Each is located in the CONTROL on either strand, so the cut sites come from the data rather than from a coordinate you supply. Wire `spacers` from crispr_design_guides. |
+| `guides` | string[] |  |  |  | the guide spacers, RNA accepted. Each is located in the CONTROL on either strand, so the cut sites come from the data rather than from a coordinate you supply. Wire `spacers` from crispr_design_guides, or hand over the designed guides themselves in `guide_set`. |
+| `guide_set` | object[] |  |  |  | the designed guides themselves, each carrying its own cut on the record it was designed on: wire `guides` from crispr_design_guides or `chosen` from design_knockout_package. The spacers are taken from here, so `guides` is then left empty; given both, they must name the same spacers. With a guide set the result also carries `recordFrame`: where this run sits on that record, and which guides the trace disagrees with. |
 | `donor` | string |  |  |  | optional HDR donor / ssODN. Given one, ICE also proposes the recombination outcome and reports an HDR percentage; left empty there is no HDR arm rather than a zero. |
 | `indel_max_size` | number |  | `20` | 5–60 | largest single-cut indel modeled either side of the cut: ICE's own CLI default is 20. In bp. Advanced. |
 | `base_editing` | boolean |  | `false` |  | also fit every single-base change on the PAM-distal side of each cut, for a base editor. Left false, the scores stay comparable with published ICE numbers, which the extra proposals would move. Advanced. |
@@ -286,6 +286,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `inseparable` | any |  | groups of reported alleles this trace cannot tell apart (their expected traces correlate above a variance inflation factor of 5), each with its summed share and 95% interval; the split inside a group is not measured |
 | `baseEdits` | any |  | with `base_editing`, each fitted substitution (protospacer position, control base, change, share, refit interval), the range of the pool carrying any, and the notes on phasing and near-cut calls; null otherwise |
 | `checks` | any |  | TIDE once per guide and tracy's breakpoint call on the same pair, reported beside ICE and never averaged into it; tracy's `status` says whether it agrees with ICE's top sizes |
+| `recordFrame` | any |  | with a `guide_set`: how this run sits on the record the guides were designed on (the read's direction, the shift between the two numberings, each guide's cut in the RECORD's own 0-based numbering beside the control base ICE found it after, the alignment and inference windows as record positions, and every designed guide the trace disagrees with, each with its reason). `frame: null` when the guides do not agree on one, which is the answer: no coordinate is published that nothing can check. Null altogether without a guide set |
 | `report` | any |  | the whole result, including ICE's own notes and warnings |
 
 </details>
@@ -298,7 +299,6 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "arguments": {
     "control": "<string>",
     "edited": "<string>",
-    "guides": [],
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -512,10 +512,10 @@ Round-the-horn (NEB Q5-style) primers that DELETE, INSERT or REPLACE whole resid
 |---|---|---|---|---|---|
 | `cds_feature` | string |  |  |  | the annotated CDS the residue numbers count in, by NAME. Left empty the selection scopes it, and `cds_offset` is taken from the region. |
 | `edit` | `"delete"` · `"insert"` · `"replace"` |  | `"delete"` |  | which edit this is. Values: delete (Delete residues), insert (Insert residues), replace (Replace residues). |
-| `first_residue` | number |  |  | ≥ 1 | 1-based first residue to remove (delete and replace). Only applies when edit is delete or replace. |
-| `last_residue` | number |  |  | ≥ 1 | 1-based last residue to remove, inclusive. Only applies when edit is delete or replace. |
-| `after_residue` | number |  |  | ≥ 0 | insert after this residue; 0 inserts before the first. Only applies when edit is insert. |
-| `insert_codons` | string |  |  |  | the residues to introduce, as DNA codons in frame. A length that is not a multiple of 3 is refused rather than frameshifting the rest of the protein. Only applies when edit is insert or replace. |
+| `first_residue` | number |  |  | ≥ 1 | 1-based first residue to remove (delete and replace). Only when edit is not insert. |
+| `last_residue` | number |  |  | ≥ 1 | 1-based last residue to remove, inclusive. Only when edit is not insert. |
+| `after_residue` | number |  |  | ≥ 0 | insert after this residue; 0 inserts before the first. Only when edit is insert. |
+| `insert_codons` | string |  |  |  | the residues to introduce, as DNA codons in frame. A length that is not a multiple of 3 is refused rather than frameshifting the rest of the protein. Only when edit is not delete. |
 | `template` | string |  |  |  | the whole plasmid to amplify. Left empty the open record is used, which is the usual case. Advanced. |
 | `cds_offset` | number |  |  | ≥ 0 | 0-based offset of the CDS start within the template, when `template` is given literally. Resolved from the record otherwise. Advanced. |
 | `circular` | boolean |  | `true` |  | the template is circular, which round-the-horn assumes. Taken from the record when one is open. |
@@ -842,6 +842,70 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "peptide_mass",
   "arguments": {
     "sequence": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### place_peptides_on_record
+
+**Place peptides on record**: _Where on this record did these peptides come from, and which of them does its annotation fail to explain?_
+
+Place identified peptides on the open record's genome coordinates, through the coding exons its CDS features declare: which annotated CDS each peptide supports, where its bases lie (one block per exon it crosses), and which peptides no annotated CDS explains. A peptide nothing explains is searched for in the record's own six reading frames, because a peptide from an unannotated region is the evidence that CORRECTS an annotation rather than confirming it, and a frame hit is reported as what it is, a position the residues also occur at, never proof the peptide came from there. Coordinates and blocks are HUPO-PSI proBed's.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- The record's CDS features declare the coding exons, and a CDS is read from its first base (INSDC's codon_start default of 1).
+- Peptides are the sequences a search reported; isoleucine and leucine are isobaric, so they are matched as one residue unless you say otherwise.
+
+**Does not:**
+- A CDS whose length is not a whole number of codons, or whose reading holds an internal stop, is NAMED and left unplaced rather than read in a guessed frame.
+- The six-frame search cannot cross an intron, so an unannotated SPLICED peptide is reported as unexplained and not as absent from the record.
+- Nothing here is graded against PoGo's own output: the reference implementation could not be built in this container (INTEROPERABILITY.md IOP-28).
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `peptides` | string | **yes** |  |  | the identified peptides, one per line (ProForma tags are stripped); the sequences a search reported, not m/z values. |
+| `feature` | string |  | `""` |  | place against ONE CDS feature, by its name; unset places against every CDS the record declares, which is what a proteogenomic run asks for. |
+| `ilEquivalent` | boolean |  | `true` |  | treat isoleucine and leucine as the same residue: they are isobaric, so a mass spectrometer cannot tell them apart. |
+| `searchFrames` | boolean |  | `true` |  | for peptides no annotated CDS explains, search the record's six reading frames, so an unannotated coding region is named rather than left as a gap. |
+| `table` | number |  | `1` |  | the NCBI genetic code to read the record with; the code inferred for this record wins when there is one. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `evidence` | any[] |  | each placed peptide on the genome: the record as chrom, 0-based start and end, strand, and one block per exon it crosses (proBed blockSizes/chromStarts) |
+| `placed` | number |  | peptides placed in an annotated CDS: branch on this rather than counting the evidence |
+| `spliced` | number |  | of those, how many cross at least one intron: the placements whose blocks are the whole point |
+| `unexplained` | any |  | the peptides no annotated CDS accounts for, each with where its residues also occur in the record's six frames (empty list: nowhere, which for a spliced peptide means the search could not see it) |
+| `unreadable` | any |  | CDS features that could not be read, each with the reason (a partial codon or an internal stop). Named, never silently skipped |
+| `method` | string or null |  | how the placement was made and what it was graded by, named |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "place_peptides_on_record",
+  "arguments": {
+    "peptides": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -1203,8 +1267,8 @@ Screen every structure of a library at once against drug-likeness rules and stru
 | `molecules` | string[] | **yes** |  |  | the library: one SMILES or molfile per entry. |
 | `rules` | (`"rule_of_five"` · `"rule_of_five_beyond"` · `"rule_of_four"` · `"rule_of_three"` · `"rule_of_three_extended"` · `"rule_of_two"` · `"rule_of_ghose"` · `"rule_of_veber"` · `"rule_of_reos"` · `"rule_of_chemaxon_druglikeness"` · `"rule_of_egan"` · `"rule_of_pfizer_3_75"` · `"rule_of_gsk_4_400"` · `"rule_of_oprea"` · `"rule_of_xu"` · `"rule_of_cns"` · `"rule_of_respiratory"` · `"rule_of_five_paper"` · `"rule_of_ghose_paper"` · `"rule_of_reos_paper"`)[] |  | `["rule_of_five", "rule_of_five_beyond", "rule_of_four", "rule_of_three", "rule_of_three_extended", "rule_of_two", "rule_of_ghose", "rule_of_veber", "rule_of_reos", "rule_of_chemaxon_druglikeness", "rule_of_egan", "rule_of_pfizer_3_75", "rule_of_gsk_4_400", "rule_of_oprea", "rule_of_xu", "rule_of_cns", "rule_of_respiratory", "rule_of_five_paper", "rule_of_ghose_paper", "rule_of_reos_paper"]` |  | which drug-likeness rules to screen, by id. Every rule by default. |
 | `alert_sets` | (`"PAINS_A"` · `"PAINS_B"` · `"PAINS_C"` · `"BRENK"` · `"NIH"` · `"ZINC"` · `"CHEMBL_Glaxo"` · `"CHEMBL_Dundee"` · `"CHEMBL_BMS"` · `"CHEMBL_MLSMR"` · `"CHEMBL_Inpharmatica"` · `"CHEMBL_LINT"` · `"CHEMBL_SureChEMBL"`)[] |  | `["PAINS_A", "PAINS_B", "PAINS_C", "BRENK", "NIH", "ZINC", "CHEMBL_Glaxo", "CHEMBL_Dundee", "CHEMBL_BMS", "CHEMBL_MLSMR", "CHEMBL_Inpharmatica", "CHEMBL_LINT", "CHEMBL_SureChEMBL"]` |  | which structural-alert catalogs to screen against. Empty screens nothing. |
-| `property` | `"mw"` · `"clogp"` · `"hbd"` · `"hba"` · `"lipinskiHbd"` · `"lipinskiHba"` · `"hbonds"` · `"tpsa"` · `"rotatableBonds"` · `"rings"` · `"heavyAtoms"` · `"numAtoms"` · `"molarRefractivity"` · `"averageMw"` · `"totalAtoms"` · `"formalCharge"` |  | `"mw"` |  | the rule property to bin, at the value the rules judged. Values: mw (Monoisotopic mass), clogp (cLogP (Crippen)), hbd (H-bond donors), hba (H-bond acceptors), lipinskiHbd (Lipinski donors (NH + OH)), lipinskiHba (Lipinski acceptors (N + O)), hbonds (Donors + acceptors), tpsa (TPSA (N and O only)), rotatableBonds (Rotatable bonds), rings (Rings), heavyAtoms (Heavy atoms), numAtoms (Atoms in the graph), molarRefractivity (Molar refractivity (Crippen)), averageMw (Molecular weight (average)), totalAtoms (Atoms, hydrogens included), formalCharge (Net formal charge). |
-| `split_rule` | `"rule_of_five"` · `"rule_of_five_beyond"` · `"rule_of_four"` · `"rule_of_three"` · `"rule_of_three_extended"` · `"rule_of_two"` · `"rule_of_ghose"` · `"rule_of_veber"` · `"rule_of_reos"` · `"rule_of_chemaxon_druglikeness"` · `"rule_of_egan"` · `"rule_of_pfizer_3_75"` · `"rule_of_gsk_4_400"` · `"rule_of_oprea"` · `"rule_of_xu"` · `"rule_of_cns"` · `"rule_of_respiratory"` · `"rule_of_five_paper"` · `"rule_of_ghose_paper"` · `"rule_of_reos_paper"` |  |  |  | the rule whose bound on that property splits each bar; the first screened rule bounding it by default. Values: rule_of_five (Lipinski rule of five), rule_of_five_beyond (Beyond rule of five), rule_of_four (Rule of four (PPI inhibitors)), rule_of_three (Rule of three (fragments)), rule_of_three_extended (Rule of three, extended), rule_of_two (Rule of two (building blocks)), rule_of_ghose (Ghose filter), rule_of_veber (Veber filter), rule_of_reos (REOS), rule_of_chemaxon_druglikeness (ChemAxon drug-likeness), rule_of_egan (Egan filter), rule_of_pfizer_3_75 (Pfizer 3/75), rule_of_gsk_4_400 (GSK 4/400), rule_of_oprea (Oprea lead-likeness), rule_of_xu (Xu drug-like index), rule_of_cns (CNS penetration), rule_of_respiratory (Respiratory (inhaled/nasal)), rule_of_five_paper (Lipinski rule of five (paper: average MW)), rule_of_ghose_paper (Ghose filter (paper: all atoms, average MW)), rule_of_reos_paper (REOS (paper: net charge bounded, average MW)). |
+| `property` | `"mw"` · `"clogp"` · `"hbd"` · `"hba"` · `"lipinskiHbd"` · `"lipinskiHba"` · `"hbonds"` · `"tpsa"` · `"rotatableBonds"` · `"rings"` · `"heavyAtoms"` · `"numAtoms"` · `"molarRefractivity"` · `"averageMw"` · `"totalAtoms"` · `"formalCharge"` |  | `"mw"` |  | the rule property to bin, at the value the rules judged. Values: mw (Monoisotopic mass), clogp (cLogP (Crippen)), hbd (H-bond donors), hba (H-bond acceptors), lipinskiHbd (Lipinski donors (NH + OH)), lipinskiHba (Lipinski acceptors (N + O)), hbonds (Donors + acceptors), tpsa (TPSA (N and O only)), numAtoms (Atoms in the graph), molarRefractivity (Molar refractivity (Crippen)), averageMw (Molecular weight (average)), totalAtoms (Atoms, hydrogens included), formalCharge (Net formal charge). |
+| `split_rule` | `"rule_of_five"` · `"rule_of_five_beyond"` · `"rule_of_four"` · `"rule_of_three"` · `"rule_of_three_extended"` · `"rule_of_two"` · `"rule_of_ghose"` · `"rule_of_veber"` · `"rule_of_reos"` · `"rule_of_chemaxon_druglikeness"` · `"rule_of_egan"` · `"rule_of_pfizer_3_75"` · `"rule_of_gsk_4_400"` · `"rule_of_oprea"` · `"rule_of_xu"` · `"rule_of_cns"` · `"rule_of_respiratory"` · `"rule_of_five_paper"` · `"rule_of_ghose_paper"` · `"rule_of_reos_paper"` |  |  |  | the rule whose bound on that property splits each bar; the first screened rule bounding it by default. Values: rule_of_five (Lipinski rule of five), rule_of_five_beyond (Beyond rule of five), rule_of_four (Rule of four (PPI inhibitors)), rule_of_three (Rule of three (fragments)), rule_of_two (Rule of two (building blocks)), rule_of_ghose (Ghose filter), rule_of_veber (Veber filter), rule_of_reos (REOS), rule_of_chemaxon_druglikeness (ChemAxon drug-likeness), rule_of_egan (Egan filter), rule_of_pfizer_3_75 (Pfizer 3/75), rule_of_gsk_4_400 (GSK 4/400), rule_of_oprea (Oprea lead-likeness), rule_of_xu (Xu drug-like index), rule_of_cns (CNS penetration), rule_of_respiratory (Respiratory (inhaled/nasal)), rule_of_five_paper (Lipinski rule of five (paper: average MW)), rule_of_ghose_paper (Ghose filter (paper: all atoms, average MW)), rule_of_reos_paper (REOS (paper: net charge bounded, average MW)). |
 | `bins` | number |  | `8` | ≥ 1 | how many bins. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1337,7 +1401,7 @@ Screen a SET of primers against a set of templates with pydna's exact-footprint 
 | `names` | string[] |  |  |  | optional labels, in the same order as `primers`. Missing or short, the rest are numbered. Advanced. |
 | `templates` | string[] |  |  |  | the templates to screen against, as wired records or library document names. The open record is included unless `include_subject` is false. |
 | `include_subject` | boolean |  | `true` |  | include the open record as a template. Advanced. |
-| `mode` | `"products"` · `"flanking"` · `"diagnostic"` |  | `"products"` |  | which question: every clean product (`products`), only the pairs bracketing `region` (`flanking`), or the sets whose product sizes tell the templates apart (`diagnostic`). Values: products (Products), flanking (Flanking a region), diagnostic (Diagnostic sets). |
+| `mode` | `"products"` · `"flanking"` · `"diagnostic"` |  | `"products"` |  | which question: every clean product (`products`), only the pairs bracketing `region` (`flanking`), or the sets whose product sizes tell the templates apart (`diagnostic`). Values: flanking (Flanking a region), diagnostic (Diagnostic sets). |
 | `region` | string |  |  |  | `flanking` only: the region to bracket on the FIRST template, as `start-end`, 1-based inclusive. The panel takes it from the live selection. |
 | `diagnostic_mode` | `"pairs"` · `"triplets"` |  | `"triplets"` |  | `diagnostic` only: one pair per template (`pairs`, pydna's diff_primer_pairs) or a shared primer plus a template-specific partner (`triplets`, diff_primer_triplets). Values: pairs (One pair per template), triplets (Shared primer plus partner). Advanced. |
 | `short` | number |  | `100` | ≥ 1 | smallest product to report [bp]. In bp. Advanced. |
