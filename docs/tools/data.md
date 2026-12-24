@@ -2,7 +2,7 @@
 
 _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool._
 
-24 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
+28 tools. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. How to call any of them: [protocol](../protocol.md). All sections: [index](README.md).
 
 ## Contents
 
@@ -15,11 +15,14 @@ _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the rec
 | [`fetch_article`](#fetch_article) | Give me this paper's open-access full text. |
 | [`fetch_clinvar_vcf`](#fetch_clinvar_vcf) | Which ClinVar records does this release VCF hold in this region? |
 | [`fetch_record`](#fetch_record) | Give me this accession's record from the archive named. |
+| [`fetch_typing_scheme`](#fetch_typing_scheme) | What are this scheme’s loci and alleles today, and under what terms? |
 | [`find_accessions`](#find_accessions) | Which archive records does this text name? |
+| [`find_single_cell_data`](#find_single_cell_data) | Which published single-cell files are there for this tissue, disease or study? |
 | [`history_protocol`](#history_protocol) | What numbered bench protocol does a construct's build history describe? |
 | [`list_databases`](#list_databases) | Which authoritative databases are available, and what does each cover? |
 | [`list_research_runs`](#list_research_runs) | Which research runs are there, and what state is each in? |
 | [`list_samples`](#list_samples) | Which bundled sample files can a project start from? |
+| [`list_typing_schemes`](#list_typing_schemes) | Which typing schemes exist for this organism, and how large is each? |
 | [`lookup_clinical`](#lookup_clinical) | What does the authority named return for this clinical or translational question? |
 | [`lookup_gene`](#lookup_gene) | What does the authority named return for this gene or genomic region? |
 | [`lookup_omics`](#lookup_omics) | What does the authority named return for this omics or regulation record? |
@@ -32,6 +35,7 @@ _Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the rec
 | [`search_literature`](#search_literature) | What does the authority named return for this literature search? |
 | [`search_literature_works`](#search_literature_works) | Which distinct papers do these literature providers return for this query? |
 | [`search_records`](#search_records) | Which archive records match this text? |
+| [`search_spectra`](#search_spectra) | Which peptide of this protein database does each spectrum of the run match best, and how many matches can be trusted? |
 
 ---
 
@@ -56,8 +60,8 @@ Put the features from a GTF in this project onto the open record. A GTF lists fe
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `file` | string |  |  |  | the annotation file in this project, by name. Unset with exactly one present uses it; with several, this refuses and names them rather than picking. |
-| `sequence` | string |  |  |  | the seqid within the file whose features to apply (a GTF names one per row). Unset with exactly one present uses it; with several, this refuses and names them — applying the wrong chromosome's intervals is the mistake this parameter exists to prevent. |
-| `coordinates_only` | boolean |  | `false` |  | state that you are applying the intervals as COORDINATES — positions in this record’s own numbering — with no genome correspondence checked. Applying coordinates on that basis is a claim about your own data, and the run records it as the basis it used. Required whenever either side is silent about its assembly; it cannot rescue two assemblies that disagree. |
+| `sequence` | string |  |  |  | the seqid within the file whose features to apply (a GTF names one per row). Unset with exactly one present uses it; with several, this refuses and names them: applying the wrong chromosome's intervals is the mistake this parameter exists to prevent. |
+| `coordinates_only` | boolean |  | `false` |  | state that you are applying the intervals as COORDINATES (positions in this record’s own numbering) with no genome correspondence checked. Applying coordinates on that basis is a claim about your own data, and the run records it as the basis it used. Required whenever either side is silent about its assembly; it cannot rescue two assemblies that disagree. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -66,7 +70,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `record` | object or null |  | the open record with the applied features added |
-| `added` | number |  | how many features were written — branch on this rather than counting |
+| `added` | number |  | how many features were written: branch on this rather than counting |
 | `basis` | string |  | what earned the apply: 'matched' when both assemblies agreed, 'coordinate-space-only' when you stated it. A run's provenance, not a status |
 | `outOfRange` | any |  | the features whose spans run past the end of the record, each with the end it really has. Reported, never trimmed: a span cut to fit is a different feature |
 | `duplicate` | number |  | how many were already on the record at the same span, strand and type, so they were not written twice |
@@ -387,7 +391,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Fetch record**: _Give me this accession's record from the archive named._
 
-Fetch a sequence by accession from an authoritative archive (NCBI Nucleotide or Protein, ENA, UniProtKB, the iGEM Registry, Addgene, or the EBI Dbfetch gateway) and hand it downstream as a real record with its annotations. This is how a pipeline starts from a published sequence rather than from whatever happens to be open.
+Fetch a sequence by accession from an authoritative archive (NCBI Nucleotide or Protein, ENA, UniProtKB, the iGEM Registry, Addgene, or the EBI Dbfetch gateway), or by gene name and species the transcript NCBI chose for that gene (source refseq-gene), and hand it downstream as a real record with its annotations. This is how a pipeline starts from a published sequence rather than from whatever happens to be open.
 
 <sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
 
@@ -400,10 +404,10 @@ Fetch a sequence by accession from an authoritative archive (NCBI Nucleotide or 
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `accession` | string | **yes** |  |  | the accession to fetch, e.g. NC_005816, U49845, P38398, BBa_R0040. An NCBI accession may carry a window: `NC_005816 REGION: 5000..7000`. |
-| `source` | `"ncbi"` · `"ncbi-protein"` · `"ena"` · `"uniprot"` · `"igem"` · `"addgene"` · `"dbfetch"` |  | `"ncbi"` |  | which archive holds it. Values: ncbi (NCBI Nucleotide), ncbi-protein (NCBI Protein), ena (ENA), uniprot (UniProtKB), igem (iGEM Registry), addgene (Addgene), dbfetch (EBI Dbfetch). |
-| `db` | string |  |  |  | Dbfetch only: which of its databases. Only applies when source is dbfetch. |
-| `format` | string |  |  |  | Dbfetch only: which of that database's formats. Only applies when source is dbfetch. |
+| `accession` | string | **yes** |  |  | the accession to fetch, e.g. NC_005816, U49845, P38398, BBa_R0040. An NCBI accession may carry a window: `NC_005816 REGION: 5000..7000`. For refseq-gene, the gene and its species: `STAT1 Homo sapiens`. |
+| `source` | `"ncbi"` · `"refseq-gene"` · `"ncbi-protein"` · `"ena"` · `"uniprot"` · `"igem"` · `"addgene"` · `"dbfetch"` |  | `"ncbi"` |  | which archive holds it. Values: ncbi (NCBI Nucleotide), refseq-gene (Gene transcript (RefSeq Select)), uniprot (UniProtKB), igem (iGEM Registry), dbfetch (EBI Dbfetch). |
+| `db` | string |  |  |  | Dbfetch only: which of its databases. Only when source is dbfetch. |
+| `format` | string |  |  |  | Dbfetch only: which of that database's formats. Only when source is dbfetch. |
 | `record_index` | number |  | `0` | ≥ 0 | which record to emit when the fetched file holds several (0-based). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -417,7 +421,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `length` | number |  | its length in bases (or residues, for a protein) |
 | `circular` | boolean |  | whether the archive says it is circular |
 | `featureCount` | number |  | how many annotations came with it |
-| `provenance` | any |  | the archive, the accession, the URL and when it was fetched — what makes the result re-fetchable |
+| `provenance` | any |  | the archive, the accession, the URL and when it was fetched: what makes the result re-fetchable |
 
 </details>
 
@@ -428,6 +432,71 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "fetch_record",
   "arguments": {
     "accession": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### fetch_typing_scheme
+
+**Fetch typing scheme**: _What are this scheme’s loci and alleles today, and under what terms?_
+
+Fetch a cgMLST or other gene-by-gene scheme from the host that curates it (PubMLST or Chewie-NS), as the FASTA call_cgmlst_alleles takes, with its version, retrieval date, citation and terms. A cgMLST scheme can run to gigabytes, so give the strains in `cds` as well: the loci are read one at a time and only the alleles those strains carry are kept, which gives the same exact DNA calls as the whole scheme. The strains are not sent anywhere. Validated against chewBBACA 3.5.4.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Assumes:**
+- An exact DNA call can only name an allele that occurs in the strain, so the alleles that occur in none can be dropped.
+
+**Does not:**
+- A scheme cut to its strains answers the exact DNA search only. The deeper searches need the whole scheme, which is what is fetched when no strain is given.
+- PubMLST answers an anonymous request with data submitted to the end of 2024; a newer allele reads as not found.
+- One request per locus: a scheme of a thousand loci takes minutes. `first_locus` and `locus_count` split it.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `host` | `"pubmlst"` · `"chewie_ns"` |  | `"pubmlst"` |  | who curates the scheme: PubMLST (Oxford, many bacteria), or Chewie-NS (chewBBACA schemas). |
+| `organism` | string | **yes** |  |  | the organism, by name or by the host’s id for it. |
+| `scheme` | string | **yes** |  |  | the host’s id for the scheme, as list_typing_schemes gives it. |
+| `cds` | string |  |  |  | the strains to type, as a FASTA of coding sequences or contigs. Only alleles found in them are kept. Empty fetches every allele. |
+| `max_mb` | number |  | `25` | ≥ 1 | stop when the alleles kept pass this size. Advanced. |
+| `first_locus` | number |  | `1` | ≥ 1 | start at this locus of the scheme, counting from 1. Advanced. |
+| `locus_count` | number |  | `0` | ≥ 0 | how many loci to fetch from there; 0 is all of them. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `scheme` | string or null |  | the scheme as a FASTA of `<locus>_<alleleId>` records, for call_cgmlst_alleles |
+| `settings` | any |  | the score ratio, genetic code, shortest gene and size threshold the scheme was built with, where the host records them |
+| `provenance` | any |  | host, organism, scheme, version date, retrieval date, citation and terms |
+| `summary` | any |  | loci fetched and in the scheme, loci whose known allele occurs in the strains, alleles read and kept, whether it was cut |
+| `reading` | string or null |  | one line: the scheme, its loci and the alleles kept |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "fetch_typing_scheme",
+  "arguments": {
+    "organism": "<string>",
+    "scheme": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -484,6 +553,62 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "find_accessions",
   "arguments": {
     "text": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### find_single_cell_data
+
+**Find single cell data**: _Which published single-cell files are there for this tissue, disease or study?_
+
+Find published single-cell data to analyze, without downloading it. Words search CZ CELLxGENE’s curated datasets (tissue, disease, cell source, assay, title, author). A GEO accession (GSE100866, or a sample GSM2230757) lists the files the study deposited, the samples inside a bundle one by one. Every row carries the `accession` and `source` to pass as a file reference to analyze_single_cells and describe_single_cell_file.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Does not:**
+- Needs the network.
+- CELLxGENE is searched by its own labels and titles, word by word; GEO is read by accession only.
+- A GEO study may hold files that are not count matrices: the names are the depositor’s.
+
+**No scientific claim:** Relays the archives' own listings; it computes no number of its own, so GEO and CELLxGENE are the authority for what comes back.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `query` | string | **yes** |  |  | words every dataset must carry (“lung fibrosis”, “pancreas mouse”), or one GEO accession. |
+| `organism` | string |  | `""` |  | only this species, by scientific name: Homo sapiens, Mus musculus. |
+| `max_cells` | number |  |  | ≥ 1 | only datasets of at most this many cells. Unset takes any size. |
+| `max_megabytes` | number |  |  | ≥ 1 | only files of at most this size. Over HTTP and MCP the largest file depends on the server’s memory (about 40 MB on a 2 GB host), and a larger one is refused with that limit; the app opens larger ones. |
+| `limit` | number |  | `20` | 1–200 | how many rows to list, smallest dataset first. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `files` | any |  | one row per file: accession, source, name, size and address, and for CELLxGENE the cells, species, tissue, disease, assay and citation |
+| `found` | number |  | how many files matched, listed or not |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "find_single_cell_data",
+  "arguments": {
+    "query": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }
@@ -673,7 +798,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | Field | Type | Unit | Description |
 |---|---|---|---|
 | `samples` | any |  | the matching entries: id, name, category, format, label, kind, size and provenance when recorded |
-| `ids` | any |  | just the ids, in the same order — the list to scatter a per-sample step over |
+| `ids` | any |  | just the ids, in the same order: the list to scatter a per-sample step over |
 | `total` | number |  | how many entries matched before `limit` was applied |
 
 </details>
@@ -683,6 +808,61 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 ```json
 {
   "name": "list_samples",
+  "arguments": {
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### list_typing_schemes
+
+**List typing schemes**: _Which typing schemes exist for this organism, and how large is each?_
+
+Find the typing schemes a curating host publishes for a bacterium: cgMLST, seven-locus MLST and the host’s other gene-by-gene schemes, each with its id, number of loci and the date it last changed. Read live from PubMLST or Chewie-NS. Name part of the organism; with no name, every organism the host covers is listed.
+
+<sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
+
+**Assumes:**
+- The host’s own organism names are matched word by word.
+
+**Does not:**
+- Needs the network, and lists what the host publishes that day.
+- PubMLST’s ribosomal MLST schemes carry a license of their own and are left out.
+
+**Validated:** against the reference implementation by 1 golden suite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `host` | `"pubmlst"` · `"chewie_ns"` |  | `"pubmlst"` |  | who curates the scheme: PubMLST (Oxford, many bacteria), or Chewie-NS (chewBBACA schemas). |
+| `organism` | string |  |  |  | part of the organism’s name, or the host’s id for it. Empty lists all. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `schemes` | any |  | the organism’s schemes: id, name, number of loci, date last changed |
+| `organisms` | any |  | the organisms the name matched: id and name |
+| `reading` | string or null |  | one line: what was found |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "list_typing_schemes",
   "arguments": {
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
@@ -724,9 +904,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `records` | any |  | the records the authority returned, in its own field names — wire them into a tool that takes ids, or read them in the transcript |
+| `records` | any |  | the records the authority returned, in its own field names: wire them into a tool that takes ids, or read them in the transcript |
 | `count` | number or null |  | how many records came back, which is a result even when it is zero |
-| `provenance` | any |  | the authority, the exact endpoints called and when — what makes an answer re-checkable without re-running it |
+| `provenance` | any |  | the authority, the exact endpoints called and when: what makes an answer re-checkable without re-running it |
 | `envelope` | any |  | the authority's whole answer: paging, totals and the query it actually ran |
 
 </details>
@@ -779,9 +959,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `records` | any |  | the records the authority returned, in its own field names — wire them into a tool that takes ids, or read them in the transcript |
+| `records` | any |  | the records the authority returned, in its own field names: wire them into a tool that takes ids, or read them in the transcript |
 | `count` | number or null |  | how many records came back, which is a result even when it is zero |
-| `provenance` | any |  | the authority, the exact endpoints called and when — what makes an answer re-checkable without re-running it |
+| `provenance` | any |  | the authority, the exact endpoints called and when: what makes an answer re-checkable without re-running it |
 | `envelope` | any |  | the authority's whole answer: paging, totals and the query it actually ran |
 
 </details>
@@ -811,12 +991,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Lookup omics**: _What does the authority named return for this omics or regulation record?_
 
-Look up omics and regulation records: GEO and ArrayExpress experiments, PRIDE proteomics, MetaboLights, MGnify, ENCODE experiments and files, JASPAR motifs, or UniBind TF binding sites.
+Look up omics and regulation records: GEO and ArrayExpress experiments, PRIDE proteomics, MetaboLights, MGnify, ENCODE experiments and files, JASPAR motifs, UniBind TF binding sites, GTDB genome taxonomy, PLSDB plasmids, INPHARED2 phage genomes, or Logan contigs of an SRA run.
 
 <sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
 
 **Does not:**
 - Needs the network.
+- Logan's contig count, lengths and N50 are counted here from the run's own file, not reported by Logan.
 
 **No scientific claim:** Relays the remote service's own result unchanged; it computes no number of its own, so the service is the authority for what comes back.
 
@@ -824,8 +1005,8 @@ Look up omics and regulation records: GEO and ArrayExpress experiments, PRIDE pr
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `source` | `"geo"` · `"arrayexpress"` · `"pride"` · `"metabolights"` · `"mgnify"` · `"encode"` · `"jaspar"` · `"unibind"` | **yes** |  |  | which authority to ask. |
-| `query` | string | **yes** |  |  | an accession or search term, or a command such as "geo_get_series:GSE12345" or "encode_get_file:ENCFF002JUR". |
+| `source` | `"geo"` · `"arrayexpress"` · `"pride"` · `"metabolights"` · `"mgnify"` · `"encode"` · `"jaspar"` · `"unibind"` · `"gtdb"` · `"plsdb"` · `"inphared"` · `"logan"` | **yes** |  |  | which authority to ask. |
+| `query` | string | **yes** |  |  | an accession or search term, or a command such as "geo_get_series:GSE12345" or "encode_get_file:ENCFF002JUR". gtdb: an assembly accession, history:<accession>, taxon:g__Name, genomes:g__Name reps=1, taxa:<text>. plsdb: a versioned accession, amr:/mob:/bgc:/genes:/similar:<accession>, or filters amr= genus= species= location= host=. inphared: a phage accession such as NC_001416, words, or filters host= family= genus= checkv= lifestyle=. logan: a run such as DRR171216, or contigs:<run>. |
 | `limit` | number |  |  |  | maximum records (1–20). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -834,9 +1015,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `records` | any |  | the records the authority returned, in its own field names — wire them into a tool that takes ids, or read them in the transcript |
+| `records` | any |  | the records the authority returned, in its own field names: wire them into a tool that takes ids, or read them in the transcript |
 | `count` | number or null |  | how many records came back, which is a result even when it is zero |
-| `provenance` | any |  | the authority, the exact endpoints called and when — what makes an answer re-checkable without re-running it |
+| `provenance` | any |  | the authority, the exact endpoints called and when: what makes an answer re-checkable without re-running it |
 | `envelope` | any |  | the authority's whole answer: paging, totals and the query it actually ran |
 
 </details>
@@ -889,9 +1070,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `records` | any |  | the records the authority returned, in its own field names — wire them into a tool that takes ids, or read them in the transcript |
+| `records` | any |  | the records the authority returned, in its own field names: wire them into a tool that takes ids, or read them in the transcript |
 | `count` | number or null |  | how many records came back, which is a result even when it is zero |
-| `provenance` | any |  | the authority, the exact endpoints called and when — what makes an answer re-checkable without re-running it |
+| `provenance` | any |  | the authority, the exact endpoints called and when: what makes an answer re-checkable without re-running it |
 | `envelope` | any |  | the authority's whole answer: paging, totals and the query it actually ran |
 
 </details>
@@ -977,7 +1158,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Query database**: _What does this authoritative database return for this query?_
 
-Ask one of the ~60 authoritative databases a question and hand its rows downstream — Ensembl, UniProt, ClinVar, gnomAD, ChEMBL, PubChem, InterPro, STRING, PDB, AlphaFold, the GWAS Catalog, PubMed and the rest. Nothing here computes science: a connector returns what the authority already published, which is the rule that an authoritative registry outranks anything kept locally.
+Ask one of the ~60 authoritative databases a question and hand its rows downstream: Ensembl, UniProt, ClinVar, gnomAD, ChEMBL, PubChem, InterPro, STRING, PDB, AlphaFold, the GWAS Catalog, PubMed and the rest. Nothing here computes science: a connector returns what the authority already published, which is the rule that an authoritative registry outranks anything kept locally.
 
 <sub>read-only · calls a public database or service · open-world (reaches outside services) · long-running</sub>
 
@@ -990,8 +1171,8 @@ Ask one of the ~60 authoritative databases a question and hand its rows downstre
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `authority` | `"pubmed"` · `"pmc-idconv"` · `"europepmc"` · `"openalex"` · `"crossref"` · `"arxiv"` · `"biorxiv"` · `"medrxiv"` · `"datacite"` · `"ensembl"` · `"ucsc"` · `"biomart"` · `"mygene"` · `"ncbi-gene"` · `"hgnc"` · `"alliance"` · `"gnomad"` · `"clinvar"` · `"dbsnp"` · `"variation"` · `"cadd"` · `"gtex"` · `"eqtlcatalogue"` · `"gwascatalog"` · `"pheweb"` · `"uniprot"` · `"interpro"` · `"string"` · `"proteinatlas"` · `"alphafold"` · `"pdb"` · `"emdb"` · `"complexportal"` · `"intact"` · `"chembl"` · `"pubchem"` · `"chebi"` · `"bindingdb"` · `"zinc"` · `"rhea"` · `"clinicaltrials"` · `"openfda"` · `"opentargets"` · `"civic"` · `"clingen"` · `"cosmic"` · `"depmap"` · `"cbioportal"` · `"geo"` · `"arrayexpress"` · `"pride"` · `"metabolights"` · `"mgnify"` · `"encode"` · `"jaspar"` · `"unibind"` · `"cellguide"` · `"panglaodb"` · `"antibodyregistry"` · `"ols"` · `"quickgo"` · `"identifiers-org"` · `"ncbi-taxonomy"` · `"reactome"` · `"kegg"` · `"rfam"` · `"grantsgov"` | **yes** |  |  | which database to ask. Values: pubmed (NCBI PubMed (E-utilities) — literature), pmc-idconv (NCBI PMC ID Converter — literature), europepmc (Europe PMC — literature), openalex (OpenAlex — literature), crossref (Crossref — literature), arxiv (arXiv — literature), biorxiv (bioRxiv — literature), medrxiv (medRxiv — literature), datacite (DataCite — literature), ensembl (Ensembl REST — genomics), ucsc (UCSC Genome Browser API — genomics), biomart (Ensembl BioMart — genomics), mygene (MyGene.info — genomics), ncbi-gene (NCBI Gene (E-utilities) — genomics), hgnc (HGNC (genenames.org) — genomics), alliance (Alliance of Genome Resources — genomics), gnomad (gnomAD (Broad) — genomics), clinvar (NCBI ClinVar — genomics), dbsnp (NCBI dbSNP — genomics), variation (NCBI Variation Services — genomics), cadd (CADD (Kircher lab) — genomics), gtex (GTEx Portal — genomics), eqtlcatalogue (eQTL Catalogue (EBI) — genomics), gwascatalog (GWAS Catalog (EBI/NHGRI) — genomics), pheweb (PheWeb / FinnGen — genomics), uniprot (UniProt — proteins), interpro (InterPro / Pfam (EBI) — proteins), string (STRING — proteins), proteinatlas (Human Protein Atlas — proteins), alphafold (AlphaFold DB (EBI) — proteins), pdb (RCSB PDB — proteins), emdb (EMDB (EBI) — proteins), complexportal (Complex Portal (EBI) — proteins), intact (IntAct (EBI) — proteins), chembl (ChEMBL (EBI) — chemistry), pubchem (PubChem (NCBI) — chemistry), chebi (ChEBI (EBI) — chemistry), bindingdb (BindingDB — chemistry), zinc (ZINC (CartBlanche, UCSF) — chemistry), rhea (Rhea (EBI) — chemistry), clinicaltrials (ClinicalTrials.gov — clinical), openfda (openFDA — clinical), opentargets (Open Targets Platform — clinical), civic (CIViC — clinical), clingen (ClinGen (erepo.genome.network) — clinical), cosmic (COSMIC via NLM Clinical Tables — clinical), depmap (Cell Model Passports (Sanger) — clinical), cbioportal (cBioPortal — clinical), geo (NCBI GEO — omics), arrayexpress (ArrayExpress / BioStudies (EBI) — omics), pride (PRIDE (EBI) — omics), metabolights (MetaboLights (EBI) — omics), mgnify (MGnify (EBI) — omics), encode (ENCODE Project — omics), jaspar (JASPAR (Elixir) — omics), unibind (UniBind (Univ. of Oslo) — omics), cellguide (CellGuide (CZI CELLxGENE) — cells), panglaodb (PanglaoDB — cells), antibodyregistry (Antibody Registry (RRID) — cells), ols (OLS4 (EBI) — ontology), quickgo (QuickGO (EBI) — ontology), identifiers-org (identifiers.org registry — ontology), ncbi-taxonomy (NCBI Taxonomy (E-utilities) — ontology), reactome (Reactome — ontology), kegg (KEGG — ontology), rfam (Rfam (EBI) — ontology), grantsgov (Grants.gov — funding). |
-| `query` | string | **yes** |  |  | what to ask, in the authority's own terms — an identifier, a gene symbol, or one of its command forms such as `ensembl_lookup:BRCA2`. |
+| `authority` | `"pubmed"` · `"pmc-idconv"` · `"europepmc"` · `"openalex"` · `"crossref"` · `"arxiv"` · `"biorxiv"` · `"medrxiv"` · `"datacite"` · `"ensembl"` · `"ucsc"` · `"biomart"` · `"mygene"` · `"ncbi-gene"` · `"hgnc"` · `"alliance"` · `"gnomad"` · `"clinvar"` · `"dbsnp"` · `"variation"` · `"cadd"` · `"gtex"` · `"eqtlcatalogue"` · `"gwascatalog"` · `"pheweb"` · `"uniprot"` · `"interpro"` · `"string"` · `"proteinatlas"` · `"alphafold"` · `"pdb"` · `"emdb"` · `"complexportal"` · `"intact"` · `"chembl"` · `"pubchem"` · `"chebi"` · `"bindingdb"` · `"zinc"` · `"rhea"` · `"clinicaltrials"` · `"openfda"` · `"opentargets"` · `"civic"` · `"clingen"` · `"cosmic"` · `"depmap"` · `"cbioportal"` · `"geo"` · `"arrayexpress"` · `"pride"` · `"metabolights"` · `"mgnify"` · `"gtdb"` · `"plsdb"` · `"inphared"` · `"logan"` · `"encode"` · `"jaspar"` · `"unibind"` · `"cellguide"` · `"panglaodb"` · `"antibodyregistry"` · `"ols"` · `"quickgo"` · `"identifiers-org"` · `"ncbi-taxonomy"` · `"reactome"` · `"kegg"` · `"rfam"` · `"grantsgov"` | **yes** |  |  | which database to ask. Values: pubmed (NCBI PubMed (E-utilities) — literature), pmc-idconv (NCBI PMC ID Converter — literature), europepmc (Europe PMC — literature), openalex (OpenAlex — literature), crossref (Crossref — literature), arxiv (arXiv — literature), biorxiv (bioRxiv — literature), medrxiv (medRxiv — literature), datacite (DataCite — literature), ensembl (Ensembl REST — genomics), ucsc (UCSC Genome Browser API — genomics), biomart (Ensembl BioMart — genomics), mygene (MyGene.info — genomics), ncbi-gene (NCBI Gene (E-utilities) — genomics), hgnc (HGNC (genenames.org) — genomics), alliance (Alliance of Genome Resources — genomics), gnomad (gnomAD (Broad) — genomics), clinvar (NCBI ClinVar — genomics), dbsnp (NCBI dbSNP — genomics), variation (NCBI Variation Services — genomics), cadd (CADD (Kircher lab) — genomics), gtex (GTEx Portal — genomics), eqtlcatalogue (eQTL Catalogue (EBI) — genomics), gwascatalog (GWAS Catalog (EBI/NHGRI) — genomics), pheweb (PheWeb / FinnGen — genomics), uniprot (UniProt — proteins), interpro (InterPro / Pfam (EBI) — proteins), string (STRING — proteins), proteinatlas (Human Protein Atlas — proteins), alphafold (AlphaFold DB (EBI) — proteins), pdb (RCSB PDB — proteins), emdb (EMDB (EBI) — proteins), complexportal (Complex Portal (EBI) — proteins), intact (IntAct (EBI) — proteins), chembl (ChEMBL (EBI) — chemistry), pubchem (PubChem (NCBI) — chemistry), chebi (ChEBI (EBI) — chemistry), bindingdb (BindingDB — chemistry), zinc (ZINC (CartBlanche, UCSF) — chemistry), rhea (Rhea (EBI) — chemistry), clinicaltrials (ClinicalTrials.gov — clinical), openfda (openFDA — clinical), opentargets (Open Targets Platform — clinical), civic (CIViC — clinical), clingen (ClinGen (erepo.genome.network) — clinical), cosmic (COSMIC via NLM Clinical Tables — clinical), depmap (Cell Model Passports (Sanger) — clinical), cbioportal (cBioPortal — clinical), geo (NCBI GEO — omics), arrayexpress (ArrayExpress / BioStudies (EBI) — omics), pride (PRIDE (EBI) — omics), metabolights (MetaboLights (EBI) — omics), mgnify (MGnify (EBI) — omics), gtdb (GTDB (Genome Taxonomy Database) — omics), plsdb (PLSDB (Saarland University) — omics), inphared (INPHARED2 (Millard lab, PhageBank) — omics), logan (Logan (assembled SRA) — omics), encode (ENCODE Project — omics), jaspar (JASPAR (Elixir) — omics), unibind (UniBind (Univ. of Oslo) — omics), cellguide (CellGuide (CZI CELLxGENE) — cells), panglaodb (PanglaoDB — cells), antibodyregistry (Antibody Registry (RRID) — cells), ols (OLS4 (EBI) — ontology), quickgo (QuickGO (EBI) — ontology), identifiers-org (identifiers.org registry — ontology), ncbi-taxonomy (NCBI Taxonomy (E-utilities) — ontology), reactome (Reactome — ontology), kegg (KEGG — ontology), rfam (Rfam (EBI) — ontology), grantsgov (Grants.gov — funding). |
+| `query` | string | **yes** |  |  | what to ask, in the authority's own terms: an identifier, a gene symbol, or one of its command forms such as `ensembl_lookup:BRCA2`. |
 | `limit` | number |  | `10` | ≥ 1 | cap on rows returned, where the authority honours one. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -1000,10 +1181,10 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `results` | any |  | the rows the authority returned — wire into filter_items, check_rows or summarize_rows |
+| `results` | any |  | the rows the authority returned: wire into filter_items, check_rows or summarize_rows |
 | `count` | number |  | how many rows came back |
 | `authority` | string |  | which authority answered, stated rather than implied |
-| `endpoints` | any |  | the URLs actually called — the provenance a methods section needs |
+| `endpoints` | any |  | the URLs actually called: the provenance a methods section needs |
 | `retrievedAt` | string |  | when it was fetched, because a live lookup is a fact about a moment |
 | `envelope` | any |  | the whole response, for a row shape this node's `results` does not name |
 
@@ -1165,7 +1346,7 @@ Search one protein chain against structure databases with Foldseek (the PDB, the
 | `label` | string |  |  |  | a name for the query in the result (a file name or accession). |
 | `chain` | string |  |  |  | author chain id to search (the first chain when empty; _ for a blank id). |
 | `databases` | string[] |  | `["pdb100"]` |  | Foldseek database ids as the server lists them (pdb100, afdb50, afdb_swissprot, afdb_proteome, cath50, mgnify_esm30, bfvd_v3 …). Default the PDB, the experimental structures. |
-| `alignment_type` | `"3diaa"` · `"tmalign"` · `"lolalign"` |  | `"3diaa"` |  | Foldseek's --alignment-type: how candidates are aligned and ranked: 3Di/AA (Foldseek's default, E-values), TM-align (global TM-scores) or LoL-align (local log-odds, for multi-domain chains). Values: 3diaa (3Di/AA), tmalign (TM-align), lolalign (LoL-align). |
+| `alignment_type` | `"3diaa"` · `"tmalign"` · `"lolalign"` |  | `"3diaa"` |  | Foldseek's --alignment-type: how candidates are aligned and ranked: 3Di/AA (Foldseek's default, E-values), TM-align (global TM-scores) or LoL-align (local log-odds, for multi-domain chains). |
 | `taxa` | string |  |  |  | keep only hits from these NCBI taxa, ids separated by commas, ! before an id to exclude it (for example 2759 for eukaryotes); databases with taxonomy only. |
 | `max_hits` | number |  | `50` | ≥ 1 | hits kept per database, in Foldseek order; the number found is reported either way. |
 
@@ -1229,9 +1410,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `records` | any |  | the records the authority returned, in its own field names — wire them into a tool that takes ids, or read them in the transcript |
+| `records` | any |  | the records the authority returned, in its own field names: wire them into a tool that takes ids, or read them in the transcript |
 | `count` | number or null |  | how many records came back, which is a result even when it is zero |
-| `provenance` | any |  | the authority, the exact endpoints called and when — what makes an answer re-checkable without re-running it |
+| `provenance` | any |  | the authority, the exact endpoints called and when: what makes an answer re-checkable without re-running it |
 | `envelope` | any |  | the authority's whole answer: paging, totals and the query it actually ran |
 
 </details>
@@ -1363,6 +1544,88 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
   "name": "search_records",
   "arguments": {
     "query": "<string>",
+    "_subject": {
+      "sequence": "<bases, or use accession / sample / file>"
+    }
+  }
+}
+```
+
+</details>
+
+[↑ top](#contents)
+
+---
+
+### search_spectra
+
+**Search spectra**: _Which peptide of this protein database does each spectrum of the run match best, and how many matches can be trusted?_
+
+Identify the peptides of a whole MS/MS run (MGF or mzML) by searching it against a protein database: digests the database, places fixed and variable modifications, scores every candidate against every spectrum its mass fits (HyperScore), adds reversed decoys and reports each match with a q-value. Validated against the OpenMS SimpleSearchEngine on every spectrum of PXD000001. Its `table` is what infer_proteins and quantify_reporters take as `psms`.
+
+<sub>read-only · runs locally on the engine</sub>
+
+**Assumes:**
+- Peptides carry only the modifications given, and come from the database given.
+- Reversed peptides are a fair stand-in for wrong matches, which is what the q-values rest on.
+
+**Does not:**
+- A q-value is a rate over the whole set at a threshold, not a probability for one match, and it covers spectra, not peptides or proteins.
+- Spectra are scored on singly charged b and y ions, so electron-transfer spectra are poorly served.
+- A spectrum of two peptides is given its better one unless more hits are asked for.
+
+**Validated:** against the reference implementation by 2 golden suites.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Range | Description |
+|---|---|---|---|---|---|
+| `run` | string | **yes** |  |  | the run file's contents, MGF or mzML with its spectra centroided; only MS/MS (MS level 2) scans are used. |
+| `database` | string | **yes** |  |  | the proteins to search, as FASTA; the accession is the header up to the first space. |
+| `fixed` | string[] |  | `["Carbamidomethyl (C)"]` |  | on every such residue or end, as a Unimod title and its site: Carbamidomethyl (C), TMT6plex (K), TMT6plex (N-term). |
+| `variable` | string[] |  | `["Oxidation (M)"]` |  | present or absent at each site, written the same way: Oxidation (M), Phospho (S). |
+| `maxVariable` | number |  | `2` | 0–5 | the most variable modifications one peptide may carry. |
+| `enzyme` | `"2-iodobenzoate"` · `"Alpha-lytic protease"` · `"Arg-C"` · `"Arg-C/P"` · `"Asp-N"` · `"Asp-N/B"` · `"Asp-N_ambic"` · `"Chymotrypsin"` · `"Chymotrypsin/P"` · `"Clostripain/P"` · `"CNBr"` · `"cyanogen-bromide"` · `"elastase-trypsin-chymotrypsin"` · `"Formic_acid"` · `"Glu-C+P"` · `"glutamyl endopeptidase"` · `"iodosobenzoate"` · `"leukocyte elastase"` · `"Lys-C"` · `"Lys-C/P"` · `"Lys-N"` · `"no cleavage"` · `"PepsinA"` · `"PepsinA + P"` · `"proline endopeptidase"` · `"proline-endopeptidase/HKR"` · `"staphylococcal protease/D"` · `"TrypChymo"` · `"Trypsin"` · `"Trypsin/P"` · `"unspecific cleavage"` · `"V8-DE"` · `"V8-E"` |  | `"Trypsin"` |  | the protease that cut the proteins. |
+| `specificity` | `"full"` · `"semi"` · `"none"` |  | `"full"` |  | how many ends of a peptide must be cleavage sites: both, one, or neither (slow: every stretch of the database is a candidate). Values: full (Both ends), semi (One end), none (Neither end). |
+| `missedCleavages` | number |  | `1` | 0–5 | sites the protease may have skipped inside one peptide. |
+| `precursorTolerance` | number |  | `10` | ≥ 0 | how far a peptide's mass may be from the precursor's. |
+| `precursorUnit` | `"ppm"` · `"Da"` |  | `"ppm"` |  | unit of the precursor tolerance. |
+| `fragmentTolerance` | number |  | `10` | ≥ 0 | how far a peak may be from a fragment ion's m/z. |
+| `fragmentUnit` | `"ppm"` · `"Da"` |  | `"ppm"` |  | unit of the fragment tolerance. |
+| `decoys` | `"reversed"` · `"in database"` · `"none"` |  | `"reversed"` |  | where the wrong answers that estimate the error rate come from: each peptide reversed with its cut residue kept, decoy proteins already in the database, or none (no q-values). Values: reversed (Reverse the database's peptides), in database (Already in the database). |
+| `decoyPrefix` | string |  | `"DECOY_"` |  | how a decoy protein's accession begins. Only when decoys is in database. |
+| `threshold` | number |  | `0.01` | 0–1 | matches at or under this q-value are accepted. Only when decoys is not none. |
+| `tableOf` | `"accepted"` · `"all"` |  | `"accepted"` |  | which matches the table carries on to protein inference and quantification. Values: accepted (Accepted matches), all (Every match, decoys included). |
+| `minCharge` | number |  | `2` | ≥ 1 | lowest precursor charge searched. Advanced. |
+| `maxCharge` | number |  | `5` | ≥ 1 | highest precursor charge searched. Advanced. |
+| `isotopes` | number[] |  | `[0, 1]` |  | 13C peaks the instrument may have picked in place of the monoisotopic one; 0 is the precursor as declared. Advanced. |
+| `minLength` | number |  | `7` | ≥ 1 | shortest peptide searched, in residues. Advanced. |
+| `maxLength` | number |  | `40` | ≥ 0 | longest peptide searched, in residues; 0 for no limit. Advanced. |
+| `topHits` | number |  | `1` | 1–10 | how many candidates to report per spectrum; only the best gets a q-value. Advanced. |
+
+Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
+
+<details><summary><b>Output</b> (<code>structuredContent</code>)</summary>
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `table` | string or null |  | the matches as a tab-separated table: spectrum (its number in the run), peptide (ProForma), charge, score, q-value, precursor error, matched ions, proteins, decoy, title |
+| `hits` | any |  | every hit, decoys included: spectrum index from 0, rank, peptide, charge, score, q, matchedB, matchedY, precursorErrorPpm, isotopeError, accessions, decoy |
+| `accepted` | number or null |  | target matches at or under the q-value cut-off; null without decoys |
+| `searched` | number or null |  | spectra searched; the rest are counted by reason in `skipped` |
+| `skipped` | any |  | spectra not searched, by reason: no charge declared, charge out of range, no precursor, too few peaks |
+| `method` | string or null |  | the search, decoys and error-rate estimate behind these matches, named |
+
+</details>
+
+<details><summary><b>Minimal call</b></summary>
+
+```json
+{
+  "name": "search_spectra",
+  "arguments": {
+    "run": "<string>",
+    "database": "<string>",
     "_subject": {
       "sequence": "<bases, or use accession / sample / file>"
     }

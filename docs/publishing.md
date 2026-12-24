@@ -1,7 +1,7 @@
 # Publishing Cadet to Claude: launch kit
 
 Everything needed to list Cadet in Claude's directory, ship it as a plugin, update it and take it down.
-Checked against Anthropic's docs and the live server on 2026-12-19. The listing name is **Cadet**;
+Checked against Anthropic's docs and the live server on 2026-12-24. The listing name is **Cadet**;
 the server, URLs and repository are unchanged.
 
 There are two listings. Both are submitted in the same developer portal,
@@ -20,10 +20,10 @@ the same URL, so users don't see two copies of the tools.
 
 ## 0. Before you submit
 
-**Already true (tool counts checked 2026-12-22, the rest 2026-12-19):**
+**Already true (checked 2026-12-24):**
 
-- [x] All <!-- TOTAL:START -->407<!-- TOTAL:END --> tools the endpoint lists carry a `title` and a `readOnlyHint`. The directory requires this. 40 of the 41
-  tools that are not read-only also declare `destructiveHint: false`.
+- [x] All <!-- TOTAL:START -->480<!-- TOTAL:END --> tools the endpoint lists carry a `title`, a `readOnlyHint` and a
+  `destructiveHint`. The directory requires this.
 - [x] No catch-all tool takes an HTTP method. Reads and writes are separate tools.
 - [x] Privacy policy is live: https://cadet.by-pm.workers.dev/privacy
 - [x] Docs are live: https://cadet.by-pm.workers.dev/docs/api/mcp
@@ -31,19 +31,16 @@ the same URL, so users don't see two copies of the tools.
 
 **Still to do:**
 
-Each of these is a small edit you can make on github.com (open the file, click the pencil, commit).
-
-- [x] **Registry name, title, description and URL** follow the rename in genmnz/cadet#1245:
-  `io.github.genmnz/cadet`, "Cadet — Bioinformatics & Biotech", remote
-  `https://cadett.vercel.app/mcp`. Merge that first. The sync here publishes the new entry
-  only once the live server's title says Cadet. The old entry `io.github.genmnz/jean` stays in the
-  registry at 2.0.0, because published versions cannot be deleted.
-- [ ] **Give `run_workflow` a `destructiveHint`.** It is the one tool without one: `readOnlyHint: false`
-  and nothing else (set in the engine's `apps/web/src/server/routes/mcp.ts`). It stores nothing, so
-  `destructiveHint: false` is accurate. Reviewers check every tool.
+- [ ] **Connect your GitHub account to claude.ai**, with push access to this repository. The plugin form
+  asks for it before it accepts a submission.
+- [ ] **Merge the engine change that stops listing eleven workbench-only tools over MCP.** What they
+  work on lives in the browser, so over MCP they can only refuse, and the review criteria want every listed tool
+  to succeed with valid parameters. Not needed to submit; worth having before a reviewer looks.
+- [ ] **Run the tools yourself as a custom connector** (§4). The form asks you to confirm it.
+- [x] **Registry entry** `io.github.genmnz/cadet` is at 3.0.0. The old entry `io.github.genmnz/jean`
+  stays at 2.0.0, because published versions cannot be deleted.
 - [x] The plugin folder carries an MIT license (`plugin/LICENSE`, and `license` in `plugin.json`). It
   covers only the manifest and instructions in that folder; the server stays proprietary.
-- [x] **Tested as a custom connector** (§4).
 
 ---
 
@@ -81,21 +78,21 @@ Cadet
 **One-liner** (max 200; this one is 182)
 
 ```
-A free, private research and discovery engine for the life sciences: 390+ tools in 61 domains, most validated, that flag what is unusual, test hypotheses and proofread their answers.
+A free, private research and discovery engine for the life sciences: 450+ tools in 67 domains, most validated, that flag what is unusual, test hypotheses and proofread their answers.
 ```
 
-**Description** (max 2,000; this one is 1,913). It names every domain the server serves.
+**Description** (max 2,000; this one is 1,858). It names every domain the server serves.
 
 ```
-Cadet is a free, private research and discovery engine for the life sciences. Claude computes with 390+ tools across 61 domains, most of them validated against their field's reference software, instead of recalling numbers that can be fluent and wrong.
+Cadet is a free, private research and discovery engine for the life sciences. Claude computes with 450+ tools in 67 domains, most validated against their field's reference software, instead of recalling numbers that can be fluent and wrong.
 
-Discovery first: Cadet flags what is unusual (restriction sites a genome avoids, codon-usage outliers, gene trees that reject the species tree, assays drifting from circulating genomes), tests each finding by falsification with the false discovery rate controlled, and ranks the next experiment by what it would teach.
+Discovery first: Cadet flags what is unusual (restriction sites a genome avoids, codon-usage outliers, gene trees that reject the species tree, assays drifting from circulating genomes), tests it with the false discovery rate controlled, and ranks the next experiment.
 
-Proofreading built in: an answer that makes a scientific claim is an expert-designed synthesis block (the conclusion, what would undermine it, how it was derived), and every tool declares its assumptions, limits and validation, so Claude checks its story against the engine's. Requests it cannot answer are refused by name, never guessed.
+Proofreading built in: a scientific answer carries an expert-designed synthesis block (conclusion, what would undermine it, how it was derived), so Claude checks its story against the engine's. Requests it cannot answer are refused by name.
 
-Domains: novelty discovery, experimental design, public data and literature (NCBI, EMBL-EBI, UCSC, UniProt), BLAST; phylogenetics, dN/dS, genetic code, gene finding, repeats and mobile elements, population genetics; digests and gels, ligation, Gibson, Golden Gate, recombination, assembly plans, annotation, provenance, GenBank, ENA and Addgene export; primer design, PCR, Tm, qPCR and ddPCR, fragment analysis; CRISPR, mutagenesis; codon optimisation, RBS and operons, genetic circuits, DNA origami, barcodes, in-situ probes; Sanger traces, alignment, read mapping, BAM, contamination, methylation (long-read and bisulfite), cgMLST; variants, copy number, RNA-seq and enrichment, splicing, RNA editing, ribosome profiling; protein properties, domains, proteomics, antibodies, structure and fold comparison; cheminformatics; flow and mass cytometry; bench calculations.
+Domains: novelty discovery, experimental design, databases and literature, BLAST; phylogenetics, dN/dS, genetic code, gene finding, repeats, population genetics; plasmid maps, digests and gels, ligation, Gibson, Golden Gate, recombination, assembly plans, annotation, feature files, provenance, GenBank/ENA export; primers, PCR, Tm, qPCR/ddPCR, fragment analysis; CRISPR, mutagenesis, deep mutational scanning; codon usage and optimization, back-translation, RBS, circuits, DNA origami, barcodes, in-situ probes; Sanger, clone verification, alignment, read mapping, BAM, contamination, methylation, dot plots, sequence properties, cgMLST; variants, copy number, RNA-seq, splicing, RNA editing, ribosome profiling, single cell; protein properties, domains, families, digests, proteomics, metabolomics, antibodies, structures; cheminformatics; cytometry, microscopy, curve fitting (IC50, Km, ELISA), bench math.
 
-Free and private: no account or key. What you send is used for that answer and not kept; tool arguments and results are never logged; no ads, data sales or training.
+Free and private: no account or key. What you send is used for that answer and not kept; arguments and results are never logged. No ads, data sales or training. For research use, not diagnosis.
 ```
 
 **Categories** (1 to 5): choose whichever of the form's options are closest to life sciences or
@@ -103,7 +100,7 @@ science, research, health, and data and analytics. Life sciences first.
 
 | Field | Value |
 |---|---|
-| Server URL | `https://cadett.vercel.app/mcp?via=claude-directory` (the `via` tag only labels usage counts, so you can see how many people came from the directory; the server answers the same with or without it) |
+| Server URL | `https://cadett.vercel.app/mcp?via=claude-directory` (the `via` tag only labels usage counts; the server answers the same without it. The plugin uses this exact URL too, so someone who installs both sees one set of tools) |
 | Transport | Streamable HTTP |
 | Authentication | None |
 | Documentation URL | `https://cadet.by-pm.workers.dev/docs/api/mcp` |
@@ -177,13 +174,63 @@ Assess an antibody: Claude numbers and types the chains, finds CDR canonical cla
 Go from accession to answer: Claude fetches a record from NCBI, UniProt or EMBL-EBI and passes it straight to any tool, with no copying and pasting of sequences.
 ```
 
+```
+Turn plate-reader numbers into a constant you can report: IC50, Km, growth rate or ELISA concentrations with confidence intervals, and a warning when the doses tested cannot support the value.
+```
+
+```
+Measure a microscope image instead of describing it: Claude counts nuclei and cells, reports size, brightness and nucleus-to-cytoplasm ratio for each, and follows cells through a movie.
+```
+
+```
+Check a gel photograph against the digest you planned: every band sized from the ladder, and each lane marked as matching the prediction or not.
+```
+
+```
+Explore a single-cell study: quality filters, clusters, a UMAP, the genes that mark each cluster and a suggested cell type, from your own matrix or a published one.
+```
+
+```
+Take an untargeted metabolomics run from raw files to pathways: detect and align ions, remove drift, test groups, name candidates by mass and MS/MS spectrum, and see which pathways changed.
+```
+
+```
+Score a deep mutational scan: a score and standard error for every variant, replicates combined, and a map of which positions tolerate change.
+```
+
+**The form's other questions**
+
+| Question | Answer |
+|---|---|
+| What people need before connecting | `Nothing. No account, API key or subscription.` |
+| Reads, writes or both | Read only, if the form has that option. Cadet computes and looks things up; it changes nothing in anyone's account or in any outside service. |
+| Whose API is it | Your own. Some tools also query public scientific databases you do not control, which the data-handling text says. |
+| Personal health data | No. Cadet is a research tool and is not meant for identifiable patient data. |
+| Sponsored content | No |
+| Allowed link URIs | Leave empty |
+
+**Screenshots.** Cadet's results open as interactive views, so the form asks for 3 to 5 PNG images at
+least 1,000 px wide, showing only the app's response, with the prompt typed separately beside each. These
+are real results, in [`assets/listing/`](../assets/listing):
+
+| Image | Prompt to paste beside it |
+|---|---|
+| [`microscopy-nuclei.png`](../assets/listing/microscopy-nuclei.png) | `Count the nuclei in this image and tell me how much of the FKHR-GFP is in the nucleus.` |
+| [`phage-t7-site-avoidance.png`](../assets/listing/phage-t7-site-avoidance.png) | `Which restriction sites does phage T7 (V01146) avoid more than its composition predicts?` |
+| [`dose-response-ic50.png`](../assets/listing/dose-response-ic50.png) | `Fit these dose-response curves and give me the IC50 of each herbicide with its confidence interval.` |
+| [`gel-photo-check.png`](../assets/listing/gel-photo-check.png) | `Size the bands on this gel photo against the ladder. Does every plasmid show the 2.1 and 2.8 kb fragments I expected?` |
+
+The microscope image is BBBC013 (Broad Bioimage Benchmark Collection); the gel photograph is figure 7B of
+Goto & Nagano 2013 ([PLOS ONE](https://doi.org/10.1371/journal.pone.0056530), CC BY 4.0).
+
 **Data handling**
 
 ```
-Cadet needs no account and collects no personal data. The sequences, files and parameters sent with a call are used to compute that answer and are not kept; nothing is carried between calls, and tool arguments and results are never logged. To count usage, each request records the tool name, client, host-reported country, status and duration, with a one-way identifier that changes monthly in place of the IP address. Tools that query public databases (NCBI, EMBL-EBI, UCSC, UniProt) send those services only the query the user asked for. No ads, no data sales, no model training.
+Cadet needs no account and collects no personal data. The sequences, files and parameters sent with a call are used to compute that answer and are not kept; nothing is carried between calls, and tool arguments and results are never logged. To count usage, each request records the tool name, client, host-reported country, status and duration, with a one-way identifier that changes monthly in place of the IP address. Tools that query public scientific databases and services (such as NCBI, EMBL-EBI, UniProt and UCSC) send them only what the request needs: the query, or the sequence for a remote search such as BLAST. Cadet is for research use and is not intended for identifiable patient data. No ads, no data sales, no model training.
 ```
 
-Then complete the compliance acknowledgments and submit. Anthropic scans the submission
+Then confirm on **Test & launch** that you ran the tools yourself (§4), complete the seven compliance
+acknowledgments and submit. Anthropic scans the submission
 automatically. When it is approved (as a Community connector by default), press **Publish**.
 
 ---
@@ -230,6 +277,11 @@ https://github.com/genmnz/Cadet-by-PM/tree/main/plugin
 That fills in the path `plugin` and the branch `main`. Without the path, the portal validates the
 repository root, which is not a plugin: it reports "No plugin.json", a missing license, and findings
 in the docs and the workflow that are not part of the plugin. The repository must be public (it is).
+The form then reads the listing from the folder, asks how data is handled (paste the text in §2), takes a
+contact email and four acknowledgements, and offers automatic checks for new commits. Press **Submit for
+review**, then **Publish** once it passes. The first organization to submit this folder owns the listing,
+so submit it from the account that will keep it.
+
 The plugin's name and description come from `plugin/.claude-plugin/plugin.json` and
 `plugin/README.md`.
 
@@ -278,8 +330,8 @@ reference* → Run workflow. When a domain from [`roadmap.md`](roadmap.md) ships
 
 ### Example: the MCP router
 
-The router is already live. `https://cadett.vercel.app/mcp/discover` lists 6 tools (`find_tools`
-searches the catalogue, `call_tool` runs a match), and `https://cadett.vercel.app/mcp/<section>` lists
+The router is already live. `https://cadett.vercel.app/mcp/discover` lists 7 tools (`find_tools`
+searches the catalogue, `call_tool` runs a match, the rest run workflows and read long answers), and `https://cadett.vercel.app/mcp/<section>` lists
 one section, for example `/mcp/cloning`. The full endpoint lists every tool, which costs every chat
 a lot of context.
 
@@ -287,7 +339,7 @@ a lot of context.
   listing description in the portal (reviewed edit).
 - **Make the plugin use it**: change `plugin/.mcp.json`'s `url` to `.../mcp/discover`, add a line to
   `skills/cadet/SKILL.md` saying to call `find_tools` first, and bump `version` in `plugin.json` to
-  `2.2.0`. Try the URL as a custom connector first (§4).
+  the next version. Try the URL as a custom connector first (§4).
 - **Make the connector use it**: the listed URL is part of the reviewed listing, so change it in the
   portal and expect re-review. A second listing (for example "Cadet (lite)") is the alternative.
 

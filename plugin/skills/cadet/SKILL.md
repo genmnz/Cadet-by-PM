@@ -1,6 +1,6 @@
 ---
 name: cadet
-description: Use Cadet's MCP tools whenever a life-science answer must be computed rather than recalled (a melting temperature, primer, digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, dN/dS, variant, peptide mass, flow cytometry gate or molecule property), and whenever the user asks what is unusual in their data, whether a hypothesis holds, or which experiment to run next. Also covers how to name the molecule a tool acts on and how to report Cadet's conclusion, caveats and method.
+description: Use Cadet's MCP tools whenever a life-science answer must be computed rather than recalled (a melting temperature, primer, digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, dN/dS, variant, peptide mass, IC50 or Km fit, metabolite, single-cell cluster, microscope image, gel photograph, flow cytometry gate or molecule property), and whenever the user asks what is unusual in their data, whether a hypothesis holds, or which experiment to run next. Also covers how to name the molecule a tool acts on and how to report Cadet's conclusion, caveats and method.
 ---
 
 # Researching biology with Cadet
@@ -33,6 +33,8 @@ reach for the discovery tools before reasoning from memory:
   `rank_tradeoffs`.
 - **Check the literature:** `confirm_literature_hit`, `screen_literature`, `search_literature`.
 
+- **Hand it on:** `export_run_record` writes the session's calls as a notebook a colleague can re-run.
+
 Report a discovery result as Cadet states it: which hypotheses the programme supports and at what
 false discovery rate. Do not promote a flagged observation to a finding the test did not support.
 
@@ -53,7 +55,7 @@ by name: supply it, do not guess.
 
 ## Working on part of a record
 
-No tool cuts a feature out of a record, and most tools act on the whole subject. Nine take a
+No tool cuts a feature out of a record, and most tools act on the whole subject. Ten take a
 `feature` argument and scope themselves to it, `translate_sequence` and `codon_usage_analysis`
 among them. For every other tool, including `design_primers`, `gc_content`, `digest_fragments` and
 `crispr_design_guides`, work a region this way:

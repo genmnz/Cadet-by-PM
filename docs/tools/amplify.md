@@ -53,7 +53,7 @@ Convert a mass of a molecule to an amount in moles and a number of molecules, or
 | `amount` | number |  |  | ≥ 0 | the amount in moles to convert. Leave it or `mass` empty. |
 | `amount_unit` | `"mol"` · `"mmol"` · `"µmol"` · `"nmol"` · `"pmol"` · `"fmol"` |  | `"pmol"` |  | the unit of the amount, given or solved. |
 | `molecular_weight` | number |  |  | ≥ 0 | g/mol. Leave empty to weigh the open record from its sequence; give it for a molecule that is not open. In g/mol. Advanced. |
-| `strands` | `"record"` · `"double"` · `"single"` |  | `"record"` |  | which strands of the open record to weigh. From the record weighs both strands of DNA and the one strand of an RNA (U and no T); choose one strand for an oligo. Values: record (From the record), double (Both strands), single (One strand). Only applies when molecular_weight is not given. |
+| `strands` | `"record"` · `"double"` · `"single"` |  | `"record"` |  | which strands of the open record to weigh. From the record weighs both strands of DNA and the one strand of an RNA (U and no T); choose one strand for an oligo. Values: record (From the record), double (Both strands), single (One strand). Only when molecular_weight is not given. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -208,11 +208,11 @@ Design CODEHOP hybrid oligos from a block of aligned PROTEIN - for homologues to
 | `conditions.dnac2` | number |  |  | ≥ 0 | template / other strand [nM]. In nM. |
 | `conditions.saltcorr` | number |  |  | 0–7 | Biopython salt-correction method 0–7 (0 = none). It moves the answer more than any other knob here: on a 24-mer at the Taq buffer the eight span 79.302 °C (method 0) to 66.009 °C (method 2). |
 | `conditions.selfcomp` | boolean |  |  |  | both strands are one self-complementary oligo (the concentration term becomes dnac1 rather than dnac1 − dnac2/2). |
-| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer — santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
+| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer: santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
 | `conditions.nnTable` | string |  |  |  | override the method's nearest-neighbour table; the buffer convention is unchanged. |
 | `conditions.additives` | object |  |  |  | DMSO and formamide, applied AFTER the nearest-neighbour Tm. |
 | `conditions.additives.DMSO` | number |  |  | 0–100 | DMSO [% v/v]. In %. |
-| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide — percent when `fmdmethod` is 1, molar when it is 2. |
+| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide: percent when `fmdmethod` is 1, molar when it is 2. |
 | `conditions.additives.dmsoMethod` | `"ahs01"` · `"mus81"` · `"cul76"` · `"esc80"` |  |  |  | which published DMSO depression sets the coefficient. Values: ahs01 (Ahsen et al. (2001) (0.75 °C per %)), mus81 (Musielski et al. (1981) (0.6 °C per %)), cul76 (Cullen and Bick (1976) (0.5 °C per %)), esc80 (Escara and Hutton (1980) (0.675 °C per %)). |
 | `conditions.additives.DMSOfactor` | number |  |  | ≥ 0 | °C of Tm lost per % DMSO, as an explicit override. Supplying it WINS over `dmsoMethod`, and detaches the number from its citation. |
 | `conditions.additives.fmdfactor` | number |  |  | ≥ 0 | °C lost per % formamide (method 1). Papers report 0.6 to 0.72. |
@@ -221,8 +221,8 @@ Design CODEHOP hybrid oligos from a block of aligned PROTEIN - for homologues to
 | `base_cutoff` | number |  | `0` | 0–1 | minimum predicted probability for a base to enter the degenerate core. Advanced. |
 | `max_clamp_length` | number |  | `40` | 10–100 | ceiling on clamp growth, so an unreachable Tm REFUSES instead of consuming the whole block. Ours, and a stop condition rather than a published criterion - 40 nt is already twice the ~20 the paper expects. In nt. Advanced. |
 | `genetic_code_id` | number |  | `1` | 1–33 | NCBI `transl_table` id for the codon-to-residue map. Advanced. |
-| `core_lengths` | number[] |  | `[11, 12]` |  | core lengths the scan tries, in residues — every length here is scanned and the best-scoring core kept. Advanced. |
-| `weighting` | `"pb"` · `"none"` |  | `"pb"` |  | how the alignment's rows are weighted before the core's consensus is read. Values: pb (Position-based (Henikoff & Henikoff 1994)), none (None — every row counts once). Advanced. |
+| `core_lengths` | number[] |  | `[11, 12]` |  | core lengths the scan tries, in residues: every length here is scanned and the best-scoring core kept. Advanced. |
+| `weighting` | `"pb"` · `"none"` |  | `"pb"` |  | how the alignment's rows are weighted before the core's consensus is read. Values: pb (Position-based (Henikoff & Henikoff 1994)), none (None: every row counts once). Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -292,9 +292,9 @@ Design degenerate primers from a multiple-sequence ALIGNMENT - the 'amplify ever
 | `trim_cutoff` | number |  | `0.9` | 0–1 | columns occupied by less than this fraction of sequences are dropped before scanning. Trimming renumbers the alignment, which is why `keptColumns` comes back with the result. Advanced. |
 | `min_depth` | number |  | `1` | 1–1000 | fewest gapless sequences a window needs before it is reported at all (`-depth`). Advanced. |
 | `skip` | number |  | `20` | 0–200 | bases excluded at each end of every sequence (`-skip`). In nt. Advanced. |
-| `iterations` | number |  | `100` | 1–10000 | WRM restarts (`-iter`). Only applies when algorithm is wrm. Advanced. |
-| `seed` | number |  | `1` | 0–1000000 | seed for WRM's draw, so a run is REPRODUCIBLE. Upstream is unseeded, so the same alignment can give two answers; a design you cannot reproduce is not one you can order from. Only applies when algorithm is wrm. Advanced. |
-| `exhaustive_mer_limit` | number |  | `22` | 2–64 | largest number of distinct mers `exhaustive` will attempt before refusing a window. Only applies when algorithm is exhaustive. Advanced. |
+| `iterations` | number |  | `100` | 1–10000 | WRM restarts (`-iter`). Only when algorithm is wrm. Advanced. |
+| `seed` | number |  | `1` | 0–1000000 | seed for WRM's draw, so a run is REPRODUCIBLE. Upstream is unseeded, so the same alignment can give two answers; a design you cannot reproduce is not one you can order from. Only when algorithm is wrm. Advanced. |
+| `exhaustive_mer_limit` | number |  | `22` | 2–64 | largest number of distinct mers `exhaustive` will attempt before refusing a window. Only when algorithm is exhaustive. Advanced. |
 | `limit` | number |  | `100` | 1–1000 | how many pairs to return, best coverage first. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -453,8 +453,8 @@ The Primer Designer's own ranked search: scan the open record for primer pairs i
 | `gc_max` | number |  | `60` | 0–100 | highest primer GC accepted. In %. |
 | `n_pairs` | number |  | `5` | 1–50 | how many ranked pairs to return. |
 | `mispriming_library` | `"none"` · `"human"` · `"rodent"` · `"drosophila"` |  | `"none"` |  | a Primer3 repeat library to screen every primer against. `none` skips the screen. Advanced. |
-| `existing_forward` | string |  |  |  | with `task: existing`, the forward primer to keep. Only applies when task is existing. |
-| `existing_reverse` | string |  |  |  | with `task: existing`, the reverse primer to keep. Only applies when task is existing. |
+| `existing_forward` | string |  |  |  | with `task: existing`, the forward primer to keep. Only when task is existing. |
+| `existing_reverse` | string |  |  |  | with `task: existing`, the reverse primer to keep. Only when task is existing. |
 | `fwd_tail` | string |  |  |  | 5' non-annealing tail added to every forward primer (a restriction site or adapter). The footprint, and so binding and Tm, is unchanged. Advanced. |
 | `rev_tail` | string |  |  |  | 5' non-annealing tail added to every reverse primer. Advanced. |
 | `weight_tm` | number |  | `1` | ≥ 0 | scoring weight for the `tm` penalty (0 switches it off). Advanced. |
@@ -483,11 +483,11 @@ The Primer Designer's own ranked search: scan the open record for primer pairs i
 | `conditions.dnac2` | number |  |  | ≥ 0 | template / other strand [nM]. In nM. |
 | `conditions.saltcorr` | number |  |  | 0–7 | Biopython salt-correction method 0–7 (0 = none). It moves the answer more than any other knob here: on a 24-mer at the Taq buffer the eight span 79.302 °C (method 0) to 66.009 °C (method 2). |
 | `conditions.selfcomp` | boolean |  |  |  | both strands are one self-complementary oligo (the concentration term becomes dnac1 rather than dnac1 − dnac2/2). |
-| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer — santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
+| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer: santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
 | `conditions.nnTable` | string |  |  |  | override the method's nearest-neighbour table; the buffer convention is unchanged. |
 | `conditions.additives` | object |  |  |  | DMSO and formamide, applied AFTER the nearest-neighbour Tm. |
 | `conditions.additives.DMSO` | number |  |  | 0–100 | DMSO [% v/v]. In %. |
-| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide — percent when `fmdmethod` is 1, molar when it is 2. |
+| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide: percent when `fmdmethod` is 1, molar when it is 2. |
 | `conditions.additives.dmsoMethod` | `"ahs01"` · `"mus81"` · `"cul76"` · `"esc80"` |  |  |  | which published DMSO depression sets the coefficient. Values: ahs01 (Ahsen et al. (2001) (0.75 °C per %)), mus81 (Musielski et al. (1981) (0.6 °C per %)), cul76 (Cullen and Bick (1976) (0.5 °C per %)), esc80 (Escara and Hutton (1980) (0.675 °C per %)). |
 | `conditions.additives.DMSOfactor` | number |  |  | ≥ 0 | °C of Tm lost per % DMSO, as an explicit override. Supplying it WINS over `dmsoMethod`, and detaches the number from its citation. |
 | `conditions.additives.fmdfactor` | number |  |  | ≥ 0 | °C lost per % formamide (method 1). Papers report 0.6 to 0.72. |
@@ -532,7 +532,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Design primers**: _Which primer pair amplifies this region, at what Tm, annealing temperature and cycling programme?_
 
-Design a forward + reverse primer pair to amplify the subject (pydna `primer_design`), with Tm, Ta and suggested Taq/Phusion cycling programs. Emits both primers so a downstream pcr_amplify runs on them — the design→PCR→gel loop.
+Design a forward + reverse primer pair to amplify the subject (pydna `primer_design`), with Tm, Ta and suggested Taq/Phusion cycling programs. Emits both primers so a downstream pcr_amplify runs on them: the design→PCR→gel loop.
 
 <sub>returns new records · runs locally on the engine</sub>
 
@@ -559,11 +559,11 @@ Design a forward + reverse primer pair to amplify the subject (pydna `primer_des
 | `conditions.dnac2` | number |  |  | ≥ 0 | template / other strand [nM]. In nM. |
 | `conditions.saltcorr` | number |  |  | 0–7 | Biopython salt-correction method 0–7 (0 = none). It moves the answer more than any other knob here: on a 24-mer at the Taq buffer the eight span 79.302 °C (method 0) to 66.009 °C (method 2). |
 | `conditions.selfcomp` | boolean |  |  |  | both strands are one self-complementary oligo (the concentration term becomes dnac1 rather than dnac1 − dnac2/2). |
-| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer — santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
+| `conditions.method` | `"santaLucia"` · `"dbd"` |  |  |  | which validated nearest-neighbour model and default buffer: santaLucia (pydna `tm_default`, Taq) or dbd (pydna `tm_dbd`, Phusion / Pfu-Sso7d). Values: santaLucia (SantaLucia (pydna tm_default, Taq)), dbd (DNA-binding domain (pydna tm_dbd, Phusion)). |
 | `conditions.nnTable` | string |  |  |  | override the method's nearest-neighbour table; the buffer convention is unchanged. |
 | `conditions.additives` | object |  |  |  | DMSO and formamide, applied AFTER the nearest-neighbour Tm. |
 | `conditions.additives.DMSO` | number |  |  | 0–100 | DMSO [% v/v]. In %. |
-| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide — percent when `fmdmethod` is 1, molar when it is 2. |
+| `conditions.additives.fmd` | number |  |  | ≥ 0 | formamide: percent when `fmdmethod` is 1, molar when it is 2. |
 | `conditions.additives.dmsoMethod` | `"ahs01"` · `"mus81"` · `"cul76"` · `"esc80"` |  |  |  | which published DMSO depression sets the coefficient. Values: ahs01 (Ahsen et al. (2001) (0.75 °C per %)), mus81 (Musielski et al. (1981) (0.6 °C per %)), cul76 (Cullen and Bick (1976) (0.5 °C per %)), esc80 (Escara and Hutton (1980) (0.675 °C per %)). |
 | `conditions.additives.DMSOfactor` | number |  |  | ≥ 0 | °C of Tm lost per % DMSO, as an explicit override. Supplying it WINS over `dmsoMethod`, and detaches the number from its citation. |
 | `conditions.additives.fmdfactor` | number |  |  | ≥ 0 | °C lost per % formamide (method 1). Papers report 0.6 to 0.72. |
@@ -583,7 +583,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `forwardTm` | number | °C | forward primer Tm [°C] |
 | `reverseTm` | number | °C | reverse primer Tm [°C] |
 | `ta` | number | °C | suggested annealing temperature [°C] |
-| `productTm` | number | °C | amplicon melting temperature [°C] (Rychlik 1990, at the run's own monovalent salt) — 70% of `ta` on the Taq path |
+| `productTm` | number | °C | amplicon melting temperature [°C] (Rychlik 1990, at the run's own monovalent salt): 70% of `ta` on the Taq path |
 | `productLen` | number | bp | amplicon length [bp] |
 | `program` | string |  | suggested Taq cycling program |
 
@@ -681,7 +681,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **Fusion PCR**: _What single product does overlap-extension PCR give from fragments that share terminal homology?_
 
-Overlap-extension (fusion) PCR — join fragments that share terminal homology into one product, carrying their features across (pydna). Emits the fused product as a NEW record.
+Overlap-extension (fusion) PCR · join fragments that share terminal homology into one product, carrying their features across (pydna). Emits the fused product as a NEW record.
 
 <sub>returns new records · runs locally on the engine</sub>
 
@@ -697,7 +697,7 @@ Overlap-extension (fusion) PCR — join fragments that share terminal homology i
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `fragments` | (string or object)[] |  |  |  | the fragments to fuse, in order — wire upstream `record` outputs here, or name library documents. |
+| `fragments` | (string or object)[] |  |  |  | the fragments to fuse, in order: wire upstream `record` outputs here, or name library documents. |
 | `include_subject` | boolean |  | `true` |  | also include the node's subject as the first fragment. |
 | `limit` | number |  | `15` | 6–100 | minimum shared terminal homology two fragments must have to fuse (pydna's own default is 15). In bp. |
 
@@ -756,28 +756,28 @@ Screen a primer POOL against one or more templates: every predicted product, per
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `primers` | string[] |  |  |  | the primer pool — literal sequences, or wire primer outputs from upstream design nodes. |
-| `templates` | (string or object)[] |  |  |  | extra templates to screen against — wire records or name library documents (the subject is included by default). |
+| `primers` | string[] |  |  |  | the primer pool · literal sequences, or wire primer outputs from upstream design nodes. |
+| `templates` | (string or object)[] |  |  |  | extra templates to screen against: wire records or name library documents (the subject is included by default). |
 | `include_subject` | boolean |  | `true` |  | screen against the node's subject as a template. |
 | `limit` | number |  | `16` | 8–40 | minimum 3' footprint match for a primer to be considered bound (pydna's own default is 16). In bp. |
 | `min_size` | number |  | `50` | 20–2000 | smallest product to report. In bp. |
 | `max_size` | number |  | `5000` | 100–20000 | largest product to report. In bp. |
 | `conditions` | object |  |  |  | the reaction buffer every temperature here is computed in - Na+/K+/Tris/Mg2+/dNTPs, the primer concentration, the salt-correction method and the melting model. Left unset it is filled from your reaction-conditions settings, so this node and the PCR panel describe ONE tube; with neither it falls back to pydna's Taq defaults, which is what every golden was captured under. Advanced. |
 | `pool` | boolean |  | `false` |  | also partition the screened reactions into compatible tubes (MultiPLX grouping), judged by the preset and cutoffs below. |
-| `pool_preset` | `"high"` · `"normal"` · `"low"` · `"primer3"` |  | `"normal"` |  | which authority's limits a tube is judged by: MultiPLX's three stringencies, or primer3's own structural limits (calibrated for the ΔG engine computing the scores). Only applies when pool is true. |
-| `max_groups` | number |  | `12` |  | most tubes the pool may be split into. Only applies when pool is true. |
-| `max_per_group` | number |  | `6` |  | most reactions one tube may hold. Only applies when pool is true. |
-| `cutoff_prim_prim_end2` | number |  |  |  | Primer–primer, both 3′ ends [kcal/mol]: A blunt 3′–3′ dimer: each primer can extend on the other, so the pair consumes itself and makes a short artefact band. Unset keeps the preset's value. In kcal/mol. Only applies when pool is true. Advanced. |
-| `cutoff_prim_prim_end1` | number |  |  |  | Primer–primer, one 3′ end [kcal/mol]: One primer's 3′ end anneals anywhere on the other. Extendable, so it competes with the template. Unset keeps the preset's value. In kcal/mol. Only applies when pool is true. Advanced. |
-| `cutoff_prim_prim_any` | number |  |  |  | Primer–primer, anywhere [kcal/mol]: Any duplex between two primers. Not extendable on its own, but it takes primer out of the reaction. Unset keeps the preset's value. In kcal/mol. Only applies when pool is true. Advanced. |
-| `cutoff_prim_prod_end1` | number |  |  |  | Primer–product, 3′ end [kcal/mol]: A primer's 3′ end annealing inside another reaction's amplicon: it primes on the wrong molecule. Unset keeps the preset's value. In kcal/mol. Only applies when pool is true. Advanced. |
-| `cutoff_prim_prod_any` | number |  |  |  | Primer–product, anywhere [kcal/mol]: Any duplex between a primer and another reaction’s amplicon. Unset keeps the preset's value. In kcal/mol. Only applies when pool is true. Advanced. |
-| `cutoff_max_prim_prim_any_tm` | number |  |  |  | Cross-dimer Tm, anywhere [°C]: primer3's own limit, on the scale our ΔG engine is calibrated for. A dimer melting above this competes with template annealing. Unset keeps the preset's value. In °C. Only applies when pool is true. Advanced. |
-| `cutoff_max_prim_prim_end_tm` | number |  |  |  | Cross-dimer Tm, 3′ end [°C]: primer3's limit for the 3′-end dimer: the configuration that extends. Unset keeps the preset's value. In °C. Only applies when pool is true. Advanced. |
-| `cutoff_min_prod_len_diff` | number |  |  |  | Band separation (ladder) [bp]: Products in one tube must differ by at least this much, or the bands co-migrate and you cannot tell which reaction worked. Unset keeps the preset's value. In bp. Only applies when pool is true. Advanced. |
-| `cutoff_max_prod_len_diff` | number |  |  |  | Band spread (range) [bp]: Products in one tube must differ by no more than this, so one extension time suits them all. Unset keeps the preset's value. In bp. Only applies when pool is true. Advanced. |
-| `cutoff_max_tm_diff` | number |  |  |  | Primer Tm spread [°C]: Largest primer Tm difference allowed inside a tube: one annealing temperature has to work for every reaction in it. Unset keeps the preset's value. In °C. Only applies when pool is true. Advanced. |
-| `cutoffs_off` | (`"cutoff_prim_prim_end2"` · `"cutoff_prim_prim_end1"` · `"cutoff_prim_prim_any"` · `"cutoff_prim_prod_end1"` · `"cutoff_prim_prod_any"` · `"cutoff_max_prim_prim_any_tm"` · `"cutoff_max_prim_prim_end_tm"` · `"cutoff_min_prod_len_diff"` · `"cutoff_max_prod_len_diff"` · `"cutoff_max_tm_diff"`)[] |  |  |  | cutoffs to switch off (not applied at all), whatever the preset says. Only applies when pool is true. Advanced. |
+| `pool_preset` | `"high"` · `"normal"` · `"low"` · `"primer3"` |  | `"normal"` |  | which authority's limits a tube is judged by: MultiPLX's three stringencies, or primer3's own structural limits (calibrated for the ΔG engine computing the scores). Only when pool is true. |
+| `max_groups` | number |  | `12` |  | most tubes the pool may be split into. Only when pool is true. |
+| `max_per_group` | number |  | `6` |  | most reactions one tube may hold. Only when pool is true. |
+| `cutoff_prim_prim_end2` | number |  |  |  | Primer–primer, both 3′ ends [kcal/mol]: A blunt 3′–3′ dimer: each primer can extend on the other, so the pair consumes itself and makes a short artefact band. Unset keeps the preset's value. In kcal/mol. Only when pool is true. Advanced. |
+| `cutoff_prim_prim_end1` | number |  |  |  | Primer–primer, one 3′ end [kcal/mol]: One primer's 3′ end anneals anywhere on the other. Extendable, so it competes with the template. Unset keeps the preset's value. In kcal/mol. Only when pool is true. Advanced. |
+| `cutoff_prim_prim_any` | number |  |  |  | Primer–primer, anywhere [kcal/mol]: Any duplex between two primers. Not extendable on its own, but it takes primer out of the reaction. Unset keeps the preset's value. In kcal/mol. Only when pool is true. Advanced. |
+| `cutoff_prim_prod_end1` | number |  |  |  | Primer–product, 3′ end [kcal/mol]: A primer's 3′ end annealing inside another reaction's amplicon: it primes on the wrong molecule. Unset keeps the preset's value. In kcal/mol. Only when pool is true. Advanced. |
+| `cutoff_prim_prod_any` | number |  |  |  | Primer–product, anywhere [kcal/mol]: Any duplex between a primer and another reaction’s amplicon. Unset keeps the preset's value. In kcal/mol. Only when pool is true. Advanced. |
+| `cutoff_max_prim_prim_any_tm` | number |  |  |  | Cross-dimer Tm, anywhere [°C]: primer3's own limit, on the scale our ΔG engine is calibrated for. A dimer melting above this competes with template annealing. Unset keeps the preset's value. In °C. Only when pool is true. Advanced. |
+| `cutoff_max_prim_prim_end_tm` | number |  |  |  | Cross-dimer Tm, 3′ end [°C]: primer3's limit for the 3′-end dimer: the configuration that extends. Unset keeps the preset's value. In °C. Only when pool is true. Advanced. |
+| `cutoff_min_prod_len_diff` | number |  |  |  | Band separation (ladder) [bp]: Products in one tube must differ by at least this much, or the bands co-migrate and you cannot tell which reaction worked. Unset keeps the preset's value. In bp. Only when pool is true. Advanced. |
+| `cutoff_max_prod_len_diff` | number |  |  |  | Band spread (range) [bp]: Products in one tube must differ by no more than this, so one extension time suits them all. Unset keeps the preset's value. In bp. Only when pool is true. Advanced. |
+| `cutoff_max_tm_diff` | number |  |  |  | Primer Tm spread [°C]: Largest primer Tm difference allowed inside a tube: one annealing temperature has to work for every reaction in it. Unset keeps the preset's value. In °C. Only when pool is true. Advanced. |
+| `cutoffs_off` | (`"cutoff_prim_prim_end2"` · `"cutoff_prim_prim_end1"` · `"cutoff_prim_prim_any"` · `"cutoff_prim_prod_end1"` · `"cutoff_prim_prod_any"` · `"cutoff_max_prim_prim_any_tm"` · `"cutoff_max_prim_prim_end_tm"` · `"cutoff_min_prod_len_diff"` · `"cutoff_max_prod_len_diff"` · `"cutoff_max_tm_diff"`)[] |  |  |  | cutoffs to switch off (not applied at all), whatever the preset says. Only when pool is true. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -824,7 +824,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 **PCR amplify**: _What product does this primer pair amplify from the template?_
 
-Amplify the subject template with a forward + reverse primer (pydna Anneal). Emits the first product as a NEW sequence record so downstream tools (digest, gel, map) operate on the amplicon, not the template — the tool→tool hand-off.
+Amplify the subject template with a forward + reverse primer (pydna Anneal). Emits the first product as a NEW sequence record so downstream tools (digest, gel, map) operate on the amplicon, not the template: the tool→tool hand-off.
 
 <sub>returns new records · runs locally on the engine</sub>
 
@@ -844,11 +844,11 @@ Amplify the subject template with a forward + reverse primer (pydna Anneal). Emi
 | `reverse` | string | **yes** |  |  | reverse primer 5'→3'. |
 | `limit` | number |  | `13` | 6–40 | min 3' footprint match length (pydna `limit`). In bp. Advanced. |
 | `mismatches` | number |  | `0` | 0–5 | substitutions a primer may carry and still prime (QUEEN `{s<=N}`). 0 is pydna's exact search, which is what the panel opens on and what every golden was captured under. Advanced. |
-| `end_length` | number |  | `3` | 1–10 | 3'-most bases that must pair exactly whatever the mismatch budget (QUEEN `endlength`) — a polymerase extends from a paired 3' terminus, so this is not negotiable by the budget. Advanced. |
-| `dimer_threshold` | number |  | `-4.43` | -40–0 | the dimer-free cut-off `primerDimerScore` is judged against (PCR-35). The default is the value PrimerROC publishes, which that paper fitted on its own gels and says is specific to its PCR conditions — refit it on your own gel-scored pairs with `primerRocFit` rather than guessing one. Advanced. |
+| `end_length` | number |  | `3` | 1–10 | 3'-most bases that must pair exactly whatever the mismatch budget (QUEEN `endlength`): a polymerase extends from a paired 3' terminus, so this is not negotiable by the budget. Advanced. |
+| `dimer_threshold` | number |  | `-4.43` | -40–0 | the dimer-free cut-off `primerDimerScore` is judged against (PCR-35). The default is the value PrimerROC publishes, which that paper fitted on its own gels and says is specific to its PCR conditions: refit it on your own gel-scored pairs with `primerRocFit` rather than guessing one. Advanced. |
 | `nn_table` | `"DNA_NN1"` · `"DNA_NN2"` · `"DNA_NN3"` · `"DNA_NN4"` · `"RNA_NN1"` · `"RNA_NN2"` · `"RNA_NN3"` · `"R_DNA_NN1"` |  | `"DNA_NN4"` |  | nearest-neighbour table the Tm and Ta are computed on. Left unset it is the panel's own default, SantaLucia & Hicks 2004 unified. Values: DNA_NN1 (Breslauer 1986), DNA_NN2 (Sugimoto 1996), DNA_NN3 (Allawi & SantaLucia 1997), DNA_NN4 (SantaLucia & Hicks 2004 (unified)), RNA_NN1 (Freier 1986 (RNA/RNA)), RNA_NN2 (Xia 1998 (RNA/RNA)), RNA_NN3 (Chen 2012 (RNA/RNA, GU wobble)), R_DNA_NN1 (Sugimoto 1995 (RNA/DNA hybrid)). Advanced. |
-| `dmso` | number |  | `0` | 0–20 | DMSO in the reaction, % (v/v) — depresses every primer Tm and therefore the annealing temperature. In %. Advanced. |
-| `dmso_model` | `"ahs01"` · `"mus81"` · `"cul76"` · `"esc80"` |  | `"ahs01"` |  | which published DMSO depression to apply; they disagree by 2 °C at 8% DMSO, so a Tm quoted without naming one is not reproducible. Values: ahs01 (Ahsen et al. (2001)), mus81 (Musielski et al. (1981)), cul76 (Cullen and Bick (1976)), esc80 (Escara and Hutton (1980)). Only applies when dmso is set. Advanced. |
+| `dmso` | number |  | `0` | 0–20 | DMSO in the reaction, % (v/v): depresses every primer Tm and therefore the annealing temperature. In %. Advanced. |
+| `dmso_model` | `"ahs01"` · `"mus81"` · `"cul76"` · `"esc80"` |  | `"ahs01"` |  | which published DMSO depression to apply; they disagree by 2 °C at 8% DMSO, so a Tm quoted without naming one is not reproducible. Values: ahs01 (Ahsen et al. (2001)), mus81 (Musielski et al. (1981)), cul76 (Cullen and Bick (1976)), esc80 (Escara and Hutton (1980)). Only when dmso is set. Advanced. |
 | `conditions` | object |  |  |  | the reaction buffer every temperature here is computed in - Na+/K+/Tris/Mg2+/dNTPs, the primer concentration, the salt-correction method and the melting model. Left unset it is filled from your reaction-conditions settings, so this node and the PCR panel describe ONE tube; with neither it falls back to pydna's Taq defaults, which is what every golden was captured under. Advanced. |
 | `inner_forward` | string |  |  |  | nested PCR: the inner forward primer 5'→3'. With `inner_reverse`, `forward`/`reverse` are the outer pair and every output below describes ROUND 2. Advanced. |
 | `inner_reverse` | string |  |  |  | nested PCR: the inner reverse primer 5'→3'. Advanced. |
@@ -865,13 +865,13 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `annealingTempC` | number or null | °C | annealing temperature for the first product, under the Taq convention. Null when the pair made no product |
 | `forwardTmC` | number | °C | forward primer melting temperature, under the table and additives set above |
 | `reverseTmC` | number | °C | reverse primer melting temperature |
-| `crossDimerTmC` | number | °C | the forward x reverse 3'-end cross-dimer temperature — the primer-dimer that extends into a band. 0 when no such dimer exists, and a value far below the 35 °C limit is still a real structure: this is the number to compare pairs on, because the boolean beside it only reports primer3's design cutoff |
+| `crossDimerTmC` | number | °C | the forward x reverse 3'-end cross-dimer temperature: the primer-dimer that extends into a band. 0 when no such dimer exists, and a value far below the 35 °C limit is still a real structure: this is the number to compare pairs on, because the boolean beside it only reports primer3's design cutoff |
 | `primerDimerScore` | number or null |  | PrimerDimer's score for the pair (Johnston et al., Sci Rep 9:209, 2019: one hetero- and both homodimers, the most negative kept, clipped at 0). Lower is more dimer-prone. On 48 gel-tested pairs it separates real primer-dimer bands better than the thal Tm beside it (AUC 0.842 against 0.727), and on the paper's own 319 gel-scored pairs it reads 0.961 against 0.750. Read `primerDimerVerdict` beside it for the published cut-off rather than inventing a threshold. Null when a primer carries a base other than A, C, G or T |
-| `primerDimerVerdict` | boolean or null |  | true when `primerDimerScore` falls BELOW PrimerROC's dimer-free cut-off, which is the paper's own verdict rather than primer3's design filter (Johnston et al., Sci Rep 9:209, 2019). The cut-off defaults to the published -4.43 and is the `dimerThreshold` input: the paper fitted it on its own gels and says so, so a lab with its own gel data refits it with `primerRocFit`. Branch on this for the dimer question and on `primerDimerRisk` for the would-primer3-reject-this question — they answer different things. Null when a primer carries a base other than A, C, G or T |
+| `primerDimerVerdict` | boolean or null |  | true when `primerDimerScore` falls BELOW PrimerROC's dimer-free cut-off, which is the paper's own verdict rather than primer3's design filter (Johnston et al., Sci Rep 9:209, 2019). The cut-off defaults to the published -4.43 and is the `dimerThreshold` input: the paper fitted it on its own gels and says so, so a lab with its own gel data refits it with `primerRocFit`. Branch on this for the dimer question and on `primerDimerRisk` for the would-primer3-reject-this question: they answer different things. Null when a primer carries a base other than A, C, G or T |
 | `primerDimerCutoff` | number or null |  | the dimer-free cut-off `primerDimerVerdict` was read against, so a turn never has to assume which threshold produced the verdict. -4.43 is the published value, fitted on the paper's own PCR conditions |
-| `primerDimerRisk` | boolean |  | true when the pair breaks one of primer3's own cross-dimer limits (35 °C at a 3' end, 45 °C anywhere) — branch a workflow on this rather than re-deriving it. FALSE IS NOT 'no dimer': those limits are primer3's design filter, and graded against 48 gel-tested pairs (Johnston et al., Sci Rep 9:209, 2019) they flag none of the 23 that produced a visible primer-primer band. Read `crossDimerTmC` beside it rather than branching on this alone |
+| `primerDimerRisk` | boolean |  | true when the pair breaks one of primer3's own cross-dimer limits (35 °C at a 3' end, 45 °C anywhere): branch a workflow on this rather than re-deriving it. FALSE IS NOT 'no dimer': those limits are primer3's design filter, and graded against 48 gel-tested pairs (Johnston et al., Sci Rep 9:209, 2019) they flag none of the 23 that produced a visible primer-primer band. Read `crossDimerTmC` beside it rather than branching on this alone |
 | `round1ProductCount` | number or null |  | nested PCR only: how many products the OUTER pair made in round 1 (the first one is re-amplified). Absent for a single-round run |
-| `conditions` | any |  | the buffer every temperature here was measured in — salt, magnesium, dNTPs, oligo concentration, the salt-correction method and the NN table — or a note saying pydna's defaults were used |
+| `conditions` | any |  | the buffer every temperature here was measured in (salt, magnesium, dNTPs, oligo concentration, the salt-correction method and the NN table) or a note saying pydna's defaults were used |
 
 </details>
 
@@ -926,12 +926,12 @@ Make a buffer at the pH, temperature and ionic strength it will be used at: what
 | `temperature` | number |  | `25` | 0–99 | the temperature the pH is for: where the buffer will be used. In °C. |
 | `volume` | number |  | `1000` | ≥ 0 | volume to make. In mL. |
 | `salt` | number |  | `0` | ≥ 0 | added NaCl or KCl, which raises the ionic strength and so moves pK′. In mM. |
-| `salt_cation` | `"Na"` · `"K"` |  | `"Na"` |  | which salt. Values: Na (NaCl), K (KCl). Only applies when salt is set. |
+| `salt_cation` | `"Na"` · `"K"` |  | `"Na"` |  | which salt. Values: Na (NaCl), K (KCl). Only when salt is set. |
 | `cation` | `"Na"` · `"K"` |  | `"Na"` |  | the cation of the strong base and of any anionic salt form (NaOH and sodium salts, or KOH and potassium salts); acid salts are always hydrochlorides. Values: Na (Sodium), K (Potassium). |
 | `start_form` | `"auto"` · `"acid"` · `"base"` |  | `"auto"` |  | the form you weigh: 'auto' takes the pair's neutral member (free acid or free base) when it has one, else its acid; 'acid' and 'base' name a member of the working pair. Values: auto (Neutral form), acid (Acid of the pair), base (Base of the pair). |
 | `start_form_weight` | number |  |  | ≥ 0 | the weight of the form you weigh, when it is a hydrate or another salt; unset uses the formula's own weight. In g/mol. Advanced. |
 | `titrant_stock` | number |  | `1` | ≥ 0 | the concentration of the strong acid or base stock you titrate with. In M. |
-| `activity` | `"extended-debye-huckel"` · `"davies"` |  | `"extended-debye-huckel"` |  | the activity model: the paper's extended Debye–Hückel (B = 1.6), or Davies. Values: extended-debye-huckel (Extended Debye–Hückel), davies (Davies). Advanced. |
+| `activity` | `"extended-debye-huckel"` · `"davies"` |  | `"extended-debye-huckel"` |  | the activity model: the paper's extended Debye–Hückel (B = 1.6), or Davies. Advanced. |
 | `other_temperatures` | number[] |  | `[4, 25, 37]` |  | temperatures to report the made buffer's pH at. In °C. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -994,14 +994,14 @@ Scale one PCR reaction into a master mix for N reactions plus overage. Starts fr
 
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
-| `setup` | `"neb-phusion-m0530"` · `"takara-taq-r001a"` · `"takara-ex-taq-rr001a"` · `"takara-la-taq-rr002a"` · `"takara-ex-premier-rr370a"` · `"primestar-gxl-r050a"` · `"primestar-gxl-r050a-rapid"` · `"primestar-hs-r010a"` · `"primestar-max-r045a"` · `"primestar-longseq-r055a"` · `"cloneamp-hifi-639298"` · `"speedstar-hs-rr070a"` · `"terra-direct-639270"` · `"titanium-taq-639208"` · `"advantage-hd-639241"` · `"qiagen-taq-201203"` · `"qiagen-hotstartaq-203203"` |  | `"neb-phusion-m0530"` |  | the vendor reaction setup to scale. Ignored when `components` is given. Values: neb-phusion-m0530 (Phusion High-Fidelity DNA Polymerase (M0530)), takara-taq-r001a (TaKaRa Taq (R001A)), takara-ex-taq-rr001a (TaKaRa Ex Taq (RR001A)), takara-la-taq-rr002a (TaKaRa LA Taq (RR002A)), takara-ex-premier-rr370a (TaKaRa Ex Premier (RR370A)), primestar-gxl-r050a (PrimeSTAR GXL (R050A), standard protocol), primestar-gxl-r050a-rapid (PrimeSTAR GXL (R050A), rapid protocol), primestar-hs-r010a (PrimeSTAR HS (R010A)), primestar-max-r045a (PrimeSTAR Max (R045A)), primestar-longseq-r055a (PrimeSTAR LongSeq (R055S/R055A)), cloneamp-hifi-639298 (CloneAmp HiFi PCR Premix (639298)), speedstar-hs-rr070a (SpeedSTAR HS (RR070A)), terra-direct-639270 (Terra PCR Direct Polymerase Mix (639270)), titanium-taq-639208 (Titanium Taq DNA Polymerase (639208)), advantage-hd-639241 (Advantage HD Polymerase Mix (639241)), qiagen-taq-201203 (QIAGEN Taq DNA Polymerase (201203)), qiagen-hotstartaq-203203 (QIAGEN HotStarTaq DNA Polymerase (203203)). Only applies when components is not given. |
+| `setup` | `"neb-phusion-m0530"` · `"takara-taq-r001a"` · `"takara-ex-taq-rr001a"` · `"takara-la-taq-rr002a"` · `"takara-ex-premier-rr370a"` · `"primestar-gxl-r050a"` · `"primestar-gxl-r050a-rapid"` · `"primestar-hs-r010a"` · `"primestar-max-r045a"` · `"primestar-longseq-r055a"` · `"cloneamp-hifi-639298"` · `"speedstar-hs-rr070a"` · `"terra-direct-639270"` · `"titanium-taq-639208"` · `"advantage-hd-639241"` · `"qiagen-taq-201203"` · `"qiagen-hotstartaq-203203"` |  | `"neb-phusion-m0530"` |  | the vendor reaction setup to scale. Ignored when `components` is given. Values: neb-phusion-m0530 (Phusion High-Fidelity DNA Polymerase (M0530)), primestar-gxl-r050a (PrimeSTAR GXL (R050A), standard protocol), primestar-gxl-r050a-rapid (PrimeSTAR GXL (R050A), rapid protocol), primestar-longseq-r055a (PrimeSTAR LongSeq (R055S/R055A)), cloneamp-hifi-639298 (CloneAmp HiFi PCR Premix (639298)), terra-direct-639270 (Terra PCR Direct Polymerase Mix (639270)), titanium-taq-639208 (Titanium Taq DNA Polymerase (639208)), advantage-hd-639241 (Advantage HD Polymerase Mix (639241)), qiagen-taq-201203 (QIAGEN Taq DNA Polymerase (201203)), qiagen-hotstartaq-203203 (QIAGEN HotStarTaq DNA Polymerase (203203)). Only when components is not given. |
 | `reaction_volume` | number |  | `20` | 1–200 | volume of one reaction, µl. Each vendor publishes its setup at one or two volumes (25, 50 or 100 µl; NEB's Phusion at 20 and 50); any volume scales from them. In µl. |
-| `template_volume` | number |  | `1` | 0–50 | template DNA per reaction, µl, added to each tube rather than the mix. The vendor states an amount, not a volume (NEB Phusion: < 250 ng), so the volume is yours. In µl. Only applies when components is not given. |
-| `primer_final` | number |  |  | ≥ 0 | final concentration of each primer, µM. Most vendors state primers as a range rather than a volume; unset uses the setup's own value (its single stated value, else the low end of its range). In µM. Only applies when setup is takara-taq-r001a or takara-ex-taq-rr001a or takara-la-taq-rr002a or takara-ex-premier-rr370a or primestar-gxl-r050a or primestar-gxl-r050a-rapid or primestar-hs-r010a or primestar-max-r045a or primestar-longseq-r055a or cloneamp-hifi-639298 or speedstar-hs-rr070a or terra-direct-639270 or advantage-hd-639241 or qiagen-taq-201203 or qiagen-hotstartaq-203203. |
-| `primer_stock` | number |  | `10` | ≥ 0 | concentration of your primer stock, µM; each primer's volume is its final concentration diluted from this stock. In µM. Only applies when setup is takara-taq-r001a or takara-ex-taq-rr001a or takara-la-taq-rr002a or takara-ex-premier-rr370a or primestar-gxl-r050a or primestar-gxl-r050a-rapid or primestar-hs-r010a or primestar-max-r045a or primestar-longseq-r055a or cloneamp-hifi-639298 or speedstar-hs-rr070a or terra-direct-639270 or advantage-hd-639241 or qiagen-taq-201203 or qiagen-hotstartaq-203203. |
-| `mg_final` | number |  |  | ≥ 0 | total Mg²⁺ in the reaction, mM, reached by adding the vendor's 25 mM MgCl2 on top of what the buffer holds. Unset uses the vendor's default. Offered by QIAGEN Taq DNA Polymerase (201203), QIAGEN HotStarTaq DNA Polymerase (203203). In mM. Only applies when setup is qiagen-taq-201203 or qiagen-hotstartaq-203203. |
-| `include_dmso` | boolean |  | `false` |  | include the setup's optional DMSO (3% final). Offered by Phusion High-Fidelity DNA Polymerase (M0530); the setup's notes say when to use it. Only applies when setup is neb-phusion-m0530. |
-| `include_q_solution` | boolean |  | `false` |  | include the setup's optional Q-Solution (1x (from the 5x stock) final). Offered by QIAGEN Taq DNA Polymerase (201203), QIAGEN HotStarTaq DNA Polymerase (203203); the setup's notes say when to use it. Only applies when setup is qiagen-taq-201203 or qiagen-hotstartaq-203203. |
+| `template_volume` | number |  | `1` | 0–50 | template DNA per reaction, µl, added to each tube rather than the mix. The vendor states an amount, not a volume (NEB Phusion: < 250 ng), so the volume is yours. In µl. Only when components is not given. |
+| `primer_final` | number |  |  | ≥ 0 | final concentration of each primer, µM. Most vendors state primers as a range rather than a volume; unset uses the setup's own value (its single stated value, else the low end of its range). In µM. Only when setup is not neb-phusion-m0530 or titanium-taq-639208. |
+| `primer_stock` | number |  | `10` | ≥ 0 | concentration of your primer stock, µM; each primer's volume is its final concentration diluted from this stock. In µM. Only when setup is not neb-phusion-m0530 or titanium-taq-639208. |
+| `mg_final` | number |  |  | ≥ 0 | total Mg²⁺ in the reaction, mM, reached by adding the vendor's 25 mM MgCl2 on top of what the buffer holds. Unset uses the vendor's default. Offered by QIAGEN Taq DNA Polymerase (201203), QIAGEN HotStarTaq DNA Polymerase (203203). In mM. Only when setup is qiagen-taq-201203 or qiagen-hotstartaq-203203. |
+| `include_dmso` | boolean |  | `false` |  | include the setup's optional DMSO (3% final). Offered by Phusion High-Fidelity DNA Polymerase (M0530); the setup's notes say when to use it. Only when setup is neb-phusion-m0530. |
+| `include_q_solution` | boolean |  | `false` |  | include the setup's optional Q-Solution (1x (from the 5x stock) final). Offered by QIAGEN Taq DNA Polymerase (201203), QIAGEN HotStarTaq DNA Polymerase (203203); the setup's notes say when to use it. Only when setup is qiagen-taq-201203 or qiagen-hotstartaq-203203. |
 | `reactions` | number |  | `1` | 1–384 | how many reactions the mix is for. |
 | `overage` | number |  | `0` | 0–50 | extra mix for pipetting loss, as a percent of the N-reaction volume. In %. |
 | `components` | string[] |  |  |  | your own recipe instead of a vendor setup: objects of { name, perReaction (µl), fill (true on the one component that makes up the volume), perTube (true to add it to each tube instead of the mix) }. Advanced. |
@@ -1122,8 +1122,8 @@ Where a primer anneals on the open plasmid: 3'-anchored sites with identity % an
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `primer` | string | **yes** |  |  | primer sequence 5'→3'. |
-| `thresholds` | object |  |  |  | the identity boundaries the ✓/⚠/~/✗ verdict is cut at. Left unset, the run uses the bar your Primer Library is set to, and with no panel state the upstream SpliceCraft default — either way the bar it used comes back in `thresholds`, because a verdict whose cutoff is not stated cannot be checked. Move it to say what you are asking: screening a pool tolerates a lower `strong` than checking a clone does. Advanced. |
-| `thresholds.exact` | number |  | `99.999` | 0–100 | at or above this identity %, a perfect match — distinguished from a merely strong one. It is 99.999 rather than 100 on purpose: identity is computed as 100 × (L − mm) / L and a cut at 100 drops a perfect match to float rounding. In %. |
+| `thresholds` | object |  |  |  | the identity boundaries the ✓/⚠/~/✗ verdict is cut at. Left unset, the run uses the bar your Primer Library is set to, and with no panel state the upstream SpliceCraft default: either way the bar it used comes back in `thresholds`, because a verdict whose cutoff is not stated cannot be checked. Move it to say what you are asking: screening a pool tolerates a lower `strong` than checking a clone does. Advanced. |
+| `thresholds.exact` | number |  | `99.999` | 0–100 | at or above this identity %, a perfect match: distinguished from a merely strong one. It is 99.999 rather than 100 on purpose: identity is computed as 100 × (L − mm) / L and a cut at 100 drops a perfect match to float rounding. In %. |
 | `thresholds.strong` | number |  | `90` | 0–100 | at or above: ✓, the primer is expected to bind here. In %. |
 | `thresholds.weak` | number |  | `75` | 0–100 | at or above: ⚠, plausible binding worth checking. In %. |
 | `thresholds.marginal` | number |  | `60` | 0–100 | at or above: ~, marginal. Below it: ✗, not expected to bind. In %. |
@@ -1134,14 +1134,15 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `sites` | any |  | annealing sites with identity %, mismatches, strand, the 3'-anchored footprint, and each one's tier and what that tier MEANS — read the tier rather than re-deriving it from the percentage, because the bar is a parameter |
+| `sites` | any |  | annealing sites with identity %, mismatches, strand, the 3'-anchored footprint, and each one's tier and what that tier MEANS: read the tier rather than re-deriving it from the percentage, because the bar is a parameter |
 | `reading` | string |  | what the scan found, generated from it: how many sites, where the best one sits, its identity and what that tier means. The panel's own sentence, from the builder that sits beside the tier vocabulary both grade with |
+| `analysis` | any |  | what the sites mean, over the verdict: how far the best one is from the bar and where its mismatches sit, and what a second site does to the run. Headed notes, generated from the scan |
 | `cautions` | any |  | what would undermine the reading, earned by this run: a second site that is also expected to bind (one primer, more than one product), or a best site that is not a perfect match |
 | `siteCount` | number |  | how many sites the seed found at all. Branch on this rather than on the length of `sites`: 0 is a real result and means the oligo's 3' end matches nowhere, not that it binds weakly |
-| `bindingCount` | number |  | how many sites are at or above the `strong` boundary — the ones expected to bind. More than one is a different experiment from one: a primer with two real sites gives two products, so a single clean band is not what this predicts |
-| `bestIdentityPct` | number | % | identity of the best site, or 0 when nothing was found — a measurement, never a verdict |
+| `bindingCount` | number |  | how many sites are at or above the `strong` boundary: the ones expected to bind. More than one is a different experiment from one: a primer with two real sites gives two products, so a single clean band is not what this predicts |
+| `bestIdentityPct` | number | % | identity of the best site, or 0 when nothing was found: a measurement, never a verdict |
 | `bestTier` | string |  | the best site's tier: exact · strong · weak · marginal · none, or unknown when nothing was graded |
-| `thresholds` | any |  | the four boundaries every verdict above was made against, and whether they came from your panel or from the upstream default — the same shape the `thresholds` parameter takes, so a run can be repeated at the bar it was graded at |
+| `thresholds` | any |  | the four boundaries every verdict above was made against, and whether they came from your panel or from the upstream default: the same shape the `thresholds` parameter takes, so a run can be repeated at the bar it was graded at |
 
 </details>
 

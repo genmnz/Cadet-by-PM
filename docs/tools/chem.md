@@ -46,7 +46,7 @@ SALI activity cliffs (Guha & Van Drie 2008) in a list of small molecules with on
 |---|---|---|---|---|---|
 | `molecules` | string[] | **yes** |  |  | the structures: one SMILES or molfile per entry. |
 | `activities` | number[] | **yes** |  |  | one number per structure, in the same order; a non-number leaves it out. |
-| `scale` | `"pIc50Um"` · `"asGiven"` |  | `"pIc50Um"` |  | how the activities are read. Values: pIc50Um (pIC50 from a µM IC50), asGiven (As given). |
+| `scale` | `"pIc50Um"` · `"asGiven"` |  | `"pIc50Um"` |  | how the activities are read. Values: pIc50Um (pIC50 from a µM IC50). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
 
@@ -102,6 +102,7 @@ Assess a small molecule given as SMILES or a molfile: RDKit's descriptors, medch
 |---|---|---|---|---|---|
 | `molecule` | string | **yes** |  |  | the structure: a SMILES string or an MDL molfile (V2000 or V3000). One molecule; for an SDF, pass one record. |
 | `rules` | (`"rule_of_five"` · `"rule_of_five_beyond"` · `"rule_of_four"` · `"rule_of_three"` · `"rule_of_three_extended"` · `"rule_of_two"` · `"rule_of_ghose"` · `"rule_of_veber"` · `"rule_of_reos"` · `"rule_of_chemaxon_druglikeness"` · `"rule_of_egan"` · `"rule_of_pfizer_3_75"` · `"rule_of_gsk_4_400"` · `"rule_of_oprea"` · `"rule_of_xu"` · `"rule_of_cns"` · `"rule_of_respiratory"` · `"rule_of_five_paper"` · `"rule_of_ghose_paper"` · `"rule_of_reos_paper"`)[] |  | `["rule_of_five", "rule_of_five_beyond", "rule_of_four", "rule_of_three", "rule_of_three_extended", "rule_of_two", "rule_of_ghose", "rule_of_veber", "rule_of_reos", "rule_of_chemaxon_druglikeness", "rule_of_egan", "rule_of_pfizer_3_75", "rule_of_gsk_4_400", "rule_of_oprea", "rule_of_xu", "rule_of_cns", "rule_of_respiratory", "rule_of_five_paper", "rule_of_ghose_paper", "rule_of_reos_paper"]` |  | which drug-likeness rules to evaluate, by id: medchem's 17, plus the papers' own readings of Lipinski, Ghose and REOS (ids ending _paper). Every rule by default. |
+| `lipophilicity_max` | `5` · `6` |  | `5` |  | the Bioavailability Radar's upper logP bound. Daina et al. state it twice: 5.0 in the Figure 3 legend and 6.0 in the Computational Methods. A molecule between the two is drug-like under one reading and not the other. Values: 5 (5.0 — Figure 3 legend), 6 (6.0 — Computational Methods: 'XLOGP3 should be in the range from −0.7 to +6.0'). Advanced. |
 | `alert_sets` | (`"PAINS_A"` · `"PAINS_B"` · `"PAINS_C"` · `"BRENK"` · `"NIH"` · `"ZINC"` · `"CHEMBL_Glaxo"` · `"CHEMBL_Dundee"` · `"CHEMBL_BMS"` · `"CHEMBL_MLSMR"` · `"CHEMBL_Inpharmatica"` · `"CHEMBL_LINT"` · `"CHEMBL_SureChEMBL"`)[] |  | `["PAINS_A", "PAINS_B", "PAINS_C", "BRENK", "NIH", "ZINC", "CHEMBL_Glaxo", "CHEMBL_Dundee", "CHEMBL_BMS", "CHEMBL_MLSMR", "CHEMBL_Inpharmatica", "CHEMBL_LINT", "CHEMBL_SureChEMBL"]` |  | which structural-alert catalogs to screen against. Empty screens nothing, which is not a clean result. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -281,7 +282,7 @@ How similar two small molecules are: Tanimoto under six RDKit fingerprints (Morg
 |---|---|---|---|---|---|
 | `molecule` | string | **yes** |  |  | the query structure: SMILES or a molfile. |
 | `other` | string | **yes** |  |  | the structure to compare it with: SMILES or a molfile. |
-| `fingerprint` | `"morgan"` · `"atomPair"` · `"torsion"` · `"path"` · `"pattern"` · `"maccs"` |  | `"morgan"` |  | the fingerprint every metric is read on. Values: morgan (Morgan (ECFP4)), atomPair (Atom pair), torsion (Topological torsion), path (RDKit path), pattern (Pattern), maccs (MACCS keys). |
+| `fingerprint` | `"morgan"` · `"atomPair"` · `"torsion"` · `"path"` · `"pattern"` · `"maccs"` |  | `"morgan"` |  | the fingerprint every metric is read on. Values: morgan (Morgan (ECFP4)), torsion (Topological torsion), path (RDKit path), maccs (MACCS keys). |
 | `tversky_a` | number |  | `0.9` | 0–1 | Tversky's weight on bits only the query has, 0–1. |
 | `tversky_b` | number |  | `0.1` | 0–1 | Tversky's weight on bits only the other has, 0–1. |
 
@@ -455,7 +456,7 @@ Run a reaction SMARTS over lists of reactants, every combination, with RDKit's r
 | Argument | Type | Required | Default | Range | Description |
 |---|---|---|---|---|---|
 | `template` | `"1_Epoxide_and_Alcohol"` · `"2_Epoxide_and_Thiol"` · `"3_Alkene_Oxidized_To_Epoxide"` · `"4_Sulfonyl_Azide_and_Thio_Acid"` · `"5_Alkyne_and_Azide"` · `"6_Alcohol_To_Azide"` · `"7_Alcohol_To_Cyanide"` · `"8_Primary_Amine_Oxidized_To_an_Azide"` · `"9_Primary_Amine_Oxidized_To_an_Isocyanate"` · `"10_Primary_Amine_Oxidized_To_an_Isothiocyanate"` · `"11_Azide_Reduced_To_Amine"` · `"12_Carbonochloridate_and_Amine"` · `"13_Carboxylate_and_Amine"` · `"14_Carboxylate_and_Alcohol"` · `"15_Carboxylate_and_Thiol"` · `"16_Carboxylate_To_Cyanide"` · `"17_Carboxylate_To_Azide"` · `"18_Halide_and_Amine"` · `"19_Halide_and_Alcohol"` · `"20_Halide_and_Thiol"` · `"21_Halide_To_Cyanide"` · `"22_Halide_To_Azide"` · `"23_Ester_and_Amine"` · `"24_Ester_and_Alcohol"` · `"25_Ester_and_Thiol"` · `"26_Acid_Anhydride_Noncyclic_and_Amine"` · `"27_Acid_Anhydride_Noncyclic_and_Alcohol"` · `"28_Acid_Anhydride_Noncyclic_and_Thiol"` · `"29_Acid_Anhydride_Noncyclic_To_Cyanide"` · `"30_Acid_Anhydride_Noncyclic_To_Azide"` · `"31_Isocyanate_and_Amine"` · `"32_Isothiocyanate_and_Amine"` · `"33_Isocyanate_and_Thiol"` · `"34_Isothiocyanate_and_Thiol"` · `"35_Isocyanate_and_Alcohol"` · `"36_Isothiocyanate_and_Alcohol"` · `"37_Pictet_Spengler"` · `"38_benzimidazole_derivatives_carboxylic_acid_ester"` · `"39_benzimidazole_derivatives_aldehyde"` · `"40_benzothiazole"` · `"41_benzoxazole_arom_aldehyde"` · `"42_benzoxazole_carboxylic_acid"` · `"43_thiazole"` · `"44_Niementowski_quinazoline"` · `"45_tetrazole_terminal"` · `"46_tetrazole_connect_regioisomere_1"` · `"47_tetrazole_connect_regioisomere_2"` · `"48_Huisgen_Cu_catalyzed_1_4_subst"` · `"49_Huisgen_Ru_catalyzed_1_5_subst"` · `"50_Huisgen_disubst_alkyne"` · `"51_1_2_4_triazole_acetohydrazide"` · `"52_1_2_4_triazole_carboxylic_acid_ester"` · `"53_3_nitrile_pyridine"` · `"54_spiro_chromanone"` · `"55_pyrazole"` · `"56_phthalazinone"` · `"57_Paal_Knorr_pyrrole"` · `"58_triaryl_imidazole"` · `"59_Fischer_indole"` · `"60_Friedlaender_chinoline"` · `"61_benzofuran"` · `"62_benzothiophene"` · `"63_indole"` · `"64_oxadiazole"` · `"65_Williamson_ether"` · `"66_reductive_amination"` · `"67_Suzuki"` · `"68_piperidine_indole"` · `"69_Negishi"` · `"70_Mitsunobu_imide"` · `"71_Mitsunobu_phenole"` · `"72_Mitsunobu_sulfonamide"` · `"73_Mitsunobu_tetrazole_1"` · `"74_Mitsunobu_tetrazole_2"` · `"75_Mitsunobu_tetrazole_3"` · `"76_Mitsunobu_tetrazole_4"` · `"77_Heck_terminal_vinyl"` · `"78_Heck_non_terminal_vinyl"` · `"79_Stille"` · `"80_Grignard_carbonyl"` · `"81_Grignard_alcohol"` · `"82_Sonogashira"` · `"83_Schotten_Baumann_amide"` · `"84_sulfon_amide"` · `"85_N_arylation_heterocycles"` · `"86_Wittig"` · `"87_Buchwald_Hartwig"` · `"88_imidazole"` · `"89_decarboxylative_coupling"` · `"90_heteroaromatic_nuc_sub"` · `"91_nucl_sub_aromatic_ortho_nitro"` · `"92_nucl_sub_aromatic_para_nitro"` · `"93_urea"` · `"94_thiourea"` · `"custom"` |  | `"83_Schotten_Baumann_amide"` |  | the library reaction to run, or custom for your own SMARTS. |
-| `smarts` | string |  |  |  | your own reaction SMARTS, reactants>>products. Only applies when template is custom. |
+| `smarts` | string |  |  |  | your own reaction SMARTS, reactants>>products. Only when template is custom. |
 | `reactants` | any[][] | **yes** |  |  | one list of SMILES or molfiles per reactant template, in template order. |
 | `max_combinations` | number |  | `2500` | ≥ 1 | stop after this many reactant combinations. |
 
@@ -582,9 +583,9 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `records` | any |  | the records the authority returned, in its own field names — wire them into a tool that takes ids, or read them in the transcript |
+| `records` | any |  | the records the authority returned, in its own field names: wire them into a tool that takes ids, or read them in the transcript |
 | `count` | number or null |  | how many records came back, which is a result even when it is zero |
-| `provenance` | any |  | the authority, the exact endpoints called and when — what makes an answer re-checkable without re-running it |
+| `provenance` | any |  | the authority, the exact endpoints called and when: what makes an answer re-checkable without re-running it |
 | `envelope` | any |  | the authority's whole answer: paging, totals and the query it actually ran |
 
 </details>
@@ -889,7 +890,7 @@ Write a list of small molecules as one file: SDF (V2000 or V3000), each record n
 |---|---|---|---|---|---|
 | `molecules` | string[] | **yes** |  |  | the structures: one SMILES or molfile per entry. |
 | `names` | string[] |  |  |  | a name per structure, in the same order (the SDF title line, the SMILES second column). |
-| `format` | `"sdf"` · `"sdf-v3000"` · `"smiles"` · `"cxsmiles"` |  | `"sdf"` |  | the file format. Values: sdf (SDF), sdf-v3000 (SDF V3000), smiles (SMILES), cxsmiles (CXSMILES). |
+| `format` | `"sdf"` · `"sdf-v3000"` · `"smiles"` · `"cxsmiles"` |  | `"sdf"` |  | the file format. |
 | `with_properties` | boolean |  | `true` |  | SDF only: add canonical_smiles and the RDKit descriptors to each record as data fields. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.

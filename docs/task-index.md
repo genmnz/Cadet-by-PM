@@ -2,7 +2,7 @@
 
 Every row is something a scientist says at the bench, the tool that answers it, and what that tool
 needs from you. The tool names are the ones the live server serves, checked against its own
-`tools/list` on 2026-12-22; nothing here was written from memory.
+`tools/list` on 2026-12-24; nothing here was written from memory.
 
 Tools take the molecule as `_subject` (one of `sequence`, `accession` + `source`, `sample` or
 `file`), except where the row says otherwise.
@@ -203,6 +203,42 @@ examples are in [quickstart.md](quickstart.md).
 | Assign reads to their index | `demultiplex_reads` | the reads and the index set |
 | Write the set out as an order sheet | `export_barcodes` | the set and the format |
 
+## Assays and curves
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| Get an IC50 or EC50 with its interval | `fit_dose_response` | `table`: dose, response and, for several compounds, a name column |
+| Get Km, Vmax or the inhibition mechanism | `fit_enzyme_kinetics` | `table` of initial rates |
+| Get a growth rate, lag and doubling time | `fit_growth_curves` | `table` of time and optical density |
+| Read ELISA concentrations off a standard curve | `quantify_standard_curve` | `table` of standards and samples |
+| See whether a ligand shifts a protein's melting point | `fit_thermal_shift` | `table` of temperature and fluorescence |
+
+## Images
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| See what a microscope file holds | `describe_microscopy_image` | the image in `_files`, named in `image` |
+| Count nuclei and measure each cell | `analyze_microscopy_image` | the image in `_files`, named in `image` |
+| Compare images measured the same way | `compare_microscopy_images` | the images in `_files`, named in `images` |
+| Measure a z-stack in 3-D | `analyze_microscopy_volume` | the stack in `_files`, named in `image` |
+| Follow cells through a movie | `track_microscopy_movie` | the movie in `_files`, named in `image` |
+| Size the bands on a gel photograph | `read_gel_image` | the photo in `_files`, named in `document`; the ladder and its lane |
+
+## Single cells, metabolites and variant scans
+
+| I want to … | Tool | What it needs |
+|---|---|---|
+| See what a single-cell file holds | `describe_single_cell_file` | the matrix in `_files`, named in `document` |
+| Cluster cells and name the cell types | `analyze_single_cells` | the matrix in `_files`, named in `document` |
+| Turn LC-MS runs into a feature table | `find_metabolite_features` | centroided mzML files in `runs` |
+| Find the ions that differ between groups | `compare_metabolite_groups` | the feature `table` and `groups` |
+| Name an ion by its mass, or by its MS/MS spectrum | `annotate_metabolite_masses`, `match_metabolite_spectrum` | `mz`; for a spectrum also `intensity` and `precursor_mz` |
+| See which pathways changed | `score_metabolite_pathways` | the tested `ions` |
+| Score every variant of a mutational scan | `score_variant_scan` | `counts` per variant and timepoint |
+| Combine the replicates of a scan | `combine_scan_replicates` | `replicates`: the score tables one after another, separated by `---`, each with `variant`, score and standard-error columns |
+| Check a library against its design | `check_library_coverage` | `design` and `scores` |
+| Group proteins into families | `cluster_proteins` | `proteins` as FASTA |
+
 ## At the bench
 
 | I want to … | Tool | What it needs |
@@ -227,7 +263,9 @@ examples are in [quickstart.md](quickstart.md).
 
 ## How much of this was checked by running it
 
-**All 136 rows have been called against the live server.** 23 went first — every sixth row, counted
+**All 157 rows have been called against the live server.** The 21 under *Assays and curves*, *Images* and
+*Single cells, metabolites and variant scans* were added on 2026-12-24 and each ran on real published data. Of the
+other 136, 23 went first — every sixth row, counted
 down the table in the order above, chosen that way before any of them was run so the sample could
 not be picked for being easy — and the remaining 113 followed, each with the arguments its own input
 schema declares. The point of the second pass was not a real answer from every tool, which several

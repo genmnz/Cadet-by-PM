@@ -1,6 +1,6 @@
 # The nine domains opened on 2026-12-18
 
-Opened on 2026-12-18; updated 2026-12-22. **All nine are now served by
+Opened on 2026-12-18; updated 2026-12-24. **All nine are now served by
 `https://cadett.vercel.app/mcp`**, each with its own endpoint (`/mcp/<domain>`) and its tools in the
 [tool reference](tools/README.md). This page says what each answers and why it was chosen.
 
@@ -127,3 +127,16 @@ protein?
 
 This calls C-to-U, U-to-G, A-to-I and insertion editing from RNA reads, compared against DNA from the
 same sample where it is available.
+
+## Opened since
+
+These joined after the nine above and are live too.
+
+| Domain | Question it answers | Endpoint | Tools |
+|---|---|---|---|
+| Curve fitting | What constant do these plate readings give, and how sure is it? | `/mcp/curve-fitting` | `fit_dose_response`, `fit_enzyme_kinetics`, `fit_growth_curves`, `fit_thermal_shift`, `quantify_standard_curve` |
+| Deep mutational scanning | Which variants of this protein work, and which positions tolerate change? | `/mcp/deep-mutational-scanning` | `score_variant_scan`, `combine_scan_replicates`, `map_variant_scores`, `check_library_coverage` |
+| Metabolomics | Which small molecules differ between these samples, and in which pathways? | `/mcp/metabolomics` | `find_metabolite_features`, `correct_metabolite_drift`, `compare_metabolite_groups`, `annotate_metabolite_masses`, `match_metabolite_spectrum`, `network_metabolite_spectra`, `score_metabolite_pathways` |
+| Microscopy | How many cells, how big, how bright, and where is the stain? | `/mcp/microscopy` | `describe_microscopy_image`, `analyze_microscopy_image`, `analyze_microscopy_volume`, `compare_microscopy_images`, `track_microscopy_movie` |
+| Protein families | Which of these proteins belong together, and which resemble mine? | `/mcp/protein-families` | `fetch_proteins`, `search_proteins`, `cluster_proteins` |
+| Single cell | Which cell types does this count matrix hold, and what marks each? | `/mcp/single-cell` | `describe_single_cell_file`, `analyze_single_cells` |

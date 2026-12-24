@@ -92,50 +92,51 @@ FAMILIES = [
 
 DOMAINS = {
     # discovery
-    "novelty-discovery": ("discovery", "Novelty discovery", "Turn a hunch into a pre-registered test: flag what is unusual (restriction sites a genome avoids, codon-usage outliers, discordant gene trees, assay oligos drifting away from circulating genomes, annotations a predictor contradicts), run falsification programmes with the false discovery rate controlled, rank the next experiment by what it would teach, and check whether a paper already reported the finding."),
+    "novelty-discovery": ("discovery", "Novelty discovery", "Turn a hunch into a pre-registered test: flag what is unusual (restriction sites a genome avoids, codon-usage outliers, discordant gene trees, assay oligos drifting away from circulating genomes, annotations a predictor contradicts), run falsification programmes with the false discovery rate controlled, rank the next experiment by what it would teach, test a motif against shuffled sequence, and check whether a paper already reported the finding."),
     "experimental-design": ("discovery", "Experimental design", "Before the experiment: how many samples a t-test, ANOVA, proportion or RNA-seq design needs for the power you want, the effect size a pilot supports, and which candidates are best across competing objectives."),
-    "bio-connectors": ("discovery", "Public data & literature", "Pull the evidence in: search and fetch records from NCBI, EMBL-EBI, UCSC and UniProt; look up genes, variants, proteins, compounds, trials, ontologies and expression; search and screen the literature; extract the accessions and values a paper reports, verbatim."),
+    "bio-connectors": ("discovery", "Public data & literature", "Pull the evidence in: search and fetch records from NCBI, EMBL-EBI, UCSC and UniProt; look up genes, variants, proteins, compounds, trials, ontologies, expression and published single-cell files; search and screen the literature; extract the accessions and values a paper reports, verbatim."),
     "ebi-remote-services": ("discovery", "BLAST & EMBL-EBI services", "BLAST your sequences or run EMBL-EBI aligners, then turn the hits into a tree or a similarity network; search and cluster your own protein set with no remote service."),
     # evolution
     "phylogenetics": ("evolution", "Phylogenetics", "Build a tree the way a paper does: choose the substitution model, infer maximum-likelihood, Bayesian, distance or parsimony trees with support, test which candidate topologies the data reject, then compare, reroot, annotate and export them."),
-    "selection-dnds": ("evolution", "Selection (dN/dS)", "Measure selection on coding sequences: pairwise dN/dS, codon site and branch-site models that name the codons under positive selection, and the McDonald-Kreitman test within and between species."),
+    "selection-dnds": ("evolution", "Selection (dN/dS)", "Measure selection on coding sequences: pairwise dN/dS, codon site and branch-site models that name the codons under positive selection, the McDonald-Kreitman test within and between species, and πN/πS inside a pooled sample."),
     "repeats-mobile-elements": ("evolution", "Repeats & mobile elements", "Find what a sequence repeats and where a mobile element ends: tandem arrays, inverted repeats and palindromes, direct repeats, transposon ends with their target-site duplication, whether reads show the element present or excised, and telomeric ends."),
     "genetic-code": ("evolution", "Genetic code inference", "Read which genetic code a genome really uses off its own sequence (mitochondria, ciliates, Mycoplasma, metagenomes) before translating, optimising or calling variant effects with the wrong one."),
     "gene-finding": ("evolution", "Gene finding", "Annotate a raw prokaryotic or viral contig: protein-coding, tRNA, tmRNA and other non-coding RNA genes, ready for every other tool."),
-    "population-genetics": ("evolution", "Population genetics", "From a VCF and a population map: per-site statistics, linkage disequilibrium, Fst, nucleotide diversity, genotype PCA and ancestry proportions."),
+    "population-genetics": ("evolution", "Population genetics", "From a VCF and a population map: per-site statistics, linkage disequilibrium, Fst, nucleotide diversity, genotype PCA and ancestry proportions. From long reads: which alleles share a chromosome copy (diploid or polyploid), and which haplotype each read came from."),
     # cloning
     "plasmid-editor": ("cloning", "Plasmid map", "See how often each enzyme cuts the map you are editing, to pick single and double cutters at a glance."),
-    "digest-gel": ("cloning", "Digests & gels", "Plan the diagnostic digest: sites (with star activity and methylation blocking), NEB buffer and temperature, the fragments, and a virtual gel lane or a whole plate before you pour one."),
+    "digest-gel": ("cloning", "Digests & gels", "Plan the diagnostic digest: sites (with star activity and methylation blocking), NEB buffer and temperature, the fragments, and a virtual gel lane or a whole plate before you pour one. Afterwards, size the bands on the gel photograph and see which predicted fragment each one is."),
     "ligation": ("cloning", "Ligation", "Simulate a ligation or a one-pot restriction–ligation and see which products the ends allow."),
     "gibson": ("cloning", "Gibson & LIC", "Plan Gibson, multi-insert and ligation-independent cloning: primers with Tm-matched overlaps, the assembled product, and combinatorial libraries member by member."),
     "golden-gate": ("cloning", "Golden Gate & MoClo", "Golden Gate end to end: domesticate internal sites, add fusion-site primers, choose high-fidelity overhang sets or split points, check the parts, simulate the assembly and report it."),
     "recombination": ("cloning", "Recombination", "Gateway BP/LR, Cre/loxP, integrases and homology arms: the product before the reaction is set up."),
     "assembly-plan": ("cloning", "Assembly plans", "Simulate a multi-level assembly plan, each level's products becoming the next level's parts."),
-    "auto-annotate": ("cloning", "Annotation", "Find the known parts a sequence carries (origins, markers, tags, lox and att sites) and the iGEM part that matches it exactly."),
+    "auto-annotate": ("cloning", "Annotation", "Find the known parts a sequence carries (origins, markers, tags, lox and att sites), the iGEM part that matches it exactly, its insertion sequences, and the motifs a set of sequences shares."),
     "file-format-compatibility": ("cloning", "Feature files", "Lay a GTF's features onto a record and see which ones do not fit."),
     "provenance": ("cloning", "Construct provenance", "Recover what a construct was built from, compare two builds step by step, and write the build as a numbered bench protocol."),
     "interoperability": ("cloning", "Submission & export", "Get a record out the door: NCBI GenBank and ENA submission sets, an Addgene deposit sheet, a publication-ready map."),
     # amplify
-    "primer-designer": ("amplify", "Primer design", "Primers for every kind of PCR (standard, sequencing, bisulfite, degenerate and CODEHOP, LAMP), checked for structure, SNPs under the 3' end and specificity, laid out as a plate order."),
+    "primer-designer": ("amplify", "Primer design", "Primers for every kind of PCR (standard, sequencing, bisulfite, degenerate and CODEHOP, LAMP), checked for structure, SNPs under the 3' end and specificity, screened as a set against several templates, and laid out as a plate order or an oligo-pool file."),
     "pcr": ("amplify", "PCR simulation", "Run the PCR on paper: product, RT-PCR, fusion and multiplex PCR, and the thermocycler program to run it."),
     "tm-conditions": ("amplify", "Melting temperature", "An oligo's Tm in your buffer, step by step, and a molecule's full melt profile with its HRM peaks."),
-    "qpcr": ("amplify", "qPCR & digital PCR", "From assay design to the figure: TaqMan and Scorpion checks, Cq calling, ΔΔCq with propagated uncertainty, reference-gene ranking, melt curves, RDML and EDS runs, ddPCR droplet gating and a MIQE checklist."),
+    "qpcr": ("amplify", "qPCR & digital PCR", "From assay design to the figure: TaqMan and Scorpion checks, the standard to order and its dilutions, Cq calling, ΔΔCq with propagated uncertainty, several reference genes across several plates, detection and quantification limits, melt curves, RDML and EDS runs, ddPCR droplet gating and a MIQE checklist."),
     "fragment-analysis": ("amplify", "Fragment analysis", "Size each peak of a capillary fragment run against its own size standard."),
     # editing
-    "crispr": ("editing", "CRISPR", "Design and score guides (DeepHF, DeepSpCas9), survey off-targets, fold the guide, plan pooled libraries, analyse screens, and quantify edits from traces with TIDE-style decomposition."),
+    "crispr": ("editing", "CRISPR", "Design and score guides (DeepHF, DeepSpCas9, Rule Set 3), survey off-targets, fold the guide, plan pooled libraries, analyse screens, quantify edits from traces with TIDE-style decomposition, and find which phages a genome's own CRISPR spacers target."),
     "mutagenesis": ("editing", "Mutagenesis", "Primers for point, multi-site, indel, codon-tiling and saturation mutagenesis, and the predicted effect of the change."),
+    "deep-mutational-scanning": ("editing", "Deep mutational scanning", "Score every variant of a mutational scan from its counts, combine the replicates with honest errors, map which positions tolerate change, and check that the library you screened is the one you designed."),
     # synbio
     "optimize": ("synbio", "Sequence optimisation", "Make a gene synthesizable and expressible: optimise under constraints, scrub restriction sites and cryptic splice sites, check every invariant still holds, and plan the gene-fragment order."),
-    "codon-usage": ("synbio", "Codon usage", "Score CAI and rare codons against a host, compare codon usage, fetch or build a codon table from your own CDSs."),
+    "codon-usage": ("synbio", "Codon usage", "Score CAI and rare codons against a host, match a gene to a genome's tRNA pool (tAI), compare codon usage, and fetch or build a codon table from your own CDSs."),
     "back-translate": ("synbio", "Back-translation", "Turn a protein into DNA for a chosen host."),
     "rbs-operon": ("synbio", "RBS & operons", "Score the RBS in front of a start codon, design a 5'UTR for a target strength, lay out an operon, and find G-quadruplexes in a promoter or UTR."),
-    "circuits": ("synbio", "Genetic circuits", "Compile a logic function (named gate, truth table or Verilog) into characterised repressor gates with predicted dynamics."),
+    "circuits": ("synbio", "Genetic circuits", "Compile a logic function (named gate, truth table or Verilog) into characterised repressor gates with predicted dynamics, and fit a gate's response from your own measurements."),
     "dna-origami": ("synbio", "DNA origami & nanotech", "Route scaffolds and staples for rectangles and wireframes, export to oxDNA and simulate, and model strand equilibria and strand-displacement networks."),
-    "barcode-design": ("synbio", "Barcodes & indexes", "Design index sets with guaranteed error correction, check color balance and hopping risk, demultiplex reads, and export the order sheet or SampleSheet."),
+    "barcode-design": ("synbio", "Barcodes & indexes", "Design index sets with guaranteed error correction, check color balance, hopping risk and whether the demultiplexer will accept your mismatch setting, demultiplex reads, and export the order sheet or SampleSheet."),
     "ish-probes": ("synbio", "In-situ probes", "Probe sets for FISH, HCR v3.0, padlock, MERFISH and Xenium panels, screened for off-target binding."),
     # sequencing
     "chromatogram": ("sequencing", "Sanger traces", "Read the chromatogram: trim, re-call bases and mixed bases, build a contig or consensus, find indels, and measure base editing."),
-    "splicecraft": ("sequencing", "Verification & lab notebook", "Verify a clone against its design read by read, tell a bad clone from a bad run, classify grammar parts, and keep the notebook and enzyme collections."),
+    "splicecraft": ("sequencing", "Clone verification", "Verify a clone against its design read by read, tell a bad clone from a bad run, and classify the parts of a Golden Gate grammar."),
     "msa-and-sanger-compare": ("sequencing", "Alignment", "Pairwise and multiple alignment, reads against a reference, redundancy and PCA of an alignment, profile HMMs built and searched, and whether an RNA alignment's covariation supports its structure."),
     "read-mapping": ("sequencing", "Read mapping", "Trim reads, map them to a reference, or assemble them with no reference."),
     "alignment-bam": ("sequencing", "BAM & SAM", "Open a window of a BAM or SAM: reads, depth, pairing, and how well they agree with the reference."),
@@ -143,40 +144,45 @@ DOMAINS = {
     "base-modification": ("sequencing", "Methylation & base modification", "Methylation from every kind of read: nanopore and PacBio MM/ML tags by strand and haplotype, bisulfite and EM-seq with read-position bias checks, PacBio kinetics (m6A, m4C, 5mC), per-molecule patterns, and the motifs a genome's methyltransferases mark."),
     "dotplot": ("sequencing", "Dot plots", "Compare two sequences, or many, at a glance for repeats, inversions and rearrangements."),
     "sequence-properties": ("sequencing", "Sequence properties", "Molecular weight under the record's own topology, GC and AT, and the per-symbol census."),
-    "cgmlst": ("sequencing", "cgMLST typing", "Call a strain's core-genome MLST allelic profile against a scheme, for outbreak typing."),
+    "cgmlst": ("sequencing", "cgMLST typing", "Type a strain for outbreak work: find or fetch a published scheme, or build one from your own genomes, call each strain's core-genome alleles, and count the loci that separate one strain from another."),
     # genomics
-    "vcf": ("genomics", "Variants", "Read a VCF, summarise it, predict each variant's consequence, and apply a call to the sequence."),
+    "vcf": ("genomics", "Variants", "Read a VCF, summarise it, predict each variant's consequence, sort which calls still need Sanger confirmation, and apply a call to the sequence."),
     "cytogenomics-array": ("genomics", "Copy number", "Segment copy number, call gains and losses, LOH, mosaicism and somatic changes, split alleles, and annotate and browse the regions."),
-    "rnaseq-de": ("genomics", "RNA-seq & enrichment", "Differential expression, then over-representation, GSEA and CAMERA on gene sets you can resolve by name."),
+    "rnaseq-de": ("genomics", "RNA-seq & enrichment", "Differential expression, then over-representation, GSEA and CAMERA on gene sets you can resolve by name, and the reference genes to use when you validate by qPCR."),
     "splice-junctions": ("genomics", "Splice junctions", "Which introns RNA reads splice out, which compete, and which clusters change between groups."),
     "rna-editing": ("genomics", "RNA editing", "Positions where the RNA reads differently from the genome, and what each change does to the protein."),
-    "ribosome-profiling": ("genomics", "Ribosome profiling", "P-site offsets, 3-nt periodicity, the ORFs a transcript actually translates, frameshifts, stop-codon read-through and short ORFs, and the ping-pong signature of small RNAs."),
+    "ribosome-profiling": ("genomics", "Ribosome profiling", "P-site offsets, 3-nt periodicity, the ORFs a transcript actually translates, frameshifts, stop-codon read-through and short ORFs, regular read-end patterns, and the ping-pong signature of small RNAs."),
+    "single-cell": ("genomics", "Single cell", "From a count matrix (your own, or a published study found in CELLxGENE or GEO) to quality filters, clusters, a UMAP, the genes that mark each cluster and a suggested cell type."),
     # protein
     "protein-analysis": ("protein", "Protein properties", "Mass, pI, charge and hydropathy profiles, signal peptides, transmembrane topology and disorder."),
     "protein-domains": ("protein", "Domains & motifs", "Domains by CDD, SMART, Pfam-style HMMs and DELTA-BLAST, short linear motifs, membrane profile and annotated residue sites."),
+    "protein-families": ("protein", "Protein families", "Fetch a protein set, search it for homologues of your query, and cluster it into families at an identity and coverage you choose, with a representative for each."),
     "protease-digest": ("protein", "Protease digest", "Which peptides an enzyme (trypsin and dozens more) leaves, with masses and coverage."),
-    "proteomics": ("protein", "Proteomics", "Peptide and fragment masses, isotope envelopes, spectrum scoring from MGF and mzML, protein inference (including Bayesian) and target-decoy q-values."),
+    "proteomics": ("protein", "Proteomics", "Peptide and fragment masses, isotope envelopes, a database search of a whole run with trusted matches at a stated false discovery rate, TMT-style reporter quantification, protein inference (including Bayesian), and peptides placed back on the gene they came from."),
+    "metabolomics": ("protein", "Metabolomics", "Untargeted LC-MS from raw runs to meaning: detect and align the ions, remove instrument drift, test which differ between groups, name candidates by accurate mass and MS/MS spectrum, link related molecules, and see which pathways changed."),
     "antibody": ("protein", "Antibodies", "Number and type a chain, find CDR canonical classes and liabilities, humanise or graft CDRs, compare antibodies and read position frequencies."),
-    "structure-comparison": ("protein", "Structure comparison", "Do two chains or complexes share a fold (TM-score), what core a whole family shares, whether a model complex docks like the native one (CAPRI), and which known structures share a chain's fold."),
+    "structure-comparison": ("protein", "Structure comparison", "Do two chains or complexes share a fold (TM-score), what core a whole family shares, whether a model complex docks like the native one (CAPRI), which known structures share a chain's fold, and where chosen residues sit in it."),
     # chem
     "cheminformatics": ("chem", "Cheminformatics", "Assess, compare and cluster molecules; tautomers, protonation states and conformers; scaffolds, R-groups, matched pairs and activity cliffs; reactions with atom maps; library search and chemical-space maps."),
     # cells
-    "flow-cytometry": ("cells", "Flow & mass cytometry", "From FCS to answer: QC, compensation and spectral unmixing, auto-gating, FlowSOM clustering, batch normalisation, CyTOF bead normalisation and debarcoding, cell cycle, proliferation and differential abundance."),
+    "flow-cytometry": ("cells", "Flow & mass cytometry", "From FCS to answer: QC, compensation and spectral unmixing (autofluorescence included), auto-gating, FlowSOM and SPADE clustering, batch normalisation, CyTOF bead normalisation and debarcoding, cell cycle, proliferation and differential abundance."),
     "bench": ("cells", "Bench calculations", "Dilutions, serial dilutions, mass to moles and copies, master mixes, and buffers with their pH at your temperature."),
+    "curve-fitting": ("cells", "Curve fitting", "Turn plate-reader numbers into the constant you report, with its confidence interval: IC50 and EC50, Vmax, Km and the inhibition mechanism, growth rate and lag, ELISA concentrations off a standard curve that passes or fails, and a protein's melting shift with a ligand."),
+    "microscopy": ("cells", "Microscopy", "Measure the image instead of describing it: count nuclei and cells, size and brightness of each, nucleus-to-cytoplasm ratio, spots and stain overlap, image against image, in 3-D stacks, and cell tracks, speeds and divisions in a movie."),
 }
 
 # Tools the server serves in no domain endpoint: the everyday and cross-cutting ones.
 CORE = [
     ("sequence-basics", "everyday", "Everyday sequence work", "The small things asked fifty times a day: translate, reverse-complement, GC, ORFs, RNA folding, bacterial promoters and terminators, FASTQ QC.",
      ["translate_sequence", "reverse_complement", "gc_content", "find_orfs", "fold_rna", "scan_sigma70_promoters", "scan_intrinsic_terminators", "fastq_qc"]),
-    ("planning", "discovery", "Planning & decision support", "Decide what to do next: whether a target is worth pursuing and on whose evidence, which assembly chemistry to use and at what cost and risk, a complete knockout or knock-in package, the variants an expression trial needs, and a memory of the polymerase, primer window and host your lab uses.",
-     ["compile_target_dossier", "rank_strategies", "design_knockout_package", "design_expression_variants", "remember_lab_preference", "plan_next_tools"]),
+    ("planning", "discovery", "Planning & decision support", "Decide what to do next: whether a target is worth pursuing and on whose evidence, which of several is further along, which assembly chemistry to use and at what cost and risk, a complete knockout or knock-in package, and the variants an expression trial needs.",
+     ["compile_target_dossier", "compare_targets", "rank_strategies", "design_knockout_package", "design_expression_variants", "plan_next_tools"]),
     ("codon-patterns", "evolution", "Codon pattern test", "Before reading meaning into CpG content, a motif or a run of rare codons in a gene: is it beyond what the gene's own protein and codon usage already explain?",
      ["codon_pattern_null"]),
     ("structures", "protein", "Structure files & complexes", "Read a PDB or mmCIF file, and see which antibody residues touch which antigen residues, how close, and how.",
      ["read_structure", "antibody_antigen_contacts"]),
-    ("pipelines", "everyday", "Pipelines & checks", "Chain tools into one reproducible call, and put the checks inside it: a value against a threshold, every row against a rule, filters, summaries and branches.",
-     ["list_workflow_templates", "validate_workflow", "run_workflow", "read_answer_window", "check_value", "check_rows", "filter_items", "summarize_rows", "pick_first"]),
+    ("pipelines", "everyday", "Pipelines & checks", "Chain tools into one reproducible call, and put the checks inside it: a value against a threshold, every row against a rule, filters, summaries and branches. Then export the session as a notebook a colleague can re-run.",
+     ["list_workflow_templates", "validate_workflow", "run_workflow", "read_answer_window", "export_run_record", "check_value", "check_rows", "filter_items", "summarize_rows", "pick_first"]),
     ("figures", "everyday", "Figures", "An alignment, a gel or a tree drawn by the engine, ready for a slide.",
      ["draw_alignment", "draw_gel", "draw_tree"]),
     ("data-in", "everyday", "Getting data in", "Bring records into a call: the bundled samples, the files you sent, and what each holds.",
@@ -188,6 +194,15 @@ CORE = [
 # in their own section so a client that sees them in tools/list can look them up.
 WORKSPACE = ("workspace", "🖥️ Workbench state", "Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant.")
 SKIP_CAPABILITIES = {"workspace"}
+# Tools whose state (lab notebook, sample registry, saved enzyme collections, preferences) lives in the
+# user's own browser tab. This endpoint can only refuse them, so they are listed with the workbench
+# tools and never counted or advertised as something an assistant can call.
+BROWSER_ONLY = {
+    "enzyme_collection", "save_enzyme_collection", "remember_lab_preference",
+    "list_experiments", "record_experiment", "add_notebook_figure",
+    "list_inventory", "register_entity", "place_entity", "use_entity",
+    "protein_topology",
+}
 # The server's index of its own listing (the full text of each brief description), not a tool.
 # docs/protocol.md documents it.
 SKIP_NAMES = {"describe_tools"}
@@ -289,9 +304,14 @@ def one_line(tool):
     return text if len(text) <= 220 else text[:217].rstrip() + "…"
 
 
+def is_workspace(tool):
+    return (tool["name"] in BROWSER_ONLY
+            or tool.get("_meta", {}).get("bio.jane/capability") in SKIP_CAPABILITIES)
+
+
 def section_of(tool):
     cap = tool.get("_meta", {}).get("bio.jane/capability")
-    if cap in SKIP_CAPABILITIES:
+    if is_workspace(tool):
         return "workspace"
     name = tool["name"]
     for key, pattern in RULES:
@@ -492,8 +512,7 @@ def domain_groups(server, card, tools):
     """The README's groups: one per domain endpoint the live card names, then the CORE groups,
     then anything left over. Returns [(key, family, heading, daily, endpoint or None, [tools])]."""
     by_name = {t["name"]: t for t in tools}
-    shown = {n for n, t in by_name.items()
-             if t.get("_meta", {}).get("bio.jane/capability") not in SKIP_CAPABILITIES}
+    shown = {n for n, t in by_name.items() if not is_workspace(t)}
     listed = {}
     for url in card.get("domains") or []:
         domain = url.rsplit("/", 1)[-1]

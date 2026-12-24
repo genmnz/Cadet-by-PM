@@ -38,8 +38,8 @@ visible, the server was not added and your assistant is guessing, which is the w
 here to stop.
 
 If the whole catalogue is more than your client wants to hold at once, connect
-`https://cadett.vercel.app/mcp/discover` instead: two tools, a search and a runner, reaching all of
-them. One field only, say qPCR, is `https://cadett.vercel.app/mcp/qpcr`. See
+`https://cadett.vercel.app/mcp/discover` instead: a handful of tools, a search and a runner among them,
+reaching all of the rest. One field only, say qPCR, is `https://cadett.vercel.app/mcp/qpcr`. See
 [protocol.md](protocol.md#smaller-listings-mcpdiscover-and-sections).
 
 ## 1. Will these four enzymes open my plasmid cleanly?
