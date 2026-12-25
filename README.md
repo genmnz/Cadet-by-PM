@@ -103,7 +103,7 @@ claude plugin install cadet@cadet-by-pm
 **Any other MCP client:** add a remote server with the URL above. Field-by-field help for every
 connector dialog is at [cadet.by-pm.workers.dev/docs/api/mcp](https://cadet.by-pm.workers.dev/docs/api/mcp).
 
-**Light on context:** the full endpoint's `tools/list` is <!-- LISTBYTES:START -->2.8 MB<!-- LISTBYTES:END -->
+**Light on context:** the full endpoint's `tools/list` is <!-- LISTBYTES:START -->2.7 MB<!-- LISTBYTES:END -->
 of JSON, which a client holds for the whole session. `https://cadett.vercel.app/mcp/discover` lists a
 handful of tools (`find_tools` searches the catalogue, `call_tool` runs a match) in place of all of them. Every domain below has its
 own endpoint too, `https://cadett.vercel.app/mcp/<domain>`, for example `/mcp/qpcr`, `/mcp/crispr` or
@@ -255,7 +255,7 @@ has one line on the work it does in a normal day; each tool, the question it ans
 reference entry (every argument with its type, default, range and allowed values, every output field
 with its unit, and what the tool assumes and deliberately does not do).
 
-`tools/list` on the full endpoint returns <!-- TOTAL:START -->480<!-- TOTAL:END --> tools. The
+`tools/list` on the full endpoint returns <!-- TOTAL:START -->469<!-- TOTAL:END --> tools. The
 <!-- COUNT:START -->459<!-- COUNT:END --> in the line under the title is that number without the
 workspace tools — the record, library and workflow plumbing — because those answer no scientific
 question. Which figure answers which question:

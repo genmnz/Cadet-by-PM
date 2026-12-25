@@ -1569,7 +1569,7 @@ Silently recode the internal Type-IIS sites inside a part's coding sequence so t
 | `cds_start` | number | **yes** |  | ≥ 0 | 0-based start of the coding sequence within the part. |
 | `cds_end` | number | **yes** |  | ≥ 1 | 0-based end of the coding sequence (exclusive). |
 | `cds_strand` | `1` · `-1` |  | `1` |  | 1 for the top strand, -1 for the bottom. Values: 1 (Top strand), -1 (Bottom strand). |
-| `table` | string |  |  |  | the codon-usage table to guide the synonymous choice, BY NAME, as the Codon Usage panel lists it. This is the way to pass a table: it resolves against the tables loaded in this project, so the numbers come from one someone built or fetched. Leave unset and the active table is used. |
+| `table` | string |  |  |  | the codon-usage table to guide the synonymous choice, BY NAME, as the Codon Usage panel lists it. This is the way to pass a table: it resolves against the tables loaded in this project, so the numbers come from one someone built or fetched. Leave unset and the active table is used The bundled CUTG160 tables resolve too, as `<species> · CUTG160`, which is the route when no project is open, as over the API. |
 | `table_tsv` | string |  |  |  | ONLY for a table you are pasting yourself, measured elsewhere: prefer `table`, which names one this project already has. Do NOT write a table out from memory: codon frequencies are measured data, and a typed one is indistinguishable from a real one in the result. TSV: codon<TAB>count. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -2196,7 +2196,8 @@ Write a set of oligos as the pool submission file Twist takes: one sequence per 
 |---|---|---|---|---|---|
 | `oligos` | string[] | **yes** |  |  | the oligos to pool, 5'→3'. Wire them from a design run, or list them. |
 | `names` | string[] |  |  |  | a name per oligo, in the same order. Optional, and it only reaches the FILE under `shape: fasta`: the plain shape Twist's form describes is sequences alone. |
-| `shape` | `"lines"` · `"fasta"` |  | `"lines"` |  | which of the two files Twist's form accepts to write. `lines` is the shape the form describes and carries sequences only; `fasta` keeps each oligo's name on its `>` line. Values: lines (One sequence per line (.txt)), fasta (FASTA (.fasta)). |
+| `vendor` | `"twist"` · `"genscript"` |  | `"twist"` |  | whose pool this is, because the two publish different limits: Twist takes 20 to 350 nt over A/T/C/G/N and sets a floor of two sequences; GenScript takes 20 to 170 nt and publishes the IUPAC degenerate codes, with no floor stated. |
+| `shape` | `"lines"` · `"fasta"` |  | `"lines"` |  | which file to write. `lines` is the shape Twist's form describes and carries sequences only; `fasta` keeps each oligo's name on its `>` line. GenScript's own template is behind their order portal, so these are the two shapes offered there too. Values: lines (One sequence per line (.txt)), fasta (FASTA (.fasta)). |
 | `pool_name` | string |  | `"pool"` |  | the pool's name. Twist's form asks that the sequence file be labelled to match the pool it belongs to, and under `fasta` it also names an unnamed oligo (`<pool>_3`). |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.
@@ -2794,7 +2795,7 @@ Propose the minimal SILENT synonymous edits that remove forbidden restriction si
 |---|---|---|---|---|---|
 | `dna` | string | **yes** |  |  | the CDS nucleotide sequence (in frame). |
 | `protein` | string | **yes** |  |  | the CDS translation (for silence checking). |
-| `table` | string |  |  |  | the codon-usage table to guide synonym choice, BY NAME, as the Codon Usage panel lists it. This is the way to pass a table: it resolves against the tables loaded in this project, so the numbers come from one someone built or fetched. Leave unset and the active table is used. |
+| `table` | string |  |  |  | the codon-usage table to guide synonym choice, BY NAME, as the Codon Usage panel lists it. This is the way to pass a table: it resolves against the tables loaded in this project, so the numbers come from one someone built or fetched. Leave unset and the active table is used The bundled CUTG160 tables resolve too, as `<species> · CUTG160`, which is the route when no project is open, as over the API. |
 | `table_tsv` | string |  |  |  | ONLY for a table you are pasting yourself, measured elsewhere: prefer `table`, which names one this project already has. Do NOT write a table out from memory: codon frequencies are measured data, and a typed one is indistinguishable from a real one in the result. TSV: codon<TAB>count. Advanced. |
 
 Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), shared by every tool that acts on a record.

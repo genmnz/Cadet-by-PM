@@ -1,6 +1,6 @@
 # Tool reference
 
-`tools/list` serves **480** tools; this reference documents **479** of them, all but `describe_tools`, which the [protocol guide](../protocol.md) covers instead. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
+`tools/list` serves **469** tools; this reference documents **468** of them, all but `describe_tools`, which the [protocol guide](../protocol.md) covers instead. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. Read [the protocol guide](../protocol.md) first: it explains the arguments every tool shares.
 
 ## Sections
 
@@ -20,7 +20,7 @@
 | [🗄️ Public databases & records](data.md) | 28 | Search and fetch from NCBI, EMBL-EBI, UCSC, UniProt and more, then hand the record to any tool. |
 | [📊 Sequence analysis](analyze.md) | 116 | Everything else a bench scientist asks of a sequence. |
 | [🔗 Pipelines & lab records](pipelines.md) | 14 | Chain tools into reproducible workflows, export records, keep lab notes. |
-| [🖥️ Workbench state](workspace.md) | 20 | Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant. |
+| [🖥️ Workbench state](workspace.md) | 9 | Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant. |
 
 ## A–Z
 
@@ -28,7 +28,6 @@
 |---|---|---|
 | [`account_measured_bands`](analyze.md#account_measured_bands) | Account measured bands | 📊 Sequence analysis |
 | [`activity_cliffs`](chem.md#activity_cliffs) | Activity cliffs | ⚗️ Cheminformatics |
-| [`add_notebook_figure`](workspace.md#add_notebook_figure) | Add notebook figure | 🖥️ Workbench state |
 | [`adopt_trace_calls`](sequencing.md#adopt_trace_calls) | Adopt trace calls | 📈 Sanger, sequencing & verification |
 | [`align_pair`](phylo.md#align_pair) | Align pair | 🌳 Alignment & phylogenetics |
 | [`align_read`](phylo.md#align_read) | Align read | 🌳 Alignment & phylogenetics |
@@ -236,7 +235,6 @@
 | [`enumerate_protonation_states`](chem.md#enumerate_protonation_states) | Enumerate protonation states | ⚗️ Cheminformatics |
 | [`enumerate_reaction`](chem.md#enumerate_reaction) | Enumerate reaction | ⚗️ Cheminformatics |
 | [`enumerate_strand_displacement`](design.md#enumerate_strand_displacement) | Enumerate strand displacement | 🎛️ Design & expression |
-| [`enzyme_collection`](workspace.md#enzyme_collection) | Enzyme collection | 🖥️ Workbench state |
 | [`enzyme_cut_counts`](analyze.md#enzyme_cut_counts) | Enzyme cut counts | 📊 Sequence analysis |
 | [`estimate_cytof_spillover`](analyze.md#estimate_cytof_spillover) | Estimate cytof spillover | 📊 Sequence analysis |
 | [`estimate_detection_limits`](analyze.md#estimate_detection_limits) | Estimate detection limits | 📊 Sequence analysis |
@@ -322,8 +320,6 @@
 | [`ligation_independent_clone`](cloning.md#ligation_independent_clone) | Ligation independent clone | 🧬 Cloning & assembly |
 | [`linkage_disequilibrium`](analyze.md#linkage_disequilibrium) | Linkage disequilibrium | 📊 Sequence analysis |
 | [`list_databases`](data.md#list_databases) | List databases | 🗄️ Public databases & records |
-| [`list_experiments`](workspace.md#list_experiments) | List experiments | 🖥️ Workbench state |
-| [`list_inventory`](workspace.md#list_inventory) | List inventory | 🖥️ Workbench state |
 | [`list_library`](workspace.md#list_library) | List library | 🖥️ Workbench state |
 | [`list_research_runs`](data.md#list_research_runs) | List research runs | 🗄️ Public databases & records |
 | [`list_samples`](data.md#list_samples) | List samples | 🗄️ Public databases & records |
@@ -368,7 +364,6 @@
 | [`phase_haplotypes`](sequencing.md#phase_haplotypes) | Phase haplotypes | 📈 Sanger, sequencing & verification |
 | [`phase_polyploid_haplotypes`](sequencing.md#phase_polyploid_haplotypes) | Phase polyploid haplotypes | 📈 Sanger, sequencing & verification |
 | [`pick_first`](workspace.md#pick_first) | Pick first | 🖥️ Workbench state |
-| [`place_entity`](workspace.md#place_entity) | Place entity | 🖥️ Workbench state |
 | [`place_peptides_on_record`](crispr.md#place_peptides_on_record) | Place peptides on record | ✂️ CRISPR & genome editing |
 | [`place_sites_on_structure`](analyze.md#place_sites_on_structure) | Place sites on structure | 📊 Sequence analysis |
 | [`plan_buffer`](amplify.md#plan_buffer) | Plan buffer | 🔥 PCR, primers & thermocycling |
@@ -394,7 +389,6 @@
 | [`protein_profile`](protein.md#protein_profile) | Protein profile | 🧩 Proteins, domains & proteomics |
 | [`protein_properties`](protein.md#protein_properties) | Protein properties | 🧩 Proteins, domains & proteomics |
 | [`protein_signal_peptide`](crispr.md#protein_signal_peptide) | Protein signal peptide | ✂️ CRISPR & genome editing |
-| [`protein_topology`](workspace.md#protein_topology) | Protein topology | 🖥️ Workbench state |
 | [`quantify_base_editing`](crispr.md#quantify_base_editing) | Quantify base editing | ✂️ CRISPR & genome editing |
 | [`quantify_dpcr`](qpcr.md#quantify_dpcr) | Quantify dPCR | 🧪 qPCR & digital PCR |
 | [`quantify_reporters`](pipelines.md#quantify_reporters) | Quantify reporters | 🔗 Pipelines & lab records |
@@ -417,10 +411,7 @@
 | [`recombine`](cloning.md#recombine) | Recombine | 🧬 Cloning & assembly |
 | [`recompute_trace_quality`](sequencing.md#recompute_trace_quality) | Recompute trace quality | 📈 Sanger, sequencing & verification |
 | [`record_composition`](analyze.md#record_composition) | Record composition | 📊 Sequence analysis |
-| [`record_experiment`](workspace.md#record_experiment) | Record experiment | 🖥️ Workbench state |
-| [`register_entity`](workspace.md#register_entity) | Register entity | 🖥️ Workbench state |
 | [`relative_expression`](analyze.md#relative_expression) | Relative expression | 📊 Sequence analysis |
-| [`remember_lab_preference`](workspace.md#remember_lab_preference) | Remember lab preference | 🖥️ Workbench state |
 | [`remove_phasing`](sequencing.md#remove_phasing) | Remove phasing | 📈 Sanger, sequencing & verification |
 | [`research_run_status`](data.md#research_run_status) | Research run status | 🗄️ Public databases & records |
 | [`resolve_gene_sets`](discovery.md#resolve_gene_sets) | Resolve gene sets | 🔬 Expression & hypothesis testing |
@@ -435,7 +426,6 @@
 | [`run_gel_lane`](cloning.md#run_gel_lane) | Run gel lane | 🧬 Cloning & assembly |
 | [`run_gel_plate`](cloning.md#run_gel_plate) | Run gel plate | 🧬 Cloning & assembly |
 | [`run_workflow`](pipelines.md#run_workflow) | Run workflow | 🔗 Pipelines & lab records |
-| [`save_enzyme_collection`](workspace.md#save_enzyme_collection) | Save enzyme collection | 🖥️ Workbench state |
 | [`scaffold_network`](chem.md#scaffold_network) | Scaffold network | ⚗️ Cheminformatics |
 | [`scan_g_quadruplexes`](analyze.md#scan_g_quadruplexes) | Scan g quadruplexes | 📊 Sequence analysis |
 | [`scan_intrinsic_terminators`](analyze.md#scan_intrinsic_terminators) | Scan intrinsic terminators | 📊 Sequence analysis |
@@ -496,7 +486,6 @@
 | [`triage_variant_confirmation`](variants.md#triage_variant_confirmation) | Triage variant confirmation | 🧫 Genomics, variants & copy number |
 | [`trim_reads`](sequencing.md#trim_reads) | Trim reads | 📈 Sanger, sequencing & verification |
 | [`trim_trace`](sequencing.md#trim_trace) | Trim trace | 📈 Sanger, sequencing & verification |
-| [`use_entity`](workspace.md#use_entity) | Use entity | 🖥️ Workbench state |
 | [`validate_gene_trait`](discovery.md#validate_gene_trait) | Validate gene trait | 🔬 Expression & hypothesis testing |
 | [`validate_twist_mgf_pool`](design.md#validate_twist_mgf_pool) | Validate twist MGF pool | 🎛️ Design & expression |
 | [`validate_workflow`](pipelines.md#validate_workflow) | Validate workflow | 🔗 Pipelines & lab records |

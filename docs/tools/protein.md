@@ -255,7 +255,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `liabilities` | any |  | each hit: rule, motif, 0-based start and end, IMGT positions, region, whether in a CDR, source |
 | `count` | number |  | number of liabilities reported |
 | `cdrCount` | number |  | number of reported liabilities inside a CDR |
-| `liability_sites` | any |  | each liability's LABILE residue as `{ position, label }` (the Asn of a deamidation motif, the Asp of an isomerization or cleavage one, the Met or Trp that oxidizes): `position` 1-based along the protein you passed, `label` the residue with the rule that flagged it. Wire it into `place_sites_on_structure`: a motif buried in the core is a different risk from one exposed on a CDR loop |
+| `liability_sites` | any[] |  | each liability's LABILE residue as `{ position, label }` (the Asn of a deamidation motif, the Asp of an isomerization or cleavage one, the Met or Trp that oxidizes): `position` 1-based along the protein you passed, `label` the residue with the rule that flagged it. Wire it into `place_sites_on_structure`: a motif buried in the core is a different risk from one exposed on a CDR loop |
 
 </details>
 
@@ -1239,7 +1239,7 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 | `domains` | any |  | one entry per domain: chain type, species, sequence span, numbering as [position, residue] pairs, framework and CDR regions (0-based residue spans) under cdrDefinition, germlines |
 | `chainTypes` | any |  | the chain type of each domain, in sequence order |
 | `hits` | any |  | every HMM hit over the threshold: id, E-value, bit score, start, end |
-| `cdr_residues` | any |  | every residue inside a CDR as `{ position, label }`: `position` 1-based along the protein you passed (NOT the scheme's number, which is not a position), `label` the residue with its scheme number. Wire it into `place_sites_on_structure` to read each CDR residue's exposure and antigen contacts on the Fab's own coordinates |
+| `cdr_residues` | any[] |  | every residue inside a CDR as `{ position, label }`: `position` 1-based along the protein you passed (NOT the scheme's number, which is not a position), `label` the residue with its scheme number. Wire it into `place_sites_on_structure` to read each CDR residue's exposure and antigen contacts on the Fab's own coordinates |
 
 </details>
 
