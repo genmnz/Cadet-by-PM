@@ -19,6 +19,21 @@
 
 [Quickstart](docs/quickstart.md) · [What do you want to do?](docs/task-index.md) · [Connect](#-connect-in-thirty-seconds) · [Discovery first](#-discovery-first) · [Proofreading built in](#-built-in-intelligence-that-proofreads-the-ai) · [Free & private](#-free-and-private) · [What to ask](#-what-you-can-ask) · [Every domain](#-every-domain-every-tool) · [FAQ](#-faq)
 
+<img src="assets/promo/02-run-the-gel.png" alt="Cadette's editor: five PCR products drawn on a plasmid map and on a virtual gel" width="100%" />
+
+<table>
+<tr>
+<td width="50%"><img src="assets/promo/03-protein-families.png" alt="500 proteins clustered by family in a colored network" /></td>
+<td width="50%"><img src="assets/promo/04-dna-origami.png" alt="A DNA origami beach ball, its scaffold and staples" /></td>
+</tr>
+<tr>
+<td><img src="assets/promo/05-drug-molecule.png" alt="Ampicillin with its beta-lactam ring highlighted" /></td>
+<td><img src="assets/promo/06-read-the-trace.png" alt="Base editing measured from a Sanger trace" /></td>
+</tr>
+</table>
+
+<sub>From Cadette's own editor, free in the browser at <a href="https://cadette.by-pm.workers.dev">cadette.by-pm.workers.dev</a>. The same engine answers your assistant.</sub>
+
 </div>
 
 ---
