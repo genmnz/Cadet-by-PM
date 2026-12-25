@@ -9,6 +9,8 @@ Writes, from https://cadett.vercel.app/mcp at run time:
   every argument (nested options flattened, with type, default, range, unit and allowed values),
   every output field, its contract (assumptions, limits, validation, network, randomness);
 - docs/tools/README.md: the section index and an A–Z table of every tool;
+- docs/tool-list.md: every tool the server lists as plain `name: what it does` lines, ready to copy;
+- docs/task-index.md: every tool its hand-written tables do not reach (REST markers);
 - docs/protocol.md: the handshake, the server's own instructions, the subject sources and one row
   per domain endpoint (read off the endpoint card's `domains`), between their markers (the prose
   around them is written by hand).
@@ -35,6 +37,8 @@ DOCS = ROOT / "docs"
 TOOLS_DIR = DOCS / "tools"
 PROTOCOL = DOCS / "protocol.md"
 PUBLISHING = DOCS / "publishing.md"
+TOOL_LIST = DOCS / "tool-list.md"
+TASK_INDEX = DOCS / "task-index.md"
 
 # Shown in this order. A tool lands in the first section whose rule matches; anything unmatched
 # falls into its server-declared capability, so a new tool is never dropped from the list.
@@ -291,7 +295,7 @@ def title_of(tool):
     return tool.get("annotations", {}).get("title", tool["name"])
 
 
-def one_line(tool):
+def one_line(tool, limit=220):
     contract = contract_of(tool)
     text = contract.get("question") or tool.get("description", "")
     text = re.sub(r"`([^`]*)`", r"\1", text).replace("\n", " ").strip()
@@ -300,8 +304,8 @@ def one_line(tool):
     text = re.sub(r"\s+(in|into|from) this project\b", "", text)
     text = text.replace("the open record", "the record").replace("on the trace that is open", "on the trace")
     if not contract.get("question"):
-        text = re.split(r"(?<=[.!?])\s|\s—\s", text, maxsplit=1)[0]
-    return text if len(text) <= 220 else text[:217].rstrip() + "…"
+        text = re.split(r"(?<=[.!?])(?<!et al\.)\s|\s—\s", text, maxsplit=1)[0]
+    return text if len(text) <= limit else text[:limit - 3].rstrip() + "…"
 
 
 def is_workspace(tool):
@@ -588,6 +592,43 @@ def render_plugin_domains(groups):
     return "\n".join(out) + "\n"
 
 
+def render_tool_list(groups, listed):
+    """Every tool in `tools/list`, one plain line each, under the domain that owns it."""
+    placed = {t["name"] for g in groups for t in g[5]}
+    plumbing = sorted((t for t in listed if t["name"] not in placed), key=lambda t: t["name"])
+    blocks = [(heading, items) for _, _, heading, _, _, items in groups] + [("Session and server helpers", plumbing)]
+    seen, body = set(), []
+    for heading, items in blocks:
+        own = [t for t in items if t["name"] not in seen]
+        seen.update(t["name"] for t in own)
+        if own:
+            body += [f"## {heading}", "", "```text",
+                     *(f"{t['name']}: {re.sub(r'  +', ' ', one_line(t, 600))}" for t in sorted(own, key=lambda t: t["name"])),
+                     "```", ""]
+    assert len(seen) == len(listed), "a tool is missing from the plain list"
+    return "\n".join(["# Every tool, as plain text", "",
+                      f"All **{len(listed)}** tools `tools/list` serves, each once, as `name: what it answers`, for pasting into a form "
+                      "or a prompt. Generated from the live server by `scripts/catalogue.py`; do not edit by hand. "
+                      "Arguments and outputs: [tool reference](tools/README.md).", "", *body])
+
+
+def render_rest(groups, text):
+    """The task index's tail: every catalogued tool the hand-written tables above it do not name."""
+    by_hand = set(re.findall(r"`(\w+)`", text.split("<!-- REST:START -->")[0]))
+    out, seen = [""], set()
+    for _, _, heading, _, _, items in groups:
+        own = [t for t in items if t["name"] not in by_hand | seen]
+        seen.update(t["name"] for t in own)
+        if not own:
+            continue
+        out += [f"### {heading}", "", "| The question | Tool | Required arguments |", "|---|---|---|"]
+        for t in own:
+            needs = ", ".join(f"`{a}`" for a in t["inputSchema"].get("required", ())) or "none by name; see its entry"
+            out.append(f"| {cell(one_line(t, 600))} | [`{t['name']}`]({link(t, 'root').removeprefix('docs/')}) | {needs} |")
+        out.append("")
+    return "\n".join(out)
+
+
 def render_server(init, resources):
     info = init["serverInfo"]
     caps = ", ".join(f"`{k}`" + (" (listChanged)" if v.get("listChanged") else "") for k, v in init["capabilities"].items())
@@ -680,6 +721,8 @@ def main():
                      ("TOOLS", "\n" + render_readme_catalogue(readme_groups) + "\n")])
     rewrite(PLUGIN_README, [("COUNT", str(shown)), ("VALIDATED", str(validated)), ("DOMAINS", str(domains)),
                             ("PLUGIN", render_plugin_domains(readme_groups))])
+    TOOL_LIST.write_text(render_tool_list(readme_groups, listed), encoding="utf-8", newline="\n")
+    rewrite(TASK_INDEX, [("REST", render_rest(readme_groups, TASK_INDEX.read_text(encoding="utf-8")))])
     # How many tools name the unit of an output field, so the protocol guide can tell a caller when
     # to fall back to the conventions table instead of asserting that every unit is declared.
     with_units = sum(1 for t in listed if '"x-unit"' in json.dumps(t.get("outputSchema") or {}))
@@ -694,6 +737,7 @@ def main():
                        ("FEATURESCOPED", str(len(scoped))),
                        ("FEATURELIST", " · ".join(f"`{n}`" for n in scoped)),
                        ("SCIENTIFIC", str(shown)), ("VALIDATED", str(validated)),
+                       ("TYPED", str(sum(1 for t in listed if '"x-port-type"' in json.dumps([t["inputSchema"], t.get("outputSchema")])))),
                        ("WORKSPACE", str(len(groups.get("workspace") or []))),
                        ("DOMAINCOUNT", str(domains)),
                        ("INSTRUCTIONS", "\n" + "\n".join(f"> {l}" if l else ">" for l in init.get("instructions", "").splitlines()) + "\n"),

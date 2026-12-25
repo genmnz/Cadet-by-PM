@@ -18,7 +18,7 @@ _Differential expression, gene-set enrichment and falsification-tested discovery
 | [`discover_site_avoidance`](#discover_site_avoidance) | Which exact restriction sites does each sequence carry far less, or far more, often than a stated null predicts? |
 | [`discover_target_validation`](#discover_target_validation) | Does the evidence in a set of gene-level tables support a hypothesis that one gene drives a phenotype, by sequential falsification? |
 | [`gene_set_camera`](#gene_set_camera) | Competitive gene set test that accounts for inter-gene correlation (camera; Wu & Smyth 2012), as limma 3.68.5 runs it: is a set more differentially expressed than the genes outside it, with the variance of its mean st… |
-| [`gene_set_enrichment`](#gene_set_enrichment) | Preranked gene set enrichment analysis (GSEA; Subramanian et al. |
+| [`gene_set_enrichment`](#gene_set_enrichment) | Preranked gene set enrichment analysis (GSEA; Subramanian et al. 2005) with fgsea's multilevel p-values (Korotkevich et al.), either as clusterProfiler's GSEA() runs it (enrichit 0.2.6, with q-values; or its fixed-cou… |
 | [`gene_set_overrepresentation`](#gene_set_overrepresentation) | Over-representation analysis (ORA): which gene sets hold more of a gene list than chance, by the one-sided hypergeometric test against a background, as clusterProfiler's enricher() runs it (enrichit 0.2.6). |
 | [`resolve_gene_sets`](#resolve_gene_sets) | Which gene sets do GO or Reactome define for this organism right now? |
 | [`run_discovery_programme`](#run_discovery_programme) | Which pre-registered hypotheses does a program of falsification tests support, with the false discovery rate controlled across all of them? |

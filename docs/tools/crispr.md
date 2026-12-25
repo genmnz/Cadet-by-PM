@@ -1481,11 +1481,12 @@ Plus [`_subject` and `_files`](../protocol.md#naming-the-molecule-_subject), sha
 
 | Field | Type | Unit | Description |
 |---|---|---|---|
-| `hits` | any |  | each candidate site: position, strand, mismatches, the PAM found, and its MIT/CFD scores |
+| `hits` | any |  | each candidate site: position, strand, mismatches, the PAM found, and its MIT score plus BOTH published CFDs — `cfd` over the whole spacer (Doench 2016) and `cfd2026` over the specificity determination region, positions 4-20 (Drepanos 2026), which differ for a site whose mismatches sit in the first three positions |
 | `total` | number |  | sites found before `limit` was applied |
 | `byMismatch` | any |  | how many sites carry 0, 1, 2 … mismatches: the census a specificity read needs |
 | `mitSpecificity` | number or null |  | aggregate MIT specificity within the searched sequence, 0-100 (null when the nuclease geometry is unscored) |
-| `cfdSpecificity` | number or null |  | aggregate CFD specificity within the searched sequence, 0-100: the same Hsu-form aggregate over each site's CFD score (null when the nuclease geometry is unscored) |
+| `cfdSpecificity` | number or null |  | aggregate CFD specificity within the searched sequence, 0-100: the same Hsu-form aggregate over each site's Doench 2016 CFD score (null when the nuclease geometry is unscored) |
+| `cfd2026Specificity` | number or null |  | the same aggregate over the 2026 specificity-determination-region CFD (spacer positions 4-20, Drepanos 2026): reported beside `cfdSpecificity` rather than instead of it, because the two published definitions answer different questions |
 | `scored` | boolean |  | false when this nuclease has no published MIT/CFD model: the hits are still real, the scores are absent |
 
 </details>

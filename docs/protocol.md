@@ -25,6 +25,8 @@ The rest is prose, and every example below is a real exchange with the server.
 - [Full descriptions: `describe_tools`](#full-descriptions-describe_tools)
 - [Long answers: `read_answer_window`](#long-answers-read_answer_window)
 - [Workflows: one call, many tools](#workflows-one-call-many-tools)
+- [Typed wiring: what may feed what](#typed-wiring-what-may-feed-what)
+- [Receipts, and a record a colleague can re-run](#receipts-and-a-record-a-colleague-can-re-run)
 
 ## Endpoint and transport
 
@@ -499,3 +501,47 @@ A graph is nodes naming tools and wires carrying one node's output into another'
 two things a single call cannot express: `$whenExpression` (run this node only if …) and
 `scatter` (run it once per element of a list and gather the outputs). Start from a template:
 `list_workflow_templates` with an `id` returns a graph ready for `run_workflow`.
+
+## Typed wiring: what may feed what
+
+A tree, an alignment, a variant set and a guide set are different things, and Cadet types them so that one
+is never quietly passed as another. <!-- TYPED:START -->188<!-- TYPED:END --> tools declare an `x-port-type` on
+the arguments or outputs that carry one of these. Two tools use it:
+
+- **`validate_workflow`** checks a graph before anything runs. Wiring the restriction sites of one step into
+  `draw_tree` comes back refused, naming both ends:
+
+  ```json
+  { "ok": false, "issues": [{ "level": "error", "edgeId": "e",
+      "message": "type mismatch: sites ↛ tree (a.sites → b.newick)" }] }
+  ```
+
+  Wiring `build_tree`'s `newick` there instead returns `{ "ok": true, "issues": [] }`. A port that does not
+  exist is named the same way: `"draw_tree" has no input slot "nope"`.
+- **`plan_next_tools`** answers "what can I do with this?". Give it `{"after": "align_sequences"}` and it lists
+  the tools that accept one of that tool's outputs, on which argument, with each one's question and limits.
+  Add `target_type` (for example `"tree"`) to ask for the shortest chains that reach it.
+
+A more specific type may go where a more general one is accepted, never the reverse: an alignment can feed a
+`sequence` argument, a bare sequence cannot feed an `alignment` one.
+
+## Receipts, and a record a colleague can re-run
+
+Every answer ends with a receipt, in the text and in `structuredContent.receipt`:
+
+```text
+receipt: 3.0.0+c47d4b8/2026-12-25T17:17:17Z/bad130cef38d8e8c/15d7bae2da208c7c
+```
+
+It names the engine version, the time, a hash of the input and a hash of the answer. It detects a
+difference; it is not a signature.
+
+The server keeps no history, so the caller keeps each call with its receipt. `export_run_record` takes them as
+`runs` (`tool`, `arguments`, `receipt` and an optional `note`), runs each one again, and returns a Jupyter
+notebook or a Markdown log that marks every call reproduced, changed or refused. A call that asks an outside
+service is listed without its answer. The call above comes back as:
+
+```json
+{ "tool": "find_restriction_sites", "status": "reproduced",
+  "statement": "The same arguments gave an identical answer." }
+```

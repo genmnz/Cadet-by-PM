@@ -1,7 +1,7 @@
 # Publishing Cadet to Claude: launch kit
 
 Everything needed to list Cadet in Claude's directory, ship it as a plugin, update it and take it down.
-Checked against Anthropic's docs and the live server on 2026-12-24. The listing name is **Cadet**;
+Checked against Anthropic's docs and the live server on 2026-12-25. The listing name is **Cadet**;
 the server, URLs and repository are unchanged.
 
 There are two listings. Both are submitted in the same developer portal,
@@ -20,7 +20,7 @@ the same URL, so users don't see two copies of the tools.
 
 ## 0. Before you submit
 
-**Already true (checked 2026-12-24):**
+**Already true (checked 2026-12-25):**
 
 - [x] All <!-- TOTAL:START -->469<!-- TOTAL:END --> tools the endpoint lists carry a `title`, a `readOnlyHint` and a
   `destructiveHint`. The directory requires this.
@@ -33,10 +33,10 @@ the same URL, so users don't see two copies of the tools.
 
 - [ ] **Connect your GitHub account to claude.ai**, with push access to this repository. The plugin form
   asks for it before it accepts a submission.
-- [ ] **Merge the engine change that stops listing eleven workbench-only tools over MCP.** What they
-  work on lives in the browser, so over MCP they can only refuse, and the review criteria want every listed tool
-  to succeed with valid parameters. Not needed to submit; worth having before a reviewer looks.
 - [ ] **Run the tools yourself as a custom connector** (§4). The form asks you to confirm it.
+- [ ] **Refresh this repository's About box** on github.com (the gear beside "About"): it still names Jean, 326
+  tools and a retired website.
+- [x] The engine no longer lists the eleven tools that only work inside the browser workbench.
 - [x] **Registry entry** `io.github.genmnz/cadet` is at 3.0.0. The old entry `io.github.genmnz/jean`
   stays at 2.0.0, because published versions cannot be deleted.
 - [x] The plugin folder carries an MIT license (`plugin/LICENSE`, and `license` in `plugin.json`). It
@@ -59,8 +59,7 @@ need to create or upload anything: the plugin is already in this repository.
 
 **Claude Science.** "Claude Science: Life sciences" is a bundle Anthropic curates (PubMed, bioRxiv,
 ChEMBL, ClinicalTrials.gov and others). Its docs describe no way for a third party to apply, and the
-directory docs do not publish the category list. What you control: pick the closest life-science or
-science categories in the form, make the listing strong, and once it is published, ask Anthropic about
+directory docs do not publish the form's category list. What you control: pick the categories in §2, make the listing strong, and once it is published, ask Anthropic about
 featuring through the portal, or at the MCP review address the directory's own support page gives.
 
 ---
@@ -81,22 +80,29 @@ Cadet
 A free, private research and discovery engine for the life sciences: 450+ tools in 67 domains, most validated, that flag what is unusual, test hypotheses and proofread their answers.
 ```
 
-**Description** (max 2,000; this one is 1,858). It names every domain the server serves.
+**Description** (max 2,000; this one is 1,895). It names every domain the server serves.
 
 ```
 Cadet is a free, private research and discovery engine for the life sciences. Claude computes with 450+ tools in 67 domains, most validated against their field's reference software, instead of recalling numbers that can be fluent and wrong.
 
 Discovery first: Cadet flags what is unusual (restriction sites a genome avoids, codon-usage outliers, gene trees that reject the species tree, assays drifting from circulating genomes), tests it with the false discovery rate controlled, and ranks the next experiment.
 
-Proofreading built in: a scientific answer carries an expert-designed synthesis block (conclusion, what would undermine it, how it was derived), so Claude checks its story against the engine's. Requests it cannot answer are refused by name.
+Proofreading built in: a scientific answer carries an expert-designed synthesis block (conclusion, what would undermine it, how it was derived), so Claude checks its story against the engine's. Inputs and outputs are typed, so steps that do not fit are refused before they run.
 
 Domains: novelty discovery, experimental design, databases and literature, BLAST; phylogenetics, dN/dS, genetic code, gene finding, repeats, population genetics; plasmid maps, digests and gels, ligation, Gibson, Golden Gate, recombination, assembly plans, annotation, feature files, provenance, GenBank/ENA export; primers, PCR, Tm, qPCR/ddPCR, fragment analysis; CRISPR, mutagenesis, deep mutational scanning; codon usage and optimization, back-translation, RBS, circuits, DNA origami, barcodes, in-situ probes; Sanger, clone verification, alignment, read mapping, BAM, contamination, methylation, dot plots, sequence properties, cgMLST; variants, copy number, RNA-seq, splicing, RNA editing, ribosome profiling, single cell; protein properties, domains, families, digests, proteomics, metabolomics, antibodies, structures; cheminformatics; cytometry, microscopy, curve fitting (IC50, Km, ELISA), bench math.
 
 Free and private: no account or key. What you send is used for that answer and not kept; arguments and results are never logged. No ads, data sales or training. For research use, not diagnosis.
 ```
 
-**Categories** (1 to 5): choose whichever of the form's options are closest to life sciences or
-science, research, health, and data and analytics. Life sciences first.
+**Categories** (1 to 5). The public directory filters by `Health & life sciences` and `Data & analytics`, among
+others; choose those two, in that order. The form's own wording has not been seen from here, so pick the closest
+match. Leave out `Healthcare` and `Consumer health`: Cadet is for research, not patients.
+
+**Keywords.** The connector form documents no keyword field, so the search terms are in the one-liner and the
+description. The plugin's are the `keywords` in `plugin.json`.
+
+**Tools.** Not typed in: the form reads them from the server. The same list as text is in
+[`tool-list.md`](tool-list.md).
 
 | Field | Value |
 |---|---|
@@ -128,6 +134,10 @@ Decide whether a gene is worth pursuing as a drug target: Claude compiles the ev
 
 ```
 Get answers you can check: every result comes with the engine's conclusion, what would undermine it and how it was derived, so Claude passes on the caveat that matters (the wrong reading frame, the wrong genetic code, too few reads) instead of a confident number.
+```
+
+```
+Hand over work a colleague can re-run: Claude chains typed tools into one checked workflow, then exports the session as a notebook that runs every call again and says which answers reproduced.
 ```
 
 ```
@@ -226,7 +236,7 @@ Goto & Nagano 2013 ([PLOS ONE](https://doi.org/10.1371/journal.pone.0056530), CC
 **Data handling**
 
 ```
-Cadet needs no account and collects no personal data. The sequences, files and parameters sent with a call are used to compute that answer and are not kept; nothing is carried between calls, and tool arguments and results are never logged. To count usage, each request records the tool name, client, host-reported country, status and duration, with a one-way identifier that changes monthly in place of the IP address. Tools that query public scientific databases and services (such as NCBI, EMBL-EBI, UniProt and UCSC) send them only what the request needs: the query, or the sequence for a remote search such as BLAST. Cadet is for research use and is not intended for identifiable patient data. No ads, no data sales, no model training.
+Cadet needs no account. The sequences, files and parameters sent with a call are used to compute that answer and are not kept; nothing is carried between calls, and tool arguments and results are never logged. To count usage, each request records the tool name, client, host-reported country, status and duration, with a one-way identifier that changes monthly in place of the IP address. Tools that query public scientific databases and services (such as NCBI, EMBL-EBI, UniProt and UCSC) send them only what the request needs: the query, or the sequence for a remote search such as BLAST. Four tools that submit EMBL-EBI jobs also pass on a contact email, because EMBL-EBI requires one; Cadet does not keep it. Cadet is for research use and is not intended for identifiable patient data. No ads, no data sales, no model training.
 ```
 
 Then confirm on **Test & launch** that you ran the tools yourself (§4), complete the seven compliance
@@ -277,8 +287,17 @@ https://github.com/genmnz/Cadet-by-PM/tree/main/plugin
 That fills in the path `plugin` and the branch `main`. Without the path, the portal validates the
 repository root, which is not a plugin: it reports "No plugin.json", a missing license, and findings
 in the docs and the workflow that are not part of the plugin. The repository must be public (it is).
-The form then reads the listing from the folder, asks how data is handled (paste the text in §2), takes a
-contact email and four acknowledgements, and offers automatic checks for new commits. Press **Submit for
+The form then reads the listing from the folder, asks the data questions below, takes a
+contact email and four acknowledgements, and offers automatic checks for new commits.
+
+| Data handling question | Answer |
+|---|---|
+| Does it read or store personal data? | `No storage. The plugin has no account and keeps nothing. Four tools that submit EMBL-EBI jobs take a contact email, which EMBL-EBI requires; it is passed on and not kept.` |
+| Does it send data to services other than its declared connectors? | `The plugin itself talks only to the Cadet server. For database lookups that server queries public scientific services (such as NCBI, EMBL-EBI, UniProt and UCSC) and sends only what the request needs.` |
+| How long does it keep data? | `Inputs and results are not kept after the answer is returned. Usage records (tool name, client, country, status, duration and a one-way identifier that changes monthly) are kept for counting and are not tied to a person.` |
+| Is it intended for people under 18? | `No` |
+
+ Press **Submit for
 review**, then **Publish** once it passes. The first organization to submit this folder owns the listing,
 so submit it from the account that will keep it.
 

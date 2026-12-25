@@ -163,6 +163,15 @@ assistant passes it on instead of a confident CAI.
 was validated against, whether it uses the network, and whether it involves randomness, all in the
 tool's metadata, so an assistant can tell what a result does and does not claim.
 
+**Its inputs and outputs are typed.** A tree, an alignment, a variant set and a guide set are different
+things here, and `validate_workflow` refuses a chain that feeds one where another belongs, naming both ends,
+before anything runs. `plan_next_tools` says which tools can take the result you have
+([how](docs/protocol.md#typed-wiring-what-may-feed-what)).
+
+**Its answers can be re-run.** Each one carries a receipt, and `export_run_record` turns a session into a
+notebook that runs every call again and says which reproduced
+([how](docs/protocol.md#receipts-and-a-record-a-colleague-can-re-run)).
+
 **It refuses rather than guesses.** An unknown enzyme, a sample that does not exist, a file holding
 several records when one was expected: Cadet says so by name, with the fix, instead of returning an
 empty result that reads as an answer.
@@ -1222,7 +1231,7 @@ _Differential expression, then over-representation, GSEA and CAMERA on gene sets
 |---|---|
 | **Differential expression** <br><sub>[`differential_expression`](docs/tools/discovery.md#differential_expression)</sub> | Differential expression from raw RNA-seq read counts, by one of the three standard count models. |
 | **Gene set camera** <br><sub>[`gene_set_camera`](docs/tools/discovery.md#gene_set_camera)</sub> | Competitive gene set test that accounts for inter-gene correlation (camera; Wu & Smyth 2012), as limma 3.68.5 runs it: is a set more differentially expressed than the genes outside it, with the variance of its mean st… |
-| **Gene set enrichment** <br><sub>[`gene_set_enrichment`](docs/tools/discovery.md#gene_set_enrichment)</sub> | Preranked gene set enrichment analysis (GSEA; Subramanian et al. |
+| **Gene set enrichment** <br><sub>[`gene_set_enrichment`](docs/tools/discovery.md#gene_set_enrichment)</sub> | Preranked gene set enrichment analysis (GSEA; Subramanian et al. 2005) with fgsea's multilevel p-values (Korotkevich et al.), either as clusterProfiler's GSEA() runs it (enrichit 0.2.6, with q-values; or its fixed-cou… |
 | **Gene set overrepresentation** <br><sub>[`gene_set_overrepresentation`](docs/tools/discovery.md#gene_set_overrepresentation)</sub> | Over-representation analysis (ORA): which gene sets hold more of a gene list than chance, by the one-sided hypergeometric test against a background, as clusterProfiler's enricher() runs it (enrichit 0.2.6). |
 | **Resolve gene sets** <br><sub>[`resolve_gene_sets`](docs/tools/discovery.md#resolve_gene_sets)</sub> | Which gene sets do GO or Reactome define for this organism right now? |
 | **Select reference genes** <br><sub>[`select_reference_genes`](docs/tools/analyze.md#select_reference_genes)</sub> | Which genes should normalise my validation qPCR, and which should it measure? |
@@ -1644,6 +1653,8 @@ against: [**docs/roadmap.md**](docs/roadmap.md).
 |---|---|
 | [**Protocol guide**](docs/protocol.md) | The endpoint and handshake; naming the molecule with `_subject` (sequence, accession, bundled sample or your own file) and passing more records with `_files`; what a result holds (`structuredContent`, the synthesis block, figures); the three kinds of error; every metadata field; `describe_tools`, long answers and workflows |
 | [**Tool reference**](docs/tools/README.md) | Every tool the server lists, by section and A–Z: full description, every argument with type, default, range and allowed values, output schema with units, contract, and a minimal call |
+| [**Task index**](docs/task-index.md) | From what you want to do to the tool that does it, for every tool in the catalogue |
+| [**Plain tool list**](docs/tool-list.md) | Every tool name with one line on what it answers, ready to copy |
 | [**For AI agents**](llms-install.md) | The install steps an agent can follow on its own |
 | [**Roadmap**](docs/roadmap.md) | What the newest domains answer, and what each was graded against |
 | [**Publishing**](docs/publishing.md) | How Cadet is listed in Claude's directory and as a plugin, and how it is updated and removed |

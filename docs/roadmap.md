@@ -1,6 +1,6 @@
 # The nine domains opened on 2026-12-18
 
-Opened on 2026-12-18; updated 2026-12-24. **All nine are now served by
+Opened on 2026-12-18; updated 2026-12-25. **All nine are now served by
 `https://cadett.vercel.app/mcp`**, each with its own endpoint (`/mcp/<domain>`) and its tools in the
 [tool reference](tools/README.md). This page says what each answers and why it was chosen.
 
@@ -64,7 +64,7 @@ frequency output.
 This gives the TM-score (normalized by each chain), the RMSD over the aligned core, the residue-by-residue
 structural alignment, and the rotation and translation that superpose one chain on the other. It works
 on structures you have or fetch (PDB, mmCIF, or a predicted model). It does not predict structures. Fold
-search against structure databases is planned as a later step.
+search against public structure databases is served by `search_fold_databases`.
 
 **Graded against:** the TM-align program. Pairwise and complex alignment, families, interfaces (CAPRI)
 and fold search are served.
