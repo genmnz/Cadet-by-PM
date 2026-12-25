@@ -1,7 +1,7 @@
-# Publishing Cadet to Claude: launch kit
+# Publishing Cadette to Claude: launch kit
 
-Everything needed to list Cadet in Claude's directory, ship it as a plugin, update it and take it down.
-Checked against Anthropic's docs and the live server on 2026-12-25. The listing name is **Cadet**;
+Everything needed to list Cadette in Claude's directory, ship it as a plugin, update it and take it down.
+Checked against Anthropic's docs and the live server on 2026-12-25. The listing name is **Cadette**;
 the server, URLs and repository are unchanged.
 
 There are two listings. Both are submitted in the same developer portal,
@@ -10,8 +10,8 @@ including Pro, can submit.
 
 | Listing | What a user gets | Submit as |
 |---|---|---|
-| **Connector** (do this first) | Cadet's tools in Claude chat, Desktop, Cowork and Claude Code | "MCP connector" |
-| **Plugin** | The same connector plus a skill that teaches Claude how to call Cadet | "Plugin bundle", from [`plugin/`](../plugin) |
+| **Connector** (do this first) | Cadette's tools in Claude chat, Desktop, Cowork and Claude Code | "MCP connector" |
+| **Plugin** | The same connector plus a skill that teaches Claude how to call Cadette | "Plugin bundle", from [`plugin/`](../plugin) |
 
 Anthropic's docs recommend listing the server as a connector and, separately, a plugin that points at
 the same URL, so users don't see two copies of the tools.
@@ -25,8 +25,8 @@ the same URL, so users don't see two copies of the tools.
 - [x] All <!-- TOTAL:START -->469<!-- TOTAL:END --> tools the endpoint lists carry a `title`, a `readOnlyHint` and a
   `destructiveHint`. The directory requires this.
 - [x] No catch-all tool takes an HTTP method. Reads and writes are separate tools.
-- [x] Privacy policy is live: https://cadet.by-pm.workers.dev/privacy
-- [x] Docs are live: https://cadet.by-pm.workers.dev/docs/api/mcp
+- [x] Privacy policy is live: https://cadette.by-pm.workers.dev/privacy
+- [x] Docs are live: https://cadette.by-pm.workers.dev/docs/api/mcp
 - [x] `claude plugin validate ./plugin --profile directory` finds nothing to report.
 
 **Still to do:**
@@ -37,8 +37,8 @@ the same URL, so users don't see two copies of the tools.
 - [ ] **Refresh this repository's About box** on github.com (the gear beside "About"): it still names Jean, 326
   tools and a retired website.
 - [x] The engine no longer lists the eleven tools that only work inside the browser workbench.
-- [x] **Registry entry** `io.github.genmnz/cadet` is at 3.0.0. The old entry `io.github.genmnz/jean`
-  stays at 2.0.0, because published versions cannot be deleted.
+- [ ] **Registry entry** `io.github.genmnz/cadette` publishes itself once the renamed server is live. The old
+  entries `io.github.genmnz/cadet` (3.0.0) and `io.github.genmnz/jean` (2.0.0) stay, because published versions cannot be deleted.
 - [x] The plugin folder carries an MIT license (`plugin/LICENSE`, and `license` in `plugin.json`). It
   covers only the manifest and instructions in that folder; the server stays proprietary.
 
@@ -54,7 +54,7 @@ Three places look alike. Only one of them publishes.
 | **Upload plugin** | claude.ai → Customize → Plugins → Add → Upload plugin | Installs a plugin from a folder, `.zip` or `.plugin` file (a zip holding one `.claude-plugin/plugin.json`) | Only you (Team and Enterprise can share inside the organisation) |
 | **Submit new** | [claude.ai/directory/manage](https://claude.ai/directory/manage) | Sends a listing for review: **MCP connector** or **Plugin bundle** | Everyone, once published |
 
-To publish Cadet, use **Submit new** twice: first **MCP connector**, then **Plugin bundle**. You do not
+To publish Cadette, use **Submit new** twice: first **MCP connector**, then **Plugin bundle**. You do not
 need to create or upload anything: the plugin is already in this repository.
 
 **Claude Science.** "Claude Science: Life sciences" is a bundle Anthropic curates (PubMed, bioRxiv,
@@ -71,7 +71,7 @@ Submit new → **MCP connector**.
 **Server name**
 
 ```
-Cadet
+Cadette
 ```
 
 **One-liner** (max 200; this one is 182)
@@ -80,12 +80,12 @@ Cadet
 A free, private research and discovery engine for the life sciences: 450+ tools in 67 domains, most validated, that flag what is unusual, test hypotheses and proofread their answers.
 ```
 
-**Description** (max 2,000; this one is 1,895). It names every domain the server serves.
+**Description** (max 2,000; this one is 1,899). It names every domain the server serves.
 
 ```
-Cadet is a free, private research and discovery engine for the life sciences. Claude computes with 450+ tools in 67 domains, most validated against their field's reference software, instead of recalling numbers that can be fluent and wrong.
+Cadette is a free, private research and discovery engine for the life sciences. Claude computes with 450+ tools in 67 domains, most validated against their field's reference software, instead of recalling numbers that can be fluent and wrong.
 
-Discovery first: Cadet flags what is unusual (restriction sites a genome avoids, codon-usage outliers, gene trees that reject the species tree, assays drifting from circulating genomes), tests it with the false discovery rate controlled, and ranks the next experiment.
+Discovery first: Cadette flags what is unusual (restriction sites a genome avoids, codon-usage outliers, gene trees that reject the species tree, assays drifting from circulating genomes), tests it with the false discovery rate controlled, and ranks the next experiment.
 
 Proofreading built in: a scientific answer carries an expert-designed synthesis block (conclusion, what would undermine it, how it was derived), so Claude checks its story against the engine's. Inputs and outputs are typed, so steps that do not fit are refused before they run.
 
@@ -96,7 +96,7 @@ Free and private: no account or key. What you send is used for that answer and n
 
 **Categories** (1 to 5). The public directory filters by `Health & life sciences` and `Data & analytics`, among
 others; choose those two, in that order. The form's own wording has not been seen from here, so pick the closest
-match. Leave out `Healthcare` and `Consumer health`: Cadet is for research, not patients.
+match. Leave out `Healthcare` and `Consumer health`: Cadette is for research, not patients.
 
 **Keywords.** The connector form documents no keyword field, so the search terms are in the one-liner and the
 description. The plugin's are the `keywords` in `plugin.json`.
@@ -106,16 +106,16 @@ description. The plugin's are the `keywords` in `plugin.json`.
 
 | Field | Value |
 |---|---|
-| Server URL | `https://cadett.vercel.app/mcp?via=claude-directory` (the `via` tag only labels usage counts; the server answers the same without it. The plugin uses this exact URL too, so someone who installs both sees one set of tools) |
+| Server URL | `https://cadette.vercel.app/mcp?via=claude-directory` (the `via` tag only labels usage counts; the server answers the same without it. The plugin uses this exact URL too, so someone who installs both sees one set of tools) |
 | Transport | Streamable HTTP |
 | Authentication | None |
-| Documentation URL | `https://cadet.by-pm.workers.dev/docs/api/mcp` |
-| Privacy policy URL | `https://cadet.by-pm.workers.dev/privacy` |
-| Support contact | `https://github.com/genmnz/Cadet-by-PM/issues` (or a support email you check) |
+| Documentation URL | `https://cadette.by-pm.workers.dev/docs/api/mcp` |
+| Privacy policy URL | `https://cadette.by-pm.workers.dev/privacy` |
+| Support contact | `https://github.com/genmnz/cadette-mcp/issues` (or a support email you check) |
 | Company | Project Melad |
-| Website | `https://cadet.by-pm.workers.dev` |
+| Website | `https://cadette.by-pm.workers.dev` |
 | Icon | [`plugin/.claude-plugin/icon.png`](../plugin/.claude-plugin/icon.png) (1024 × 1024) |
-| URL slug | `cadet` (**locked after publication**) |
+| URL slug | `cadette` (**locked after publication**) |
 | Test account | Not needed: there is no sign-in |
 
 **Use cases** (paste one per field, in this order; if the form takes fewer, keep the first ones: they lead with discovery and proofreading)
@@ -213,13 +213,13 @@ Score a deep mutational scan: a score and standard error for every variant, repl
 | Question | Answer |
 |---|---|
 | What people need before connecting | `Nothing. No account, API key or subscription.` |
-| Reads, writes or both | Read. If it asks why: `Cadet only computes and looks things up. Tools that design or assemble return a new sequence and are therefore not marked read-only, but nothing is stored or changed in any account or outside service.` |
+| Reads, writes or both | Read. If it asks why: `Cadette only computes and looks things up. Tools that design or assemble return a new sequence and are therefore not marked read-only, but nothing is stored or changed in any account or outside service.` |
 | Whose API is it | Your own. Some tools also query public scientific databases you do not control, which the data-handling text says. |
-| Personal health data | No. Cadet is a research tool and is not meant for identifiable patient data. |
+| Personal health data | No. Cadette is a research tool and is not meant for identifiable patient data. |
 | Sponsored content | No |
 | Allowed link URIs | Leave empty |
 
-**Screenshots.** Cadet's results open as interactive views, so the form asks for 3 to 5 PNG images at
+**Screenshots.** Cadette's results open as interactive views, so the form asks for 3 to 5 PNG images at
 least 1,000 px wide, showing only the app's response, with the prompt typed separately beside each. These
 are real results, in [`assets/listing/`](../assets/listing):
 
@@ -236,7 +236,7 @@ Goto & Nagano 2013 ([PLOS ONE](https://doi.org/10.1371/journal.pone.0056530), CC
 **Data handling**
 
 ```
-Cadet needs no account. The sequences, files and parameters sent with a call are used to compute that answer and are not kept; nothing is carried between calls, and tool arguments and results are never logged. To count usage, each request records the tool name, client, host-reported country, status and duration, with a one-way identifier that changes monthly in place of the IP address. Tools that query public scientific databases and services (such as NCBI, EMBL-EBI, UniProt and UCSC) send them only what the request needs: the query, or the sequence for a remote search such as BLAST. Four tools that submit EMBL-EBI jobs also pass on a contact email, because EMBL-EBI requires one; Cadet does not keep it. Cadet is for research use and is not intended for identifiable patient data. No ads, no data sales, no model training.
+Cadette needs no account. The sequences, files and parameters sent with a call are used to compute that answer and are not kept; nothing is carried between calls, and tool arguments and results are never logged. To count usage, each request records the tool name, client, host-reported country, status and duration, with a one-way identifier that changes monthly in place of the IP address. Tools that query public scientific databases and services (such as NCBI, EMBL-EBI, UniProt and UCSC) send them only what the request needs: the query, or the sequence for a remote search such as BLAST. Four tools that submit EMBL-EBI jobs also pass on a contact email, because EMBL-EBI requires one; Cadette does not keep it. Cadette is for research use and is not intended for identifiable patient data. No ads, no data sales, no model training.
 ```
 
 Then confirm on **Test & launch** that you ran the tools yourself (§4), complete the seven compliance
@@ -256,21 +256,21 @@ catalogue script, the workflow, and generated docs over 256 KB. Keep everything 
 plugin/
   .claude-plugin/plugin.json   name, version, links, icon
   .claude-plugin/icon.png      listing icon (used only the first time it is saved in the portal)
-  .mcp.json                    the Cadet server, type http
-  skills/cadet/SKILL.md         how to name the molecule (_subject), find tools, report results
+  .mcp.json                    the Cadette server, type http
+  skills/cadette/SKILL.md         how to name the molecule (_subject), find tools, report results
   README.md                    the listing text the directory reads
-  LICENSE                      MIT, for the plugin folder only; the Cadet server stays proprietary
+  LICENSE                      MIT, for the plugin folder only; the Cadette server stays proprietary
 ```
 
 **Installing it before the listing is live.** A plugin can only be installed through a marketplace:
-`claude plugin install <path>` is refused, and `claude plugin marketplace add genmnz/Cadet-by-PM`
+`claude plugin install <path>` is refused, and `claude plugin marketplace add genmnz/cadette-mcp`
 fails with "Marketplace file not found" because there is no `marketplace.json` at the root. So the
 manifest lives at [`docs/marketplace.json`](marketplace.json) instead, which `marketplace add` takes
 as a URL, and which names the plugin by repository and path:
 
 ```bash
-claude plugin marketplace add https://raw.githubusercontent.com/genmnz/Cadet-by-PM/main/docs/marketplace.json
-claude plugin install cadet@cadet-by-pm
+claude plugin marketplace add https://raw.githubusercontent.com/genmnz/cadette-mcp/main/docs/marketplace.json
+claude plugin install cadette@cadette-by-pm
 ```
 
 Checked on 2026-12-23 with Claude Code 2.1.357: the marketplace is accepted, the plugin installs
@@ -281,7 +281,7 @@ what lets the directory go on validating `plugin/` alone.
 the folder's link, not the repository's:
 
 ```
-https://github.com/genmnz/Cadet-by-PM/tree/main/plugin
+https://github.com/genmnz/cadette-mcp/tree/main/plugin
 ```
 
 That fills in the path `plugin` and the branch `main`. Without the path, the portal validates the
@@ -293,7 +293,7 @@ contact email and four acknowledgements, and offers automatic checks for new com
 | Data handling question | Answer |
 |---|---|
 | Does it read or store personal data? | `No storage. The plugin has no account and keeps nothing. Four tools that submit EMBL-EBI jobs take a contact email, which EMBL-EBI requires; it is passed on and not kept.` |
-| Does it send data to services other than its declared connectors? | `The plugin itself talks only to the Cadet server. For database lookups that server queries public scientific services (such as NCBI, EMBL-EBI, UniProt and UCSC) and sends only what the request needs.` |
+| Does it send data to services other than its declared connectors? | `The plugin itself talks only to the Cadette server. For database lookups that server queries public scientific services (such as NCBI, EMBL-EBI, UniProt and UCSC) and sends only what the request needs.` |
 | How long does it keep data? | `Inputs and results are not kept after the answer is returned. Usage records (tool name, client, country, status, duration and a one-way identifier that changes monthly) are kept for counting and are not tied to a person.` |
 | Is it intended for people under 18? | `No` |
 
@@ -305,7 +305,7 @@ The plugin's name and description come from `plugin/.claude-plugin/plugin.json` 
 `plugin/README.md`.
 
 **Before the listing is live**, anyone can still use the server itself, as a custom connector (§4) or in
-Claude Code with `claude mcp add --transport http cadet https://cadett.vercel.app/mcp`. Once the plugin
+Claude Code with `claude mcp add --transport http cadette https://cadette.vercel.app/mcp`. Once the plugin
 is published, it installs from the directory.
 
 ---
@@ -313,10 +313,10 @@ is published, it installs from the directory.
 ## 4. Try it yourself first (Pro)
 
 1. Open [claude.ai/customize/connectors](https://claude.ai/customize/connectors) → **Add custom connector**.
-2. Name `Cadet`, URL `https://cadett.vercel.app/mcp`, authentication **none**. Add, then Connect.
+2. Name `Cadette`, URL `https://cadette.vercel.app/mcp`, authentication **none**. Add, then Connect.
 3. In a new chat: *"Find BamHI sites in GGATCCAAAA."* It should call `find_restriction_sites`.
 
-Or use the prefilled **Add Cadet as a connector** link in the README. Remove the custom connector before you install the listed
+Or use the prefilled **Add Cadette as a connector** link in the README. Remove the custom connector before you install the listed
 one, or the tools appear twice.
 
 ---
@@ -335,7 +335,7 @@ one, or the tools appear twice.
 | Plugin name, description or skill | Edit the files in `plugin/` on github.com, **bump `version` in `plugin.json`**, commit to `main`, then portal → **Check for new commits**. Each version is re-scanned; the old one keeps serving until the new one passes. | Directory and plugin users |
 | Plugin contact, data answer, tracked branch, auto-publish | Portal → plugin → Settings (self-serve) | — |
 | Plugin repository or folder | Cannot be changed. It needs a new submission. | — |
-| Plugin `name` in `plugin.json` (`cadet`) | Do not change it after publication. Change `displayName` instead. | — |
+| Plugin `name` in `plugin.json` (`cadette`) | Do not change it after publication. Change `displayName` instead. | — |
 
 **This repository follows the server on its own.** The daily workflow
 ([`registry.yml`](../.github/workflows/registry.yml)) regenerates the README catalogue and
@@ -349,18 +349,18 @@ reference* → Run workflow. When a domain from [`roadmap.md`](roadmap.md) ships
 
 ### Example: the MCP router
 
-The router is already live. `https://cadett.vercel.app/mcp/discover` lists 7 tools (`find_tools`
-searches the catalogue, `call_tool` runs a match, the rest run workflows and read long answers), and `https://cadett.vercel.app/mcp/<section>` lists
+The router is already live. `https://cadette.vercel.app/mcp/discover` lists 7 tools (`find_tools`
+searches the catalogue, `call_tool` runs a match, the rest run workflows and read long answers), and `https://cadette.vercel.app/mcp/<section>` lists
 one section, for example `/mcp/cloning`. The full endpoint lists every tool, which costs every chat
 a lot of context.
 
 - **Tell people about it** (no resubmission): add the URL to the README and the docs page, and to the
   listing description in the portal (reviewed edit).
 - **Make the plugin use it**: change `plugin/.mcp.json`'s `url` to `.../mcp/discover`, add a line to
-  `skills/cadet/SKILL.md` saying to call `find_tools` first, and bump `version` in `plugin.json` to
+  `skills/cadette/SKILL.md` saying to call `find_tools` first, and bump `version` in `plugin.json` to
   the next version. Try the URL as a custom connector first (§4).
 - **Make the connector use it**: the listed URL is part of the reviewed listing, so change it in the
-  portal and expect re-review. A second listing (for example "Cadet (lite)") is the alternative.
+  portal and expect re-review. A second listing (for example "Cadette (lite)") is the alternative.
 
 The same pattern holds for any new capability: if it is behind the same URL, deploying is enough. If
 it needs a new URL or new instructions, change the plugin (bump the version) or the listing (portal
@@ -375,7 +375,7 @@ review).
 | **Directory connector** | Write to the MCP review address on the directory's support page and ask for the listing to be removed. The portal has no delist button for connectors. The same address handles edits the portal cannot make. |
 | **Directory plugin** | Portal → plugin → **Delist plugin**. It can take a while to disappear from every app, and relisting is a request. Before publication: **Withdraw submission** or **Delete draft**. |
 | **MCP Registry** | Published versions can never be deleted. Stop publishing new ones by disabling the workflow on github.com (Actions → the workflow → ⋯ → Disable workflow). |
-| **For a single user** | claude.ai: Customize → Connectors (or Plugins) → Cadet → remove. Claude Code: `/plugin` → Installed → Cadet → uninstall. |
+| **For a single user** | claude.ai: Customize → Connectors (or Plugins) → Cadette → remove. Claude Code: `/plugin` → Installed → Cadette → uninstall. |
 
 Taking the server offline breaks every install at once. Do it only after the listings are gone.
 

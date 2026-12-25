@@ -1,13 +1,13 @@
 ---
-name: cadet
-description: Use Cadet's MCP tools whenever a life-science answer must be computed rather than recalled (a melting temperature, primer, digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, dN/dS, variant, peptide mass, IC50 or Km fit, metabolite, single-cell cluster, microscope image, gel photograph, flow cytometry gate or molecule property), and whenever the user asks what is unusual in their data, whether a hypothesis holds, or which experiment to run next. Also covers how to name the molecule a tool acts on and how to report Cadet's conclusion, caveats and method.
+name: cadette
+description: Use Cadette's MCP tools whenever a life-science answer must be computed rather than recalled (a melting temperature, primer, digest, Gibson or Golden Gate assembly, CRISPR guide, Sanger trace, qPCR ΔΔCq, alignment, phylogeny, dN/dS, variant, peptide mass, IC50 or Km fit, metabolite, single-cell cluster, microscope image, gel photograph, flow cytometry gate or molecule property), and whenever the user asks what is unusual in their data, whether a hypothesis holds, or which experiment to run next. Also covers how to name the molecule a tool acts on and how to report Cadette's conclusion, caveats and method.
 ---
 
-# Researching biology with Cadet
+# Researching biology with Cadette
 
-Cadet's tools compute; they do not estimate. When a question needs a number or a sequence that
+Cadette's tools compute; they do not estimate. When a question needs a number or a sequence that
 would otherwise come from memory (Tm, ΔG, overlaps, cut sites, Cq statistics, tree support, masses),
-call the matching Cadet tool and report its result, rather than answering from recall.
+call the matching Cadette tool and report its result, rather than answering from recall.
 
 ## Finding the tool
 
@@ -39,7 +39,7 @@ reach for the discovery tools before reasoning from memory:
 - **Hand it on:** `export_run_record` writes the session's calls as a notebook a colleague can re-run. The
   server keeps no history, so pass it each call's tool, arguments and the `receipt` its answer ended with.
 
-Report a discovery result as Cadet states it: which hypotheses the programme supports and at what
+Report a discovery result as Cadette states it: which hypotheses the programme supports and at what
 false discovery rate. Do not promote a flagged observation to a finding the test did not support.
 
 ## Naming the molecule

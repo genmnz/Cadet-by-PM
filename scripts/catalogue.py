@@ -1,6 +1,6 @@
 """Regenerate every tool listing in this repository from the live server.
 
-Writes, from https://cadett.vercel.app/mcp at run time:
+Writes, from https://cadette.vercel.app/mcp at run time:
 
 - README.md: the tool and domain counts and the catalogue (TOOLS markers): every domain with its
   day-to-day line, every tool with the question it answers, linked to its reference entry;
@@ -29,7 +29,7 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-ENDPOINT = "https://cadett.vercel.app/mcp"
+ENDPOINT = "https://cadette.vercel.app/mcp"
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 PLUGIN_README = ROOT / "plugin" / "README.md"
@@ -196,7 +196,7 @@ CORE = [
 # Editor-state tools: they read or write the open project inside the workbench. Over this stateless
 # endpoint they have no project to act on, so the README leaves them out; the reference lists them
 # in their own section so a client that sees them in tools/list can look them up.
-WORKSPACE = ("workspace", "🖥️ Workbench state", "Tools that read or write the open project inside the Cadet workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant.")
+WORKSPACE = ("workspace", "🖥️ Workbench state", "Tools that read or write the open project inside the Cadette workbench. Over this stateless endpoint there is no open project, so they matter only to the in-app assistant.")
 SKIP_CAPABILITIES = {"workspace"}
 # Tools whose state (lab notebook, sample registry, saved enzyme collections, preferences) lives in the
 # user's own browser tab. This endpoint can only refuse them, so they are listed with the workbench
@@ -227,7 +227,7 @@ class Server:
             return json.loads(path.read_text())
         req = urllib.request.Request(ENDPOINT, headers={
             "accept": "application/json",
-            "user-agent": "cadet-catalogue/1 (+https://github.com/genmnz/Cadet-by-PM)",
+            "user-agent": "cadette-catalogue/1 (+https://github.com/genmnz/cadette-mcp)",
         })
         with urllib.request.urlopen(req, timeout=120) as r:
             card = json.loads(r.read().decode())
@@ -249,7 +249,7 @@ class Server:
                 "content-type": "application/json",
                 "accept": "application/json, text/event-stream",
                 # Cloudflare's browser integrity check refuses urllib's default agent (error 1010).
-                "user-agent": "cadet-catalogue/1 (+https://github.com/genmnz/Cadet-by-PM)",
+                "user-agent": "cadette-catalogue/1 (+https://github.com/genmnz/cadette-mcp)",
             },
         )
         try:
