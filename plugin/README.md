@@ -26,11 +26,18 @@ whether it uses the network or randomness. Claude checks its own story against t
 answers you. When a request cannot be answered (an unknown enzyme, a missing record), Cadet refuses by
 name instead of returning an empty result that reads as an answer.
 
+Inputs and outputs are typed, so a chain that feeds a list of cut sites where a tree belongs is refused
+before it runs. Every answer carries a receipt, and a session can be exported as a notebook that runs each
+call again and says which answers reproduced.
+
 ## Free and private
 
 - No account, no API key, no price.
 - What you send is used to compute that answer and is not kept.
 - Tool arguments and results are never logged.
+- Tools that look something up in a public database (such as NCBI, EMBL-EBI, UniProt or UCSC) send it only what the
+  request needs. Four that submit EMBL-EBI jobs (`blast_search`, `ebi_align`, `check_primer_specificity`,
+  `scan_protein_domains`) also pass on a contact email, because EMBL-EBI requires one.
 - No ads, no data sales, no training on your work.
 
 ## Every domain, and what it does in a day's work

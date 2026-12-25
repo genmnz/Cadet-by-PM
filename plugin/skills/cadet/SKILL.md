@@ -18,6 +18,9 @@ call the matching Cadet tool and report its result, rather than answering from r
   with a tool that is present.
 - Several tools chain naturally (design, then simulate, then verify). `list_workflow_templates` shows
   the shipped chains, `validate_workflow` checks one, and `run_workflow` runs it in a single call.
+- To see what can take a result you already have, call `plan_next_tools` with `after` set to the tool
+  that produced it. Results are typed (a tree, an alignment, a variant set), and `validate_workflow` refuses
+  a wire between types that do not fit: fix the wire, do not convert the value by hand.
 
 ## Discovery questions
 
@@ -33,7 +36,8 @@ reach for the discovery tools before reasoning from memory:
   `rank_tradeoffs`.
 - **Check the literature:** `confirm_literature_hit`, `screen_literature`, `search_literature`.
 
-- **Hand it on:** `export_run_record` writes the session's calls as a notebook a colleague can re-run.
+- **Hand it on:** `export_run_record` writes the session's calls as a notebook a colleague can re-run. The
+  server keeps no history, so pass it each call's tool, arguments and the `receipt` its answer ended with.
 
 Report a discovery result as Cadet states it: which hypotheses the programme supports and at what
 false discovery rate. Do not promote a flagged observation to a finding the test did not support.
@@ -67,6 +71,11 @@ among them. For every other tool, including `design_primers`, `gc_content`, `dig
 
 Say which you did. "Primers for the resistance gene" designed on the whole plasmid amplifies the
 whole plasmid, and the product length is the tell.
+
+## Tools that need the user's email
+
+`blast_search`, `ebi_align`, `check_primer_specificity` and `scan_protein_domains` submit jobs to EMBL-EBI,
+which requires a contact address. Ask the user for theirs; never invent one.
 
 ## When a tool refuses on shape
 
