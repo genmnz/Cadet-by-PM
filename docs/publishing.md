@@ -225,6 +225,7 @@ are real results, in [`assets/listing/`](../assets/listing):
 
 | Image | Prompt to paste beside it |
 |---|---|
+| [`plasmid-map.png`](../assets/listing/plasmid-map.png) | `Draw the plasmid map of pEGFP-N1 with its common cloning sites.` |
 | [`microscopy-nuclei.png`](../assets/listing/microscopy-nuclei.png) | `Count the nuclei in this image and tell me how much of the FKHR-GFP is in the nucleus.` |
 | [`phage-t7-site-avoidance.png`](../assets/listing/phage-t7-site-avoidance.png) | `Which restriction sites does phage T7 (V01146) avoid more than its composition predicts?` |
 | [`dose-response-ic50.png`](../assets/listing/dose-response-ic50.png) | `Fit these dose-response curves and give me the IC50 of each herbicide with its confidence interval.` |
