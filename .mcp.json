@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "cadet": {
+    "cadette": {
       "type": "http",
-      "url": "https://cadett.vercel.app/mcp"
+      "url": "https://cadette.vercel.app/mcp"
     }
   }
 }

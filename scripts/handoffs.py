@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test what happens when one Cadet tool's output is fed into the next.
+"""Test what happens when one Cadette tool's output is fed into the next.
 
 Every tool on this server answers its own question correctly; what breaks is the HANDOFF, because
 two tools can hold different conventions for the same quantity. A caller — a script, or an agent
@@ -30,9 +30,9 @@ import sys
 import tempfile
 import time
 
-ENDPOINT = os.environ.get("CADET_ENDPOINT", "https://cadett.vercel.app/mcp")
+ENDPOINT = os.environ.get("CADETTE_ENDPOINT", "https://cadette.vercel.app/mcp")
 
-# A plasmid every molecular biologist can check by eye, fetched from NCBI rather than from Cadet,
+# A plasmid every molecular biologist can check by eye, fetched from NCBI rather than from Cadette,
 # so no step of this file takes its input from the thing under test.
 PUC19 = "L09137.2"
 

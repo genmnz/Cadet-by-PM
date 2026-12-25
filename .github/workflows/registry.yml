@@ -1,4 +1,4 @@
-# Keeps io.github.genmnz/cadet in the official MCP Registry current, with no copy of the listing here:
+# Keeps io.github.genmnz/cadette in the official MCP Registry current, with no copy of the listing here:
 # every field a person reads is taken from the live server's `initialize` handshake, whose serverInfo
 # is generated from the engine repository's server.json. Only the registry name and the endpoint are
 # fixed below. A version, once published, can never be deleted or reused, so an already-published
@@ -11,8 +11,8 @@ on:
   workflow_dispatch:
 
 env:
-  NAME: io.github.genmnz/cadet
-  ENDPOINT: https://cadett.vercel.app/mcp
+  NAME: io.github.genmnz/cadette
+  ENDPOINT: https://cadette.vercel.app/mcp
 
 jobs:
   # Does a workflow still give the right answer when one tool's output is fed into the next? Every

@@ -1,14 +1,14 @@
 # The nine domains opened on 2026-12-18
 
 Opened on 2026-12-18; updated 2026-12-25. **All nine are now served by
-`https://cadett.vercel.app/mcp`**, each with its own endpoint (`/mcp/<domain>`) and its tools in the
+`https://cadette.vercel.app/mcp`**, each with its own endpoint (`/mcp/<domain>`) and its tools in the
 [tool reference](tools/README.md). This page says what each answers and why it was chosen.
 
 ## Why these nine
 
 We counted every tool, database and method used by the 270 published
-[Claude Conjectures](https://conjectures.claude.com) experiments, then ranked the capabilities Cadet lacked
-by how many of those experiments need them. These nine came out on top and can be built to Cadet's
+[Claude Conjectures](https://conjectures.claude.com) experiments, then ranked the capabilities Cadette lacked
+by how many of those experiments need them. These nine came out on top and can be built to Cadette's
 standard: each engine is a faithful port of the field's reference program, graded against that program's
 own output before it ships.
 
@@ -50,7 +50,7 @@ aligned consensus column votes for what the codon underneath it means. The resul
 modified base (5mC, 5hmC, 6mA, 4mC and others), on which strand, and how confident is each call?
 
 This reads the modification tags that nanopore and PacBio basecallers write into BAM files (`MM`, `ML`,
-`MN`), on both strands, and reports per-site frequencies. It complements Cadet's existing bisulfite primer
+`MN`), on both strands, and reports per-site frequencies. It complements Cadette's existing bisulfite primer
 design and restriction-enzyme methylation sensitivity, which work before sequencing. This works on the
 reads afterwards.
 
@@ -116,7 +116,7 @@ It also covers the read-end analyses that small-RNA and tRNA-seq data share (cut
 **The question:** where are the protein-coding and tRNA genes on an unannotated prokaryotic or viral
 contig, with what start codon, frame and confidence, and under which genetic code?
 
-This is the step that turns a raw contig into something every other Cadet tool can work on (BLAST,
+This is the step that turns a raw contig into something every other Cadette tool can work on (BLAST,
 domains, codon usage, dN/dS). It pairs naturally with genetic code inference.
 
 ## RNA editing

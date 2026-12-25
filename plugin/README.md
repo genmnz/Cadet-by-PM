@@ -1,16 +1,16 @@
-# Cadet
+# Cadette
 
 **A research and discovery engine for the life sciences, inside Claude. Free and private.**
 
 Claude reasons well, but a melting temperature, a Gibson overlap or a ΔΔCq recalled from memory can be
-fluent, confident and wrong. Cadet gives Claude <!-- COUNT:START -->459<!-- COUNT:END --> scientific
+fluent, confident and wrong. Cadette gives Claude <!-- COUNT:START -->459<!-- COUNT:END --> scientific
 tools across <!-- DOMAINS:START -->67<!-- DOMAINS:END --> domains, <!-- VALIDATED:START -->406<!-- VALIDATED:END -->
 of them validated against their field's reference software, so it computes the answer,
 shows how it got there, and helps you find the question worth asking next.
 
 ## Discovery first
 
-Cadet does more than run the tool you name. Its discovery tools flag what is unusual in a corpus
+Cadette does more than run the tool you name. Its discovery tools flag what is unusual in a corpus
 (restriction sites a genome avoids, genes whose codon usage their own genome does not explain, gene trees
 that reject the species tree, published assay oligos drifting away from circulating genomes). They then
 register each finding as a hypothesis and test it by falsification, with the false discovery rate
@@ -19,11 +19,11 @@ reported the result.
 
 ## Proofreading built in
 
-Every answer arrives as the synthesis block Cadet's experts designed for its workbench: **the
+Every answer arrives as the synthesis block Cadette's experts designed for its workbench: **the
 conclusion**, **what would undermine it**, and **how it was derived**, with every input and setting.
 Every tool also declares its contract: its assumptions, its limits, what it was validated against, and
 whether it uses the network or randomness. Claude checks its own story against the engine's before it
-answers you. When a request cannot be answered (an unknown enzyme, a missing record), Cadet refuses by
+answers you. When a request cannot be answered (an unknown enzyme, a missing record), Cadette refuses by
 name instead of returning an empty result that reads as an answer.
 
 Inputs and outputs are typed, so a chain that feeds a list of cut sites where a tree belongs is refused
@@ -156,20 +156,20 @@ call again and says which answers reproduced.
 
 ## What this plugin contains
 
-- The Cadet MCP server: `https://cadett.vercel.app/mcp` (Streamable HTTP, no authentication)
+- The Cadette MCP server: `https://cadette.vercel.app/mcp` (Streamable HTTP, no authentication)
 - A skill that teaches Claude to name the molecule each tool works on, find the right tool, use the
   discovery tools, and report results with their conclusion, caveats and method
 
 ## Only need one field?
 
 The plugin connects the full server. To give Claude one field's tools instead, point the connector at
-that domain's endpoint, for example `https://cadett.vercel.app/mcp/novelty-discovery`,
-`https://cadett.vercel.app/mcp/qpcr` or `https://cadett.vercel.app/mcp/crispr`.
+that domain's endpoint, for example `https://cadette.vercel.app/mcp/novelty-discovery`,
+`https://cadette.vercel.app/mcp/qpcr` or `https://cadette.vercel.app/mcp/crispr`.
 
 The MIT licence in this folder covers the plugin itself — this manifest and skill. The engine behind
 the URL is proprietary software by Project Melad, offered as the hosted service above.
 
 Every tool, with the question it answers: https://github.com/genmnz/Cadet-by-PM#-every-domain-every-tool ·
-Documentation: https://cadet.by-pm.workers.dev/docs/api/mcp ·
-Privacy: https://cadet.by-pm.workers.dev/privacy ·
+Documentation: https://cadette.by-pm.workers.dev/docs/api/mcp ·
+Privacy: https://cadette.by-pm.workers.dev/privacy ·
 Support: https://github.com/genmnz/Cadet-by-PM/issues
