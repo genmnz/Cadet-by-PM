@@ -11,6 +11,8 @@
 **Discover** what is unusual · **Design** the experiment · **Simulate** the bench · **Analyze** the data · **Verify** the result
 
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.genmnz%2Fcadette-0b7285)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.genmnz/cadette)
+[![Release](https://img.shields.io/github/v/release/genmnz/cadette-mcp?label=release&color=0b7285)](CHANGELOG.md)
+[![Stars](https://img.shields.io/github/stars/genmnz/cadette-mcp?color=f08c00)](https://github.com/genmnz/cadette-mcp/stargazers)
 ![Transport](https://img.shields.io/badge/transport-Streamable%20HTTP-2b8a3e)
 ![Auth](https://img.shields.io/badge/account-none-495057)
 ![Price](https://img.shields.io/badge/price-free-e8590c)
@@ -1704,6 +1706,20 @@ discovery rate controlled. See [Discovery first](#-discovery-first).
 [cadette.by-pm.workers.dev](https://cadette.by-pm.workers.dev): a plasmid and sequence editor with cloning
 simulation, primer design, gel and Sanger views, and the same synthesis blocks under every result.
 Free, no account.
+
+## 🤝 Community
+
+| | |
+|---|---|
+| **Found a wrong answer?** | [Report it](https://github.com/genmnz/cadette-mcp/issues/new?template=1-wrong-answer.yml). These come first |
+| **Missing a tool?** | [Ask for it](https://github.com/genmnz/cadette-mcp/issues/new?template=3-tool-request.yml) |
+| **Used Cadette in your work?** | [Tell us in Discussions](https://github.com/genmnz/cadette-mcp/discussions): what you asked, and what you learned |
+| **What is new?** | [Changelog](CHANGELOG.md) and [releases](https://github.com/genmnz/cadette-mcp/releases) |
+| **Citing it in a paper?** | Use **Cite this repository** at the top of the page |
+
+If Cadette saved you an experiment, a ⭐ helps other scientists find it.
+
+[Contributing](CONTRIBUTING.md) · [Getting help](SUPPORT.md) · [Security](SECURITY.md)
 
 ## About
 

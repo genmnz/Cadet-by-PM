@@ -1,0 +1,30 @@
+name: Connection or install problem
+description: Cadette does not connect, its tools do not appear, or a call fails.
+title: "Connection: "
+labels: [bug]
+body:
+  - type: dropdown
+    id: client
+    attributes:
+      label: Where are you using Cadette?
+      options: [Claude (web or desktop), Claude Code, ChatGPT, Cursor, VS Code, Another MCP client, The HTTP API]
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Server URL you entered
+      placeholder: https://cadette.vercel.app/mcp
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The steps, and the exact error text. Remove anything private.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Client version and operating system

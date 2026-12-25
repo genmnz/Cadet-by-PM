@@ -1,0 +1,38 @@
+name: Wrong answer
+description: A tool returned a result you believe is incorrect. We treat these first.
+title: "Wrong answer: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. **Do not paste unpublished sequences, patient data or anything confidential.** A public accession or a small made-up example that shows the same problem is best.
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      description: The tool's name, from the answer or the tool list.
+      placeholder: melting_temperature
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: What you sent
+      description: The prompt, or the tool's arguments.
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What came back
+      description: Include the `receipt` line if there is one. It names the version that answered.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+      description: The value from a paper, a database or another program, with its version and settings.
+    validations:
+      required: true

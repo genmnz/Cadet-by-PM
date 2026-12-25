@@ -1,0 +1,33 @@
+# Publishes a GitHub release when main carries a plugin version that has none. The version is the one
+# in plugin.json and the notes are that version's section of CHANGELOG.md, so neither is typed twice.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [plugin/.claude-plugin/plugin.json, CHANGELOG.md, .github/workflows/release.yml]
+  workflow_dispatch:
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          VERSION=$(jq -r .version plugin/.claude-plugin/plugin.json)
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION is already released."
+            exit 0
+          fi
+          awk -v v="$VERSION" '/^## /{on = index($0, "## [" v "]") == 1; next} on' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section for $VERSION."
+            exit 1
+          fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Cadette $VERSION" --notes-file notes.md
