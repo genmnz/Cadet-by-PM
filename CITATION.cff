@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If Cadette helped your research, please cite it, together with the methods named in each result."
+type: software
+title: "Cadette"
+authors:
+  - name: "Project Melad"
+url: "https://cadette.by-pm.workers.dev"
+repository: "https://github.com/genmnz/cadette-mcp"
+abstract: "A research and discovery engine for the life sciences, served to AI assistants over the Model Context Protocol."

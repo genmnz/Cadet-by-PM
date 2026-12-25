@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/genmnz/cadette-mcp/discussions
+    about: How to do something, which tool to use, or what a result means.
+  - name: Quickstart
+    url: https://github.com/genmnz/cadette-mcp/blob/main/docs/quickstart.md
+    about: Connect in thirty seconds, then get three real answers.
