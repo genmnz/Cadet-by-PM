@@ -13,7 +13,7 @@
       "name": "cadette",
       "source": {
         "source": "github",
-        "repo": "genmnz/Cadet-by-PM",
+        "repo": "genmnz/cadette-mcp",
         "path": "plugin"
       },
       "description": "A free, private research and discovery engine for the life sciences: Claude computes with validated tools across every domain from cloning to phylogenetics, and proofreads its answer against each result's conclusion, caveats and method.",

@@ -169,7 +169,7 @@ that domain's endpoint, for example `https://cadette.vercel.app/mcp/novelty-disc
 The MIT licence in this folder covers the plugin itself — this manifest and skill. The engine behind
 the URL is proprietary software by Project Melad, offered as the hosted service above.
 
-Every tool, with the question it answers: https://github.com/genmnz/Cadet-by-PM#-every-domain-every-tool ·
+Every tool, with the question it answers: https://github.com/genmnz/cadette-mcp#-every-domain-every-tool ·
 Documentation: https://cadette.by-pm.workers.dev/docs/api/mcp ·
 Privacy: https://cadette.by-pm.workers.dev/privacy ·
-Support: https://github.com/genmnz/Cadet-by-PM/issues
+Support: https://github.com/genmnz/cadette-mcp/issues

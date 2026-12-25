@@ -83,7 +83,7 @@ A **Claude plugin** (the server plus a skill that teaches Claude how to call it)
 commands, until the directory listing is live:
 
 ```bash
-claude plugin marketplace add https://raw.githubusercontent.com/genmnz/Cadet-by-PM/main/docs/marketplace.json
+claude plugin marketplace add https://raw.githubusercontent.com/genmnz/cadette-mcp/main/docs/marketplace.json
 claude plugin install cadette@cadette-by-pm
 ```
 
@@ -1679,7 +1679,7 @@ Cline, and agent frameworks that speak MCP.
 reference implementation of its field before it ships — the count in the line under the title is
 read off those declarations, not asserted — and its result carries a synthesis block: the
 conclusion, what would undermine it, and how it was derived, with the inputs and parameters. If you find a wrong answer,
-[open an issue](https://github.com/genmnz/Cadet-by-PM/issues): wrong answers are treated as bugs.
+[open an issue](https://github.com/genmnz/cadette-mcp/issues): wrong answers are treated as bugs.
 
 **What is "discovery first"?** Beyond running the tool you name, Cadette's discovery tools look for what
 is unusual in a corpus, register it as a hypothesis, and test it by falsification with the false

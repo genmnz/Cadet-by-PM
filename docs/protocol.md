@@ -39,8 +39,8 @@ The rest is prose, and every example below is a real exchange with the server.
 | Authentication | none |
 | State | none. Nothing is kept between calls, so every call carries its own data |
 
-The earlier addresses keep working: `https://cadett.vercel.app/mcp` and
-`https://jeanpm.vercel.app/mcp` serve the same engine directly,
+The earlier addresses keep working: `https://cadett.vercel.app/mcp` redirects here with a `307`,
+`https://jeanpm.vercel.app/mcp` serves the same engine directly,
 and `https://jeanslabs.vercel.app/mcp` answers with a `308` redirect to it. Some HTTP libraries
 (Python's `urllib`, for one) do not follow a `308` on a `POST`, so configure the URL above.
 

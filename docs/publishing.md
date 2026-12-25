@@ -111,7 +111,7 @@ description. The plugin's are the `keywords` in `plugin.json`.
 | Authentication | None |
 | Documentation URL | `https://cadette.by-pm.workers.dev/docs/api/mcp` |
 | Privacy policy URL | `https://cadette.by-pm.workers.dev/privacy` |
-| Support contact | `https://github.com/genmnz/Cadet-by-PM/issues` (or a support email you check) |
+| Support contact | `https://github.com/genmnz/cadette-mcp/issues` (or a support email you check) |
 | Company | Project Melad |
 | Website | `https://cadette.by-pm.workers.dev` |
 | Icon | [`plugin/.claude-plugin/icon.png`](../plugin/.claude-plugin/icon.png) (1024 × 1024) |
@@ -263,13 +263,13 @@ plugin/
 ```
 
 **Installing it before the listing is live.** A plugin can only be installed through a marketplace:
-`claude plugin install <path>` is refused, and `claude plugin marketplace add genmnz/Cadet-by-PM`
+`claude plugin install <path>` is refused, and `claude plugin marketplace add genmnz/cadette-mcp`
 fails with "Marketplace file not found" because there is no `marketplace.json` at the root. So the
 manifest lives at [`docs/marketplace.json`](marketplace.json) instead, which `marketplace add` takes
 as a URL, and which names the plugin by repository and path:
 
 ```bash
-claude plugin marketplace add https://raw.githubusercontent.com/genmnz/Cadet-by-PM/main/docs/marketplace.json
+claude plugin marketplace add https://raw.githubusercontent.com/genmnz/cadette-mcp/main/docs/marketplace.json
 claude plugin install cadette@cadette-by-pm
 ```
 
@@ -281,7 +281,7 @@ what lets the directory go on validating `plugin/` alone.
 the folder's link, not the repository's:
 
 ```
-https://github.com/genmnz/Cadet-by-PM/tree/main/plugin
+https://github.com/genmnz/cadette-mcp/tree/main/plugin
 ```
 
 That fills in the path `plugin` and the branch `main`. Without the path, the portal validates the

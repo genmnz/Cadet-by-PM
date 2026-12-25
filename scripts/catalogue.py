@@ -227,7 +227,7 @@ class Server:
             return json.loads(path.read_text())
         req = urllib.request.Request(ENDPOINT, headers={
             "accept": "application/json",
-            "user-agent": "cadette-catalogue/1 (+https://github.com/genmnz/Cadet-by-PM)",
+            "user-agent": "cadette-catalogue/1 (+https://github.com/genmnz/cadette-mcp)",
         })
         with urllib.request.urlopen(req, timeout=120) as r:
             card = json.loads(r.read().decode())
@@ -249,7 +249,7 @@ class Server:
                 "content-type": "application/json",
                 "accept": "application/json, text/event-stream",
                 # Cloudflare's browser integrity check refuses urllib's default agent (error 1010).
-                "user-agent": "cadette-catalogue/1 (+https://github.com/genmnz/Cadet-by-PM)",
+                "user-agent": "cadette-catalogue/1 (+https://github.com/genmnz/cadette-mcp)",
             },
         )
         try:

@@ -8,10 +8,10 @@
     "url": "https://github.com/genmnz"
   },
   "homepage": "https://cadette.by-pm.workers.dev",
-  "repository": "https://github.com/genmnz/Cadet-by-PM",
+  "repository": "https://github.com/genmnz/cadette-mcp",
   "license": "MIT",
   "documentationUrl": "https://cadette.by-pm.workers.dev/docs/api/mcp",
-  "supportUrl": "https://github.com/genmnz/Cadet-by-PM/issues",
+  "supportUrl": "https://github.com/genmnz/cadette-mcp/issues",
   "privacyPolicyUrl": "https://cadette.by-pm.workers.dev/privacy",
   "icon": ".claude-plugin/icon.png",
   "keywords": [
